@@ -82,7 +82,8 @@ Convenciones:
 | Inicio (resumen del día) | No | Sí |
 | Reportes e histórico de ventas, descargar CSV | No | Sí |
 | Administración de pedidos (quitar renglones, borrar tickets) | No | Sí |
-| Corte de caja (cerrar y reabrir) | No | Sí |
+| Corte de caja: hacer el corte del día | Sí | Sí |
+| Corte de caja: reabrir el turno y ver cortes anteriores | No | Sí |
 | Ajustes (negocio, módulos, equipo, logo) | No | Sí |
 | Leer este manual en Inicio | Sí | Sí |
 
@@ -233,7 +234,9 @@ Revisar en este orden:
 
 ---
 
-## 7. CORTE DE CAJA [Solo administradores]
+## 7. CORTE DE CAJA [Todos; reabrir y el historial solo administradores]
+
+Cualquier persona activa del equipo puede hacer el corte del día (quien cierra suele ser la barista). Un empleado no ve el botón «Reabrir turno» ni la lista «Cortes anteriores»; si hay que corregir algo después del corte, un administrador reabre el turno.
 
 Cierra el día: separa lo cobrado en efectivo de lo cobrado con tarjeta o pagos digitales y concilia el efectivo contra lo que hay físicamente. Mientras el corte esté cerrado, el punto de venta no cobra.
 

@@ -677,7 +677,9 @@ export async function closeCash(
   counted: number,
   notes?: string,
 ): Promise<ActionResult<undefined>> {
-  return run(requireAdmin, async (staff) => {
+  // Cualquier persona activa del equipo cierra la caja: quien hace el último
+  // turno suele ser una barista. Reabrir un corte sigue siendo de admin.
+  return run(requireStaff, async (staff) => {
     const { error } = await db().rpc("close_cash", {
       p_counted: reqNumber(counted, "El efectivo contado", { min: 0 }),
       p_notes: optText(notes, 400),
