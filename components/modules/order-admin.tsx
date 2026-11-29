@@ -1,13 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { deleteOrder, deleteOrderItem } from "@/lib/actions";
+import {
+  addOrderLines,
+  deleteOrder,
+  deleteOrderItem,
+  setOrderItemQty,
+} from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { dayKey, dayKeyLabel, money, time } from "@/lib/format";
 import { PAYMENT_META, STATUS_META, type Order } from "@/lib/types";
 import {
   AccessGate,
   Badge,
+  Button,
   Card,
   ConfirmButton,
   EmptyState,
@@ -31,7 +37,131 @@ import {
  * Sólo administradores, por lo mismo. Desde `…0013_bitacora_borrados.sql` cada
  * ticket borrado deja una copia (quién, cuándo y qué tenía) que se lista al
  * final de esta pantalla: un borrado por error ya no desaparece sin explicación.
+ *
+ * Desde `…0016` un ticket del día también se corrige hacia arriba: agregar un
+ * producto olvidado o cambiar cuántos se llevaron. El precio lo pone la base y
+ * el inventario se ajusta igual que en una venta. Con el corte hecho, nada.
  * ========================================================================== */
+
+/** Formulario corto para sumar un producto a un ticket ya cobrado. */
+function AddLine({ orderId, folio }: { orderId: string; folio: number }) {
+  const { state, currency, submit, busy } = useStore();
+  const products = state.products
+    .filter((p) => p.active)
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const [productId, setProductId] = useState("");
+  const [qty, setQty] = useState(1);
+  const [milkId, setMilkId] = useState("");
+  const product = products.find((p) => p.id === productId);
+  const milks = state.milks.filter((m) => m.available);
+
+  const add = async () => {
+    if (!product) return;
+    const ok = await submit(
+      () =>
+        addOrderLines(orderId, [
+          {
+            key: product.id,
+            productId: product.id,
+            qty,
+            modifiers: {
+              milkId: product.mods.milk && milkId ? milkId : undefined,
+              extraIds: [],
+            },
+          },
+        ]),
+      {
+        title: "Producto agregado",
+        detail: `${qty}× ${product.name} · ticket #${folio}`,
+      },
+    );
+    if (ok !== null) {
+      setProductId("");
+      setQty(1);
+      setMilkId("");
+    }
+  };
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl2 border border-dashed border-line px-3.5 py-3">
+      <span className="text-xs font-extrabold text-ink">Agregar</span>
+      <select
+        aria-label="Producto a agregar"
+        value={productId}
+        onChange={(e) => {
+          setProductId(e.target.value);
+          setMilkId("");
+        }}
+        className="focus-ring min-w-0 flex-1 rounded-full border border-line bg-white px-3 py-2 text-xs font-bold text-ink"
+      >
+        <option value="">Elige un producto…</option>
+        {products.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.emoji} {p.name} · {money(p.price, currency)}
+          </option>
+        ))}
+      </select>
+      {product?.mods.milk && milks.length ? (
+        <select
+          aria-label="Leche"
+          value={milkId}
+          onChange={(e) => setMilkId(e.target.value)}
+          className="focus-ring rounded-full border border-line bg-white px-3 py-2 text-xs font-bold text-ink"
+        >
+          <option value="">Leche de la casa</option>
+          {milks.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+              {m.surcharge ? ` +${money(m.surcharge, currency)}` : ""}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <QtyStepper value={qty} onChange={setQty} disabled={busy} />
+      <Button size="sm" variant="matcha" disabled={!product || busy} onClick={() => void add()}>
+        Agregar
+      </Button>
+    </div>
+  );
+}
+
+function QtyStepper({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  disabled?: boolean;
+}) {
+  const btn =
+    "focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-sm font-extrabold text-ink transition hover:border-matcha disabled:opacity-40";
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-label="Uno menos"
+        className={btn}
+        disabled={disabled || value <= 1}
+        onClick={() => onChange(value - 1)}
+      >
+        −
+      </button>
+      <span className="w-6 text-center text-sm font-extrabold tabular-nums text-ink">
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label="Uno más"
+        className={btn}
+        disabled={disabled || value >= 99}
+        onClick={() => onChange(value + 1)}
+      >
+        +
+      </button>
+    </span>
+  );
+}
 
 function OrderRow({ order }: { order: Order }) {
   const { state, currency, tz, submit, busy } = useStore();
@@ -39,6 +169,16 @@ function OrderRow({ order }: { order: Order }) {
 
   const cancelled = order.status === "cancelado";
   const single = order.items.length <= 1;
+  const closed = state.cashCloses.some(
+    (c) => c.dateKey === dayKey(order.createdAt, tz),
+  );
+  const editable = !cancelled && !closed;
+
+  const changeQty = (itemId: string, name: string, qty: number) =>
+    void submit(() => setOrderItemQty(itemId, qty), {
+      title: "Cantidad actualizada",
+      detail: `${qty}× ${name} · ticket #${order.folio}`,
+    });
 
   return (
     <Card>
@@ -106,7 +246,8 @@ function OrderRow({ order }: { order: Order }) {
                   {item.emoji}
                 </span>
                 <span className="font-bold">
-                  {item.qty}× {item.name}
+                  {editable ? "" : `${item.qty}× `}
+                  {item.name}
                 </span>
                 {item.modifiers.milkName ? (
                   <span className="ml-2 text-xs text-muted">
@@ -114,6 +255,13 @@ function OrderRow({ order }: { order: Order }) {
                   </span>
                 ) : null}
               </span>
+              {editable ? (
+                <QtyStepper
+                  value={item.qty}
+                  disabled={busy}
+                  onChange={(n) => changeQty(item.id, item.name, n)}
+                />
+              ) : null}
               <span className="text-xs font-extrabold text-muted">
                 {money((item.unitPrice + item.modsPrice) * item.qty, currency)}
               </span>
@@ -144,6 +292,8 @@ function OrderRow({ order }: { order: Order }) {
         </ul>
       ) : null}
 
+      {open && editable ? <AddLine orderId={order.id} folio={order.folio} /> : null}
+
       {open && order.tip > 0 ? (
         <p className="mt-2 text-xs text-muted">
           Incluye {money(order.tip, currency)} de propina, que se conserva al
@@ -151,7 +301,7 @@ function OrderRow({ order }: { order: Order }) {
         </p>
       ) : null}
 
-      {open && state.cashCloses.some((c) => c.dateKey === dayKey(order.createdAt, tz)) ? (
+      {open && closed ? (
         <p className="mt-2 text-xs font-bold text-danger">
           El corte de este día ya se cerró: el ticket ya no se puede modificar.
         </p>
@@ -192,7 +342,7 @@ export function OrderAdminModule() {
       <PageHeader
         eyebrow="Solo administración"
         title="Administración de pedidos"
-        desc="Quita un producto suelto de un ticket, o borra el ticket completo. A diferencia de anular, el ticket sale de ventas y reportes; queda una copia en «Tickets borrados» al final de la pantalla."
+        desc="Corrige un ticket del día: agrega un producto, cambia cantidades o quita uno suelto. También puedes borrar el ticket completo. A diferencia de anular, el ticket sale de ventas y reportes; queda una copia en «Tickets borrados» al final de la pantalla."
         actions={
           <select
             aria-label="Día a mostrar"

@@ -36,7 +36,8 @@ export type MovementReasonDb =
   | "ajuste"
   | "entrada"
   | "merma"
-  | "cancelacion";
+  | "cancelacion"
+  | "preparado";
 
 export type StaffRow = {
   id: string;
@@ -288,6 +289,8 @@ export type PreparedItemRow = {
   acknowledged_at: string | null;
   acknowledged_by: string | null;
   discarded_at: string | null;
+  /** Insumos que gastó el lote (`…0016`): [{ingredientId, name, unit, qty}]. */
+  inputs: Json;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -378,6 +381,26 @@ export type Database = {
       delete_order_item: {
         Args: { p_item_id: string; p_staff_id?: string | null };
         Returns: string;
+      };
+      /** Agrega productos a un ticket del día (`…0016`). */
+      add_order_lines: {
+        Args: { p_order_id: string; p_lines: Json; p_staff_id?: string | null };
+        Returns: string;
+      };
+      /** Cambia la cantidad de un renglón y rehace inventario y cuentas. */
+      set_order_item_qty: {
+        Args: { p_item_id: string; p_qty: number; p_staff_id?: string | null };
+        Returns: string;
+      };
+      /** Alta de un lote preparado que descuenta sus insumos. */
+      register_prepared: {
+        Args: { p_payload: Json; p_staff_id?: string | null };
+        Returns: string;
+      };
+      /** Consumo neto por insumo en los últimos días (ventas y preparados). */
+      stock_usage: {
+        Args: { p_days?: number };
+        Returns: { ingredient_id: string; used: number }[];
       };
       /**
        * Lo que un ticket consumió y aún no se le ha devuelto, por insumo

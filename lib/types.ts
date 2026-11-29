@@ -199,6 +199,16 @@ export interface PreparedItem {
   notes: string;
   acknowledgedAt: string | null;
   discardedAt: string | null;
+  /** Insumos que se gastaron al elaborarlo (se descontaron del inventario). */
+  inputs: PreparedInput[];
+}
+
+/** Un insumo usado en un lote preparado, tal como quedó al registrarlo. */
+export interface PreparedInput {
+  ingredientId: string;
+  name: string;
+  unit: Unit;
+  qty: number;
 }
 
 /**
@@ -409,6 +419,9 @@ export function loyaltyTier(points: number): {
 /* --------------------------- Reglas de inventario ---------------------------- */
 
 export type StockLevel = "critico" | "resurtir" | "ok";
+
+/** Días hacia atrás con los que se calcula «alcanza para N días». */
+export const PROJECTION_DAYS = 14;
 
 /** Un insumo entra en alerta cuando su existencia cae hasta el umbral. */
 export function stockLevel(ing: Ingredient): StockLevel {

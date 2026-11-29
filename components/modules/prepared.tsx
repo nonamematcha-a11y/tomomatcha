@@ -65,6 +65,7 @@ function emptyForm(todayKey: string): PreparedItemInput {
     producedOn: todayKey,
     expiresOn: inDays(5),
     notes: "",
+    inputs: [],
   };
 }
 
@@ -108,9 +109,30 @@ export function PreparedModule() {
     bien: items.length - criticalCount,
   };
 
+  /*
+   * Una mermelada se hace casi siempre con lo mismo: al escribir el nombre de
+   * un lote que ya existió, se proponen los insumos que usó la última vez.
+   */
+  const suggestInputs = (name: string) => {
+    const key = name.trim().toLowerCase();
+    if (!key) return null;
+    const last = state.preparedItems.find(
+      (p) => p.name.trim().toLowerCase() === key && p.inputs.length,
+    );
+    return last
+      ? last.inputs
+          .filter((i) => state.ingredients.some((g) => g.id === i.ingredientId))
+          .map((i) => ({ ingredientId: i.ingredientId, qty: i.qty }))
+      : null;
+  };
+
   const submitForm = async () => {
     if (!form) return;
-    const saved = await submit(() => savePreparedItem(form), {
+    const payload = {
+      ...form,
+      inputs: (form.inputs ?? []).filter((i) => i.ingredientId && i.qty > 0),
+    };
+    const saved = await submit(() => savePreparedItem(payload), {
       title: form.id ? "Lote actualizado" : "Lote registrado",
       detail: form.name,
     });
@@ -290,6 +312,11 @@ export function PreparedModule() {
                 value={form.name}
                 maxLength={120}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onBlur={() => {
+                  if (form.id || form.inputs?.length) return;
+                  const suggested = suggestInputs(form.name);
+                  if (suggested?.length) setForm({ ...form, inputs: suggested });
+                }}
                 placeholder="Ej. Mermelada de fresa"
               />
             </Field>
@@ -341,6 +368,13 @@ export function PreparedModule() {
               <p className="rounded-xl2 bg-cream px-4 py-2.5 text-xs font-bold text-ink">
                 {countdownLabel(daysUntil(form.expiresOn, today))}
               </p>
+            ) : null}
+
+            {!form.id && state.flags.inventario ? (
+              <InputsEditor
+                value={form.inputs ?? []}
+                onChange={(inputs) => setForm({ ...form, inputs })}
+              />
             ) : null}
 
             <Field label="Notas" hint="Lote, tanda, dónde está guardado…">
@@ -405,6 +439,14 @@ function PreparedRow({
             {shortDate(`${item.producedOn}T12:00:00`)} · caduca{" "}
             {shortDate(`${item.expiresOn}T12:00:00`)}
           </p>
+          {item.inputs.length ? (
+            <p className="mt-0.5 text-xs text-muted">
+              Usó{" "}
+              {item.inputs
+                .map((i) => `${unitLabel(i.qty, i.unit)} de ${i.name}`)
+                .join(", ")}
+            </p>
+          ) : null}
           {item.notes ? (
             <p className="mt-0.5 text-xs italic text-muted">«{item.notes}»</p>
           ) : null}
@@ -452,5 +494,99 @@ function PreparedRow({
         </div>
       </div>
     </Card>
+  );
+}
+
+/* ----------------------------- Insumos del lote ------------------------------ */
+
+type LotInput = NonNullable<PreparedItemInput["inputs"]>[number];
+
+/**
+ * Qué se gastó para hacer el lote. Al registrarlo, esas cantidades salen del
+ * inventario con el motivo «preparado», igual que una venta: si la existencia
+ * queda en negativo es aviso de que hay que contar, no se bloquea.
+ */
+function InputsEditor({
+  value,
+  onChange,
+}: {
+  value: LotInput[];
+  onChange: (next: LotInput[]) => void;
+}) {
+  const { state } = useStore();
+  const ingredients = [...state.ingredients].sort((a, b) =>
+    a.name.localeCompare(b.name, "es"),
+  );
+  const unitOf = (id: string) => ingredients.find((i) => i.id === id)?.unit;
+
+  return (
+    <div className="rounded-xl2 border border-line bg-cream px-4 py-3">
+      <p className="text-xs font-extrabold text-ink">Insumos que usaste</p>
+      <p className="mt-0.5 text-[11px] leading-4 text-muted">
+        Se descuentan del inventario al registrar el lote. Si ya hiciste este
+        producto antes, se proponen los de la última vez.
+      </p>
+      <ul className="mt-2.5 space-y-2">
+        {value.map((row, idx) => (
+          <li key={idx} className="flex items-center gap-2">
+            <Select
+              aria-label="Insumo"
+              value={row.ingredientId}
+              onChange={(e) =>
+                onChange(
+                  value.map((r, i) =>
+                    i === idx ? { ...r, ingredientId: e.target.value } : r,
+                  ),
+                )
+              }
+              className="min-w-0 flex-1"
+            >
+              <option value="">Elige un insumo…</option>
+              {ingredients.map((ing) => (
+                <option key={ing.id} value={ing.id}>
+                  {ing.name}
+                </option>
+              ))}
+            </Select>
+            <div className="w-24 shrink-0">
+              <NumberInput
+                aria-label="Cantidad usada"
+                value={row.qty}
+                onValueChange={(v) =>
+                  onChange(
+                    value.map((r, i) => (i === idx ? { ...r, qty: v ?? 0 } : r)),
+                  )
+                }
+              />
+            </div>
+            <span className="w-8 shrink-0 text-xs font-bold text-muted">
+              {unitOf(row.ingredientId) ?? ""}
+            </span>
+            <button
+              type="button"
+              aria-label="Quitar insumo"
+              onClick={() => onChange(value.filter((_, i) => i !== idx))}
+              className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted hover:bg-white hover:text-danger"
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="mt-2.5"
+        disabled={!ingredients.length || value.length >= 20}
+        onClick={() => onChange([...value, { ingredientId: "", qty: 0 }])}
+      >
+        + Agregar insumo
+      </Button>
+      {!ingredients.length ? (
+        <p className="mt-2 text-[11px] text-muted">
+          Primero registra insumos en Inventario.
+        </p>
+      ) : null}
+    </div>
   );
 }

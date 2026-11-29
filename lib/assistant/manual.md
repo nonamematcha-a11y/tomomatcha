@@ -428,13 +428,13 @@ Comandas carga los últimos ~9 días de ventas más todos los pedidos abiertos d
 
 ## 11. ADMINISTRACIÓN DE PEDIDOS — corregir y borrar [Solo administradores]
 
-Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve para corregir capturas: quitar un producto suelto de un ticket o borrar el ticket completo.
+Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve para corregir capturas: agregar un producto que faltó, cambiar cantidades, quitar un producto suelto o borrar el ticket completo.
 
 ### 11.1 Qué muestra
 - Un selector de día: «Últimos días (todo lo cargado)», «Hoy» o cualquiera de los días con ventas dentro de lo cargado. Sin buscador. Para fechas más viejas, el histórico de Reportes.
 - Lista de tickets de la ventana cargada (últimos ~9 días más abiertos de cualquier día), del más nuevo al más antiguo. **Un ticket de hace más de 9 días no se puede cancelar, borrar ni editar desde ninguna pantalla**; solo se puede ver en el histórico de Reportes.
 - Tarjetas: «Tickets», «Productos» (suma unidades e incluye cancelados aunque diga «Renglones cobrados») e «Importe» (sin contar cancelados).
-- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Nuevo», «En preparación», «Listo», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con «Quitar».
+- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Nuevo», «En preparación», «Listo», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con botones − y + para la cantidad, «Quitar», y abajo la fila «Agregar» para sumar un producto.
 
 ### 11.2 Tres acciones que NO son lo mismo
 
@@ -465,6 +465,15 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 - **El último renglón no se puede quitar**: sale «Es el único producto del ticket; borra el ticket completo». Un renglón con cantidad 3 cuenta como un solo renglón.
 - Si el ticket tiene un solo renglón, en lugar de «Quitar» dice «Único producto».
 
+### 11.4b Agregar productos y cambiar cantidades
+- Solo administradores, en tickets que **no estén cancelados** y cuyo día **no tenga corte**. Si no se puede, los botones no aparecen y la cantidad se ve fija («2× Latte»).
+- **Cambiar cantidad**: despliega el ticket y usa − o + junto al producto. Cada toque guarda al momento. Aviso «Cantidad actualizada». El − llega hasta 1; para quitar el producto completo está «Quitar». Máximo 99.
+- **Agregar**: en la fila «Agregar» elige el producto (aparece con su precio), la leche si el producto la lleva («Leche de la casa» por omisión), la cantidad con − y +, y pulsa **«Agregar»**. Aviso «Producto agregado». Desde aquí no se eligen extras, dulzor ni temperatura; si hacen falta, cobra el producto aparte en el Punto de venta.
+- El **precio lo pone el sistema** (el del menú en ese momento, más el cargo de la leche). Subtotal, descuento del ticket y total se recalculan; la propina se conserva.
+- **Inventario**: lo que se agrega o se sube descuenta su receta como una venta (sin empaque si era para aquí). Lo que se baja devuelve sus insumos, sin devolver nunca más de lo que el ticket descontó.
+- Si el ticket ya estaba «Listo» o «Entregado» y se agregan productos o se sube una cantidad, **vuelve a «Nuevo»** en Comandas para que barra prepare lo que falta.
+- Errores: «El ticket está cancelado; ya no se puede cambiar», «El corte del día de este ticket ya se cerró; cambiarlo descuadraría la caja», «El producto "X" ya no está en el menú».
+
 ### 11.5 Borrar un ticket
 - «Borrar ticket» → «Desaparece del histórico. No se puede deshacer.» → **«Sí, borrar»**. Aviso «Ticket #N borrado».
 - Antes de borrar se guarda una copia: al final de la pantalla, «Tickets borrados (N)» lista los últimos 50 borrados con folio, fecha de venta, importe, método, sus productos con precio, quién lo borró y cuándo. La copia es solo para consulta: el ticket no vuelve a contar en ventas, caja ni inventario.
@@ -473,16 +482,16 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 - Solo administradores. Existe para limpiar pruebas.
 
 ### 11.6 Regla del corte cerrado (aplica a las tres acciones)
-Cancelar, quitar renglones y borrar están **bloqueados si el día de ese ticket ya tiene corte de caja**. Los errores dicen «El corte del día de este ticket ya se cerró; …». En la pantalla se ve el aviso rojo «El corte de este día ya se cerró: el ticket ya no se puede modificar.» (los botones no se desactivan; el servidor es el que rechaza).
+Cancelar, quitar renglones, agregar productos, cambiar cantidades y borrar están **bloqueados si el día de ese ticket ya tiene corte de caja**. Los errores dicen «El corte del día de este ticket ya se cerró; …». En la pantalla se ve el aviso rojo «El corte de este día ya se cerró: el ticket ya no se puede modificar.» (los botones no se desactivan; el servidor es el que rechaza).
 - Para tocar un ticket de **hoy** después de cerrar: Corte de caja → «Reabrir turno», hacer la corrección y cerrar de nuevo.
 - Para tocar un ticket de un día anterior con corte hecho: **no hay forma** en el sistema.
 - Un día anterior en el que **nunca** se hizo el corte no está bloqueado: sus tickets se pueden cancelar (un administrador, y siempre que estén dentro de los últimos ~9 días).
 
 ### 11.7 Qué se puede corregir y qué no en un ticket ya cobrado
-- **No se puede editar** en un ticket cobrado: el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente, la fecha y hora, el folio, el efectivo recibido, las cantidades, la leche, el dulzor, la temperatura, los extras ni las notas. Tampoco se pueden **agregar** productos a un ticket ya cobrado.
-- **Lo que sí se puede hacer**: mover el estado (cualquier cuenta), y (solo administradores, con el corte del día sin hacer) cancelar, quitar un renglón o borrar.
+- **No se puede editar** en un ticket cobrado: el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente, la fecha y hora, el folio, el efectivo recibido, ni la leche, el dulzor, la temperatura, los extras o las notas de un renglón ya cobrado.
+- **Lo que sí se puede hacer**: mover el estado (cualquier cuenta), y (solo administradores, con el corte del día sin hacer) agregar productos, cambiar cantidades, cancelar, quitar un renglón o borrar.
 - **Cómo se corrige un cobro equivocado** (método de pago, propina, modo de servicio, descuento): un administrador **cancela** el ticket y se **vuelve a cobrar** correctamente en el Punto de venta. La venta nueva tendrá otro folio y la hora actual. Solo funciona si el corte del día del ticket original no se ha hecho.
-- **Si faltó un producto** en un ticket ya cobrado: cobra aparte un ticket nuevo con lo que faltó.
+- **Si faltó un producto** en un ticket ya cobrado: agrégalo desde Administración de pedidos (sección 11.4b). Si necesita extras o notas, cóbralo aparte en un ticket nuevo.
 - Los precios de los tickets viejos **no cambian** si después se cambia el precio, el nombre o se borra el producto: cada ticket guarda su propia copia (nombre, precio, foto, leche y extras con su precio).
 
 ---
@@ -504,11 +513,14 @@ Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se captu
 Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desactivado» y las ventas dejan de descontar existencias.
 
 ### 12.2 Pantalla
-- Cabecera «Insumos · descuento por receta» / «Inventario». Botón «+ Nuevo insumo» (solo administrador).
+- Cabecera «Insumos · descuento por receta» / «Inventario». Botones «Descargar para Excel» (todos) y «+ Nuevo insumo» (solo administrador).
 - Tarjetas: «Insumos registrados», «En alerta» (los que están en el umbral o por debajo), «Empaque» y «Próximo a agotarse» (el insumo con menor existencia respecto a su umbral).
 - Buscador «Buscar insumo…» (por nombre; distingue acentos: «cafe» no encuentra «café») y filtros **Todos**, **En alerta** y **Correctos**.
 - Orden fijo: primero los que están en alerta (los más urgentes arriba) y luego el resto por nombre.
 - Cada fila muestra: nombre; etiqueta de nivel; «Empaque» si aplica; «Umbral: X (N% del objetivo) · Uso semanal: Y»; cuántos productos lo usan; una barra de nivel; la existencia actual; los botones − y +, «Recibir pedido» y «Contar»; y (administrador) «Editar» y «Eliminar».
+- Junto al nombre sale cuánto **alcanza**: «Alcanza ≈ N días», «Se acaba hoy» o «Sin consumo registrado». Se calcula con lo que de verdad se gastó en los **últimos 14 días** (ventas y lotes preparados, menos lo devuelto por cancelaciones). Si todavía no hay gasto registrado, usa el «Uso semanal» capturado y dice «(estimado)». En rojo cuando alcanza menos de 3 días.
+- **«Descargar para Excel»** baja un archivo `inventario-[fecha].csv` que se abre en Excel con acentos. Columnas: Insumo, Unidad, Existencia, Umbral, Nivel objetivo, Consumo diario (últimos 14 días), Base del consumo, Días que alcanza, Se acaba aprox., Sugerido a comprar y Estado. «Sugerido a comprar» es lo que falta para llegar al nivel objetivo o, si es mayor, para cubrir una semana de consumo más el umbral.
+- **Aviso de resurtir**: en todas las pantallas menos Inventario sale arriba una línea ámbar «N insumos por resurtir: …» con «Ver» y una ×. Al cerrarla no vuelve a salir en esa pestaña hasta que entre otro insumo a la lista de alerta. El número junto a «Inventario» en el menú sigue igual.
 - Etiquetas de nivel: **«Crítico»** (rojo): existencia a la mitad del umbral o menos, o en negativo; **«Resurtir»** (ámbar): en el umbral o por debajo; **«En orden»** (verde): lo demás.
 
 ### 12.3 Los cuatro movimientos y en qué se diferencian (lo que más se confunde)
@@ -516,6 +528,7 @@ Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desa
 - **«Recibir pedido»**: **suma** lo que llegó a lo que ya había. Recibir 200 vasos deja 200 vasos **más** de los que tenías. Se escribe en «Cantidad recibida (unidad)», muestra «Quedará en …» y se confirma con «Registrar entrada». Aviso: «Entrada registrada».
 - **«Contar»** (título «Conteo físico»): **reemplaza** el total por lo que contaste. Si cuentas 200 vasos quedan 200 exactos, sin importar lo que decía el sistema. Es la forma de volver a cuadrar. Se escribe en «Cantidad contada (unidad)» y se confirma con «Guardar conteo». Aviso: «Conteo registrado». La diferencia contra lo que decía el sistema queda registrada como ajuste.
 - **Venta**: descuenta sola según la receta.
+- **Lote preparado**: al registrar un lote en Productos preparados con sus insumos, esos insumos salen del inventario (motivo «preparado»).
 
 Recibir y contar son dos botones distintos justo porque se confunden: recibir 200 vasos **no** es lo mismo que quedarse con 200.
 
@@ -562,14 +575,16 @@ En la fila, «Lo usan N productos · editar consumo» abre «Consumo de [insumo]
 
 ## 13. PRODUCTOS PREPARADOS — lotes hechos en casa y caducidades [Solo administradores]
 
-Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. Cada lote tiene fecha de elaboración y de caducidad; el sistema cuenta los días. **No descuenta inventario ni se vende desde el punto de venta**: es un control aparte, solo de caducidades. Módulo «Productos preparados» (lo ve solo el administrador; el empleado ve el candado). No depende de ningún módulo encendido o apagado.
+Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. Cada lote tiene fecha de elaboración y de caducidad; el sistema cuenta los días. Al registrar un lote se pueden anotar los **insumos que se usaron** y esos salen del inventario. No se vende desde el punto de venta. Módulo «Productos preparados» (lo ve solo el administrador; el empleado ve el candado). No depende de ningún módulo encendido o apagado.
 
 ### 13.1 Registrar un lote
 1. Pulsa **«+ Nuevo lote»**.
 2. **Producto** (nombre, máx. 120), **Cantidad** y **Unidad** (g, ml o pza; por omisión pza).
 3. **Se elaboró** (por omisión, hoy) y **Caduca** (por omisión, hoy + 5 días). De «Caduca» sale la cuenta regresiva y el formulario muestra en vivo «Faltan N días». La caducidad no puede ser anterior a la elaboración.
-4. **Notas** opcionales (lote, tanda, dónde está guardado; máx. 400).
-5. **«Registrar lote»**. Aviso «Lote registrado».
+4. **Insumos que usaste** (solo al dar de alta y si Inventario está encendido): «+ Agregar insumo», eliges el insumo y la cantidad en su unidad; la × quita la fila. Si escribes el nombre de un producto que ya hiciste antes, al salir del campo se proponen los insumos de la última vez (se pueden cambiar). Filas vacías o en 0 se ignoran.
+5. **Notas** opcionales (lote, tanda, dónde está guardado; máx. 400).
+6. **«Registrar lote»**. Aviso «Lote registrado». Los insumos se descuentan en ese momento con el motivo «preparado»; igual que una venta, no se bloquea si no alcanza la existencia (queda en negativo, señal de que hay que contar). En la lista el lote muestra «Usó 200 g de Fresa, 100 g de Azúcar».
+- Editar un lote **no vuelve a descontar** ni devuelve insumos, y desechar tampoco los regresa. Si se capturó mal lo usado, corrige la existencia con «Contar» en Inventario.
 
 ### 13.2 Estados y avisos
 | Días que faltan | Etiqueta | Color |
@@ -714,8 +729,8 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 - Avisar de un día que quedó sin corte.
 
 **Tickets ya cobrados**
-- Editar el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente, la fecha o el contenido de un ticket (solo cancelar, quitar un renglón o borrar; ver sección 11).
-- Agregar productos a un ticket ya cobrado.
+- Editar el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente o la fecha de un ticket (el contenido sí: agregar, cambiar cantidades o quitar; ver sección 11).
+- Agregar a un ticket ya cobrado un producto con extras, dulzor o notas (solo producto, leche y cantidad).
 - Deshacer una cancelación o un borrado (de un borrado solo queda la copia de consulta en «Tickets borrados»).
 - Modificar tickets de más de ~9 días desde ninguna pantalla, ni de un día con corte hecho.
 
@@ -730,10 +745,11 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 - Costos, utilidad o márgenes (el sistema no guarda costos).
 
 **Inventario y menú**
-- Ver el historial de movimientos de inventario (se guarda, pero no hay pantalla), anotar comentarios en movimientos, archivar insumos, proveedores u órdenes de compra, importar o exportar inventario o productos.
+- Ver el historial de movimientos de inventario (se guarda, pero no hay pantalla), anotar comentarios en movimientos, archivar insumos, proveedores u órdenes de compra, importar inventario o productos, exportar productos. (El inventario sí se descarga para Excel, sección 12.)
 - Pausar un producto automáticamente cuando se acaba un insumo.
 - Reordenar productos, duplicarlos, cambio masivo de precios, disponibilidad por horario.
-- Conectar los productos preparados (caducidades) al inventario o venderlos desde la caja.
+- Vender los productos preparados desde la caja, o que un lote preparado sume existencia a un insumo (solo descuenta lo que se usó para hacerlo).
+- Avisos de stock por correo, mensaje o notificación del teléfono (solo dentro de la aplicación).
 
 **Reportes**
 - Exportar a PDF o a Excel nativo (solo CSV de tickets), comparar periodos, filtrar el histórico por producto, categoría o cajero (el filtro por categoría existe solo en el Top productos del panel rápido), o ver los modificadores (leche, dulzor, extras) de un ticket en el histórico.

@@ -19,6 +19,7 @@ import type {
   OrderStatus,
   PaymentMethod,
   PreparedItem,
+  PreparedInput,
   Product,
   RecipeItem,
   SalesHistory,
@@ -34,6 +35,7 @@ import type {
   AppState,
   Sweetness,
   Temperature,
+  Unit,
 } from "./types";
 import type {
   ShiftOpenRow,
@@ -139,7 +141,23 @@ function toPreparedItem(row: PreparedItemRow): PreparedItem {
     notes: row.notes ?? "",
     acknowledgedAt: row.acknowledged_at,
     discardedAt: row.discarded_at,
+    inputs: parsePreparedInputs(row.inputs),
   };
+}
+
+/** `inputs` es jsonb sin tipo de fila: se valida campo por campo. */
+function parsePreparedInputs(value: unknown): PreparedInput[] {
+  if (!Array.isArray(value)) return [];
+  const units = ["g", "ml", "pza"];
+  return value.flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const r = raw as Record<string, unknown>;
+    if (typeof r.ingredientId !== "string" || typeof r.name !== "string") return [];
+    const qty = Number(r.qty);
+    if (!Number.isFinite(qty)) return [];
+    const unit = (units.includes(String(r.unit)) ? r.unit : "pza") as Unit;
+    return [{ ingredientId: r.ingredientId, name: r.name, unit, qty }];
+  });
 }
 
 function toMilk(row: MilkOptionRow): MilkOption {

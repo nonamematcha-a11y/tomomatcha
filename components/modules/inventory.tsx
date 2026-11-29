@@ -1,18 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   adjustStock,
   deleteIngredient,
   receiveStock,
   saveIngredient,
   setStock,
+  stockUsage,
   type IngredientInput,
 } from "@/lib/actions";
 import { saveProduct } from "@/lib/actions-admin";
 import { useDerived, useStore } from "@/lib/store";
-import { unitLabel } from "@/lib/format";
+import { dayKeyLabel, unitLabel } from "@/lib/format";
 import {
+  PROJECTION_DAYS,
   stockLevel,
   thresholdPct,
   UNIT_LABELS,
@@ -64,6 +66,41 @@ function ratioFor(ing: Ingredient): number {
   return ing.stock / Math.max(ing.min, 1);
 }
 
+/**
+ * Cuántos días alcanza la existencia. El consumo diario sale de lo que de
+ * verdad se gastó en los últimos días (ventas y preparados, menos
+ * devoluciones); si todavía no hay movimientos, del uso semanal capturado a
+ * mano, y se marca como estimado.
+ */
+interface Projection {
+  daily: number;
+  measured: boolean;
+  days: number | null;
+  /** Cuánto comprar para cubrir una semana más el umbral, o llegar al objetivo. */
+  suggested: number;
+}
+
+function projectionFor(ing: Ingredient, used: number | undefined): Projection {
+  const measured = (used ?? 0) > 0;
+  const daily = measured ? (used ?? 0) / PROJECTION_DAYS : ing.weeklyUse / 7;
+  const days = daily > 0 ? Math.max(0, ing.stock) / daily : null;
+  const target = Math.max(ing.parLevel ?? 0, daily * 7 + ing.min);
+  const suggested = Math.max(0, Math.ceil((target - ing.stock) * 100) / 100);
+  return { daily, measured, days, suggested };
+}
+
+function daysText(days: number | null): string {
+  if (days === null) return "Sin consumo registrado";
+  if (days < 1) return "Se acaba hoy";
+  const n = Math.floor(days);
+  return `Alcanza ≈ ${n} día${n === 1 ? "" : "s"}`;
+}
+
+function csvCell(value: string | number): string {
+  const text = String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
 const EMPTY_FORM: IngredientInput = {
   name: "",
   unit: "g",
@@ -88,6 +125,22 @@ export function InventoryModule() {
     mode: "recibir" | "contar";
   } | null>(null);
   const [entryValue, setEntryValue] = useState("");
+  const [usage, setUsage] = useState<Record<string, number> | null>(null);
+
+  // El consumo reciente es una consulta aparte: no viaja en el estado general.
+  // Se vuelve a pedir cuando cambian las existencias (una venta, un conteo).
+  const stockSignature = state.ingredients.map((i) => `${i.id}:${i.stock}`).join("|");
+  const loadUsage = useCallback(async () => {
+    try {
+      const result = await stockUsage();
+      if (result.ok) setUsage(result.data);
+    } catch {
+      // Sin conexión: la pantalla sigue sirviendo sin la proyección.
+    }
+  }, []);
+  useEffect(() => {
+    void loadUsage();
+  }, [loadUsage, stockSignature]);
 
   /**
    * Índice inverso de la receta: para cada insumo, qué productos lo usan y
@@ -168,6 +221,53 @@ export function InventoryModule() {
       return a.name.localeCompare(b.name, "es");
     });
 
+  const exportCsv = () => {
+    const header = [
+      "Insumo",
+      "Unidad",
+      "Existencia",
+      "Umbral",
+      "Nivel objetivo",
+      `Consumo diario (últimos ${PROJECTION_DAYS} días)`,
+      "Base del consumo",
+      "Días que alcanza",
+      "Se acaba aprox.",
+      "Sugerido a comprar",
+      "Estado",
+    ];
+    const today = new Date();
+    const rows = [...state.ingredients]
+      .sort((a, b) => a.name.localeCompare(b.name, "es"))
+      .map((ing) => {
+        const p = projectionFor(ing, usage?.[ing.id]);
+        let endsOn = "";
+        if (p.days !== null) {
+          const d = new Date(today.getTime() + Math.floor(p.days) * 86_400_000);
+          endsOn = dayKeyLabel(d.toISOString().slice(0, 10));
+        }
+        return [
+          ing.name,
+          ing.unit,
+          ing.stock,
+          ing.min,
+          ing.parLevel ?? "",
+          Math.round(p.daily * 1000) / 1000,
+          p.measured ? "Ventas y preparados" : p.daily > 0 ? "Uso semanal capturado" : "Sin datos",
+          p.days === null ? "" : Math.floor(p.days),
+          endsOn,
+          p.suggested,
+          LEVEL_META[stockLevel(ing)].label,
+        ];
+      });
+    const csv = `\ufeff${[header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n")}`;
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `inventario-${state.todayKey}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const submitForm = async () => {
     if (!form) return;
     const saved = await submit(() => saveIngredient(form), {
@@ -206,11 +306,18 @@ export function InventoryModule() {
         title="Inventario"
         desc="Cada venta descuenta insumos según la receta del producto, incluida la leche que elige el cliente. El empaque solo se descuenta en pedidos para llevar."
         actions={
-          isAdmin ? (
-            <Button variant="matcha" onClick={() => setForm({ ...EMPTY_FORM })}>
-              + Nuevo insumo
-            </Button>
-          ) : null
+          <>
+            {state.ingredients.length ? (
+              <Button variant="ghost" onClick={exportCsv}>
+                Descargar para Excel
+              </Button>
+            ) : null}
+            {isAdmin ? (
+              <Button variant="matcha" onClick={() => setForm({ ...EMPTY_FORM })}>
+                + Nuevo insumo
+              </Button>
+            ) : null}
+          </>
         }
       />
 
@@ -297,6 +404,8 @@ export function InventoryModule() {
                 const step = STEP[ing.unit];
                 const pct = thresholdPct(ing);
                 const uses = usageByIngredient.get(ing.id) ?? [];
+                const proj = usage ? projectionFor(ing, usage[ing.id]) : null;
+                const short = proj?.days !== null && proj?.days !== undefined && proj.days < 3;
                 return (
                   <Card key={ing.id} className="p-4 sm:px-5">
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -308,6 +417,22 @@ export function InventoryModule() {
                           <Badge tone={meta.tone}>{meta.label}</Badge>
                           {ing.isPackaging ? (
                             <Badge tone="neutral">Empaque</Badge>
+                          ) : null}
+                          {proj ? (
+                            <span
+                              title={
+                                proj.measured
+                                  ? `Según lo gastado en los últimos ${PROJECTION_DAYS} días`
+                                  : "Según el uso semanal capturado"
+                              }
+                              className={cx(
+                                "rounded-full px-2.5 py-0.5 text-[11px] font-extrabold",
+                                short ? "bg-danger/10 text-danger" : "bg-cream text-muted",
+                              )}
+                            >
+                              {daysText(proj.days)}
+                              {proj.days !== null && !proj.measured ? " (estimado)" : ""}
+                            </span>
                           ) : null}
                         </div>
                         <p className="mt-1 text-xs text-muted">

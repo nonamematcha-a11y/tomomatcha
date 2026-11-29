@@ -31,6 +31,7 @@ import {
   type SalesHistory,
   type SalesHistoryFilters,
   type ServiceMode,
+  PROJECTION_DAYS,
 } from "./types";
 
 /* ============================================================================
@@ -55,6 +56,31 @@ const SERVICE_MODES: ServiceMode[] = ["aqui", "llevar"];
 const TEMPERATURES = ["caliente", "frio"] as const;
 const SWEETNESS = [0, 25, 50, 75, 100];
 
+/** Valida los renglones de un cobro: sólo ids, cantidades y elecciones. */
+function parseLines(raw: CheckoutPayload["lines"]) {
+  return raw.map((line) => {
+    const sweetness = line.modifiers?.sweetness;
+    if (sweetness !== undefined && !SWEETNESS.includes(sweetness)) {
+      throw new ValidationError("El nivel de dulzor no es válido.");
+    }
+    return {
+      productId: reqId(line.productId, "El producto"),
+      qty: reqNumber(line.qty, "La cantidad", { min: 1, max: 99 }),
+      milkId: line.modifiers?.milkId
+        ? reqId(line.modifiers.milkId, "La leche")
+        : null,
+      sweetness: sweetness ?? null,
+      temperature: line.modifiers?.temperature
+        ? oneOf(line.modifiers.temperature, TEMPERATURES, "La temperatura")
+        : null,
+      extraIds: (line.modifiers?.extraIds ?? [])
+        .slice(0, 12)
+        .map((id) => reqId(id, "El extra")),
+      notes: optText(line.modifiers?.notes, 200),
+    };
+  });
+}
+
 export async function checkout(
   payload: CheckoutPayload,
 ): Promise<ActionResult<{ orderId: string; folio: number }>> {
@@ -66,27 +92,7 @@ export async function checkout(
       throw new ValidationError("Demasiados renglones en un solo ticket.");
     }
 
-    const lines = payload.lines.map((line) => {
-      const sweetness = line.modifiers?.sweetness;
-      if (sweetness !== undefined && !SWEETNESS.includes(sweetness)) {
-        throw new ValidationError("El nivel de dulzor no es válido.");
-      }
-      return {
-        productId: reqId(line.productId, "El producto"),
-        qty: reqNumber(line.qty, "La cantidad", { min: 1, max: 99 }),
-        milkId: line.modifiers?.milkId
-          ? reqId(line.modifiers.milkId, "La leche")
-          : null,
-        sweetness: sweetness ?? null,
-        temperature: line.modifiers?.temperature
-          ? oneOf(line.modifiers.temperature, TEMPERATURES, "La temperatura")
-          : null,
-        extraIds: (line.modifiers?.extraIds ?? [])
-          .slice(0, 12)
-          .map((id) => reqId(id, "El extra")),
-        notes: optText(line.modifiers?.notes, 200),
-      };
-    });
+    const lines = parseLines(payload.lines);
 
     const supabase = db();
     const { data, error } = await supabase.rpc("create_order", {
@@ -224,6 +230,43 @@ export async function deleteOrderItem(
   return run(requireAdmin, async (staff) => {
     const { error } = await db().rpc("delete_order_item", {
       p_item_id: reqId(itemId, "El renglón"),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
+ * Agrega productos a un ticket del día. Igual que en el cobro, llegan sólo ids
+ * y cantidades: el precio lo pone `add_order_lines`.
+ */
+export async function addOrderLines(
+  orderId: string,
+  lines: CheckoutPayload["lines"],
+): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async (staff) => {
+    if (!lines?.length) throw new ValidationError("Elige qué producto agregar.");
+    if (lines.length > 30) throw new ValidationError("Demasiados renglones a la vez.");
+    const { error } = await db().rpc("add_order_lines", {
+      p_order_id: reqId(orderId, "El ticket"),
+      p_lines: parseLines(lines),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/** Cambia cuántas piezas lleva un renglón; inventario y cuentas se rehacen en SQL. */
+export async function setOrderItemQty(
+  itemId: string,
+  qty: number,
+): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async (staff) => {
+    const { error } = await db().rpc("set_order_item_qty", {
+      p_item_id: reqId(itemId, "El renglón"),
+      p_qty: Math.round(reqNumber(qty, "La cantidad", { min: 1, max: 99 })),
       p_staff_id: staff.id,
     });
     if (error) throw new Error(error.message);
@@ -714,6 +757,8 @@ export interface PreparedItemInput {
   producedOn: string;
   expiresOn: string;
   notes?: string;
+  /** Sólo al dar de alta: insumos que se gastaron y se descuentan del inventario. */
+  inputs?: { ingredientId: string; qty: number }[];
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -760,13 +805,26 @@ export async function savePreparedItem(
       return id;
     }
 
-    const { data, error } = await supabase
-      .from("prepared_items")
-      .insert({ ...patch, created_by: staff.id })
-      .select("id")
-      .single();
+    // Alta: `register_prepared` crea el lote y descuenta sus insumos en la
+    // misma transacción.
+    const inputs = (input.inputs ?? []).slice(0, 20).map((it) => ({
+      ingredientId: reqId(it.ingredientId, "El insumo"),
+      qty: reqNumber(it.qty, "La cantidad del insumo", { min: 0, max: 1_000_000 }),
+    }));
+    const { data, error } = await supabase.rpc("register_prepared", {
+      p_payload: {
+        name: patch.name,
+        qty: patch.qty,
+        unit: patch.unit,
+        producedOn: patch.produced_on,
+        expiresOn: patch.expires_on,
+        notes: patch.notes,
+        inputs,
+      },
+      p_staff_id: staff.id,
+    });
     if (error) throw new Error(error.message);
-    return data!.id;
+    return data as string;
   });
 }
 
@@ -802,5 +860,21 @@ export async function discardPreparedItem(
       .eq("id", reqId(itemId, "El producto preparado"));
     if (error) throw new Error(error.message);
     return undefined;
+  });
+}
+
+/* ------------------------- Proyección de inventario ------------------------- */
+
+/**
+ * Cuánto se gastó de cada insumo en los últimos días (ventas y preparados,
+ * menos devoluciones). Es una pregunta: no cambia nada ni rehace el estado.
+ */
+export async function stockUsage(): Promise<QueryResult<Record<string, number>>> {
+  return query(requireStaff, async () => {
+    const { data, error } = await db().rpc("stock_usage", { p_days: PROJECTION_DAYS });
+    if (error) throw new Error(error.message);
+    const out: Record<string, number> = {};
+    for (const row of data ?? []) out[row.ingredient_id] = num(row.used);
+    return out;
   });
 }
