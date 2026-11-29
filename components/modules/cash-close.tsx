@@ -6,7 +6,6 @@ import { useDerived, useStore } from "@/lib/store";
 import { money, shortDate, time, weekday } from "@/lib/format";
 import { PAYMENT_META, type PaymentMethod } from "@/lib/types";
 import {
-  AccessGate,
   Badge,
   Button,
   Card,
@@ -26,7 +25,9 @@ export function CashCloseModule() {
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
 
-  if (state.role === "empleado") return <AccessGate module="Corte de caja" />;
+  // El empleado hace el corte del día; reabrir y ver cortes anteriores es de
+  // administración.
+  const isAdmin = state.role === "admin";
 
   const mpOn = state.flags.mercadoPago;
 
@@ -251,6 +252,7 @@ export function CashCloseModule() {
                 </p>
               ) : null}
 
+              {isAdmin ? (
               <div className="mt-5 border-t border-line pt-4">
                 <ConfirmButton
                   label="Reabrir turno"
@@ -271,6 +273,12 @@ export function CashCloseModule() {
                   vuelve a cobrar. Cuando termines, hay que cerrar de nuevo.
                 </p>
               </div>
+              ) : (
+                <p className="mt-5 border-t border-line pt-4 text-xs leading-5 text-muted">
+                  Si hay que corregir algo después del corte, pide a un
+                  administrador que reabra el turno.
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -450,6 +458,7 @@ export function CashCloseModule() {
       </div>
 
       {/* ------------------------------ Historial ------------------------------ */}
+      {isAdmin ? (
       <div>
         <h2 className="eyebrow">Cortes anteriores</h2>
         {history.length ? (
@@ -499,6 +508,7 @@ export function CashCloseModule() {
           </p>
         )}
       </div>
+      ) : null}
     </div>
   );
 }
