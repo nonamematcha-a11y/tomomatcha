@@ -195,7 +195,8 @@ export function ShiftCloseModal({
   const { todayOrders, todayClose } = useDerived();
   const [counted, setCounted] = useState("");
 
-  const isAdmin = state.role === "admin";
+  // Cualquier persona activa cierra el día; reabrir sigue siendo de admin.
+  const canClose = state.role === "admin" || state.role === "empleado";
   // El fondo del día es el del primer turno: en los relevos el efectivo solo
   // cambia de manos, no entra ni sale del cajón.
   const fondo = state.todayShifts[0]?.openingFloat ?? 0;
@@ -350,7 +351,7 @@ export function ShiftCloseModal({
             <Row label="Debe haber en cajón" value={money(expectedDrawer, currency)} strong />
           </div>
 
-          {isAdmin ? (
+          {canClose ? (
             <>
               <label className="block">
                 <span className="eyebrow">¿Cuánto efectivo hay en el cajón?</span>
