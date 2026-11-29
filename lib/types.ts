@@ -328,6 +328,8 @@ export interface CheckoutPayload {
   tip?: number;
   customerId?: string;
   cashReceived?: number;
+  /** Nombre para llamar al cliente en barra; sale en la comanda. */
+  pickupName?: string;
 }
 
 /** Emoji de una categoría recién creada, hasta que el administrador elija otro. */
@@ -372,20 +374,19 @@ export const UNIT_LABELS: Record<Unit, string> = {
   pza: "piezas",
 };
 
-/** Estados por los que avanza una comanda en la barra. */
-export const ORDER_FLOW: OrderStatus[] = [
-  "nuevo",
-  "preparando",
-  "listo",
-  "entregado",
-];
+/**
+ * Estados por los que avanza una comanda en la barra. Son tres pasos: por
+ * hacer, listo y entregado. «preparando» sigue existiendo en la base para los
+ * tickets viejos, pero ya no se ofrece: se trata como «por hacer».
+ */
+export const ORDER_FLOW: OrderStatus[] = ["nuevo", "listo", "entregado"];
 
 export const STATUS_META: Record<
   OrderStatus,
   { label: string; action: string }
 > = {
-  nuevo: { label: "Nuevo", action: "Empezar preparación" },
-  preparando: { label: "En preparación", action: "Marcar listo" },
+  nuevo: { label: "Por hacer", action: "Marcar listo" },
+  preparando: { label: "Por hacer", action: "Marcar listo" },
   listo: { label: "Listo", action: "Entregar" },
   entregado: { label: "Entregado", action: "" },
   cancelado: { label: "Cancelado", action: "" },

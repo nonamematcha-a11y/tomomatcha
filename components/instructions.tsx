@@ -103,7 +103,7 @@ function buildSections(ctx: ManualContext): Section[] {
             "Inicia sesión con tu correo. Si es tu primera vez, la cuenta se crea sola y queda en espera hasta que un administrador la active.",
             "Cuando ya tengas acceso, abre Punto de venta: es la pantalla donde se cobra.",
             "Arma el ticket, elige si el pedido es para aquí o para llevar, cobra y entrega el cambio.",
-            "Pasa a Comandas y mueve el pedido: nuevo → en preparación → listo → entregado.",
+            "Pasa a Comandas y mueve el pedido: por hacer → listo → entregado.",
             "Si algo se preparó de más o se tiró, avísale a un administrador para que lo registre como merma en Inventario.",
             "Al terminar el turno, un administrador hace el Corte de caja: cuenta el efectivo del cajón y lo concilia con lo que el sistema esperaba.",
           ],
@@ -333,14 +333,13 @@ function buildSections(ctx: ManualContext): Section[] {
       blocks: [
         {
           kind: "parrafo",
-          text: "Cada venta cobrada llega aquí como una tarjeta con su folio, la hora, si es para aquí o para llevar, todos los productos con sus modificadores y las notas del cliente. El tablero tiene cuatro columnas y el pedido avanza de izquierda a derecha.",
+          text: "Cada venta cobrada llega aquí como una tarjeta con su folio, la hora, si es para aquí o para llevar, todos los productos con sus modificadores y las notas del cliente. El tablero tiene tres columnas y el pedido avanza de izquierda a derecha. Si se cobró con nombre, sale grande en la tarjeta para llamar al cliente.",
         },
         {
           kind: "pasos",
           title: "Cómo avanza un pedido",
           items: [
-            "Nuevo — acaba de cobrarse. Pulsa «Empezar preparación» cuando lo tomes.",
-            "En preparación — lo estás haciendo. Pulsa «Marcar listo» al terminarlo.",
+            "Por hacer — acaba de cobrarse. Pulsa «Marcar listo» al terminarlo.",
             "Listo — espera en barra. Pulsa «Entregar» cuando el cliente lo recoja.",
             "Entregado — sale del flujo activo y queda en el historial del día.",
           ],
@@ -349,7 +348,7 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "Detalles del tablero",
           items: [
-            "El botón ← regresa el pedido al estado anterior si te adelantaste.",
+            "En «Listo», el botón ← lo regresa a «Por hacer» si te adelantaste.",
             "Cada tarjeta muestra los minutos de espera: a los 6 minutos se marca en ámbar y a los 10 se resalta en rojo.",
             "«Pantalla completa» deja el tablero sin menús alrededor, ideal para una tablet fija en la barra.",
             "Los tickets cancelados del día quedan agrupados abajo, plegados.",

@@ -126,6 +126,22 @@ export async function checkout(
     if (error) throw new Error(error.message);
 
     const orderId = data as unknown as string;
+
+    /*
+     * Nombre para llamar al cliente en barra. Se guarda en `customer_name`,
+     * el mismo campo que ya pinta la comanda, sólo si el ticket no quedó
+     * ligado a un cliente de lealtad (ese nombre manda). Es un dato de
+     * cortesía: si fallara, la venta ya quedó bien hecha y no se revierte.
+     */
+    const pickupName = optText(payload.pickupName, 40);
+    if (pickupName) {
+      await supabase
+        .from("orders")
+        .update({ customer_name: pickupName })
+        .eq("id", orderId)
+        .is("customer_id", null);
+    }
+
     const created = await supabase
       .from("orders")
       .select("folio")
@@ -159,7 +175,9 @@ export async function moveOrder(
       throw new ValidationError("Un ticket cancelado ya no se mueve.");
     }
 
-    const index = ORDER_FLOW.indexOf(current.data.status);
+    // Un ticket viejo «en preparación» cuenta como «por hacer».
+    const status = current.data.status === "preparando" ? "nuevo" : current.data.status;
+    const index = ORDER_FLOW.indexOf(status);
     const next =
       ORDER_FLOW[
         Math.min(Math.max(index + (direction === -1 ? -1 : 1), 0), ORDER_FLOW.length - 1)

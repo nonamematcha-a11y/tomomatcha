@@ -36,7 +36,7 @@ const COLUMN_TONE: Record<
 };
 
 const EMPTY_COPY: Record<OrderStatus, string> = {
-  nuevo: "Cobra en el punto de venta para ver pedidos aquí.",
+  nuevo: "Nada por hacer. Al cobrar, el pedido aparece aquí.",
   preparando: "Sin pedidos en preparación.",
   listo: "Sin pedidos listos por entregar.",
   entregado: "Aún no hay entregas hoy.",
@@ -97,9 +97,11 @@ function OrderCard({ order }: { order: Order }) {
         </Badge>
       </p>
 
+      {/* El nombre va grande: es lo que se grita en barra al entregar. */}
       {order.customerName ? (
-        <p className="mt-1 text-xs text-muted">
-          <span aria-hidden>👤</span> {order.customerName}
+        <p className="mt-2 break-words text-lg font-extrabold leading-tight text-ink">
+          <span aria-hidden>🙋 </span>
+          {order.customerName}
         </p>
       ) : null}
 
@@ -202,7 +204,7 @@ function OrderCard({ order }: { order: Order }) {
 
       {order.status !== "entregado" && order.status !== "cancelado" ? (
         <div className="mt-3 flex items-center gap-2">
-          {order.status !== "nuevo" ? (
+          {order.status === "listo" ? (
             <Button
               variant="ghost"
               size="sm"
@@ -322,8 +324,13 @@ export function OrdersModule() {
         count: deliveredToday.length,
       };
     }
+    // «Por hacer» recoge también los tickets viejos que quedaron «en preparación».
     const list = state.orders
-      .filter((o) => o.status === status)
+      .filter((o) =>
+        status === "nuevo"
+          ? o.status === "nuevo" || o.status === "preparando"
+          : o.status === status,
+      )
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return { status, orders: list, extra: 0, count: list.length };
   });
@@ -333,7 +340,7 @@ export function OrdersModule() {
       <PageHeader
         eyebrow="Barra · flujo de pedidos"
         title="Comandas"
-        desc="Cada pedido avanza por cuatro estados: nuevo, en preparación, listo y entregado. El tablero se actualiza solo cada pocos segundos."
+        desc="Tres pasos: por hacer, listo y entregado. Un toque mueve cada pedido. El tablero se actualiza solo cada pocos segundos."
         actions={
           <>
             <Button variant="ghost" onClick={toggleFullscreen}>
@@ -369,7 +376,7 @@ export function OrdersModule() {
       <div
         ref={boardRef}
         className={cx(
-          "scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-2 md:overflow-visible md:pb-0 xl:grid-cols-4",
+          "scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-3 md:overflow-visible md:pb-0",
           fullscreen && "overflow-y-auto bg-paper p-6",
         )}
       >

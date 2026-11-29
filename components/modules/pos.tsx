@@ -142,6 +142,10 @@ export function PosModule() {
   // Modal de «Terminar turno» / «Resultados del día».
   const [shiftCloseOpen, setShiftCloseOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
+  // Nombre para llamar al cliente cuando su bebida está lista (va a la comanda).
+  const [pickupName, setPickupName] = useState("");
+  // Lo último que se cobró, para «Repetir última venta» (cliente de siempre).
+  const [lastCart, setLastCart] = useState<CartLine[]>([]);
 
   /*
    * Ticket y panel de pago a la misma altura (solo lado a lado, desde tablet).
@@ -323,6 +327,71 @@ export function PosModule() {
 
   /* ------------------------- Borrador (modal de línea) ---------------------- */
 
+  const hasMods = (product: Product) =>
+    product.mods.milk ||
+    product.mods.sweetness ||
+    product.mods.temperature ||
+    product.mods.extras;
+
+  /** Lo que lleva un producto si nadie dice otra cosa: leche de la casa, 50%, caliente. */
+  const defaultModifiers = (product: Product): LineModifiers => ({
+    milkId: product.mods.milk ? availableMilks[0]?.id : undefined,
+    sweetness: product.mods.sweetness ? 50 : undefined,
+    temperature: product.mods.temperature ? "caliente" : undefined,
+    extraIds: [],
+  });
+
+  const sameModifiers = (a: LineModifiers, b: LineModifiers) =>
+    a.milkId === b.milkId &&
+    a.sweetness === b.sweetness &&
+    a.temperature === b.temperature &&
+    !a.notes &&
+    !b.notes &&
+    a.extraIds.length === b.extraIds.length &&
+    a.extraIds.every((id) => b.extraIds.includes(id));
+
+  /*
+   * Agregar rápido: un toque suma el producto con lo normal. Si ya hay un
+   * renglón idéntico, sube su cantidad en lugar de abrir otro. Para cambiar
+   * leche, dulzor o extras está «Personalizar» en la tarjeta, o tocar el
+   * renglón en la orden.
+   */
+  const quickAdd = (product: Product) => {
+    const modifiers = defaultModifiers(product);
+    setCart((c) => {
+      const twin = c.find(
+        (l) => l.productId === product.id && sameModifiers(l.modifiers, modifiers),
+      );
+      if (twin) {
+        return c.map((l) =>
+          l.key === twin.key ? { ...l, qty: Math.min(99, l.qty + 1) } : l,
+        );
+      }
+      const key = `linea-${++lineCounter.current}`;
+      return [...c, { key, productId: product.id, qty: 1, modifiers }];
+    });
+  };
+
+  const bumpLine = (key: string, delta: number) => {
+    setCart((c) =>
+      c.flatMap((l) => {
+        if (l.key !== key) return [l];
+        const qty = l.qty + delta;
+        if (qty <= 0) return [];
+        return [{ ...l, qty: Math.min(99, qty) }];
+      }),
+    );
+  };
+
+  const repeatLast = () => {
+    const stillSold = lastCart.filter((l) =>
+      state.products.some((p) => p.id === l.productId && p.active),
+    );
+    setCart(
+      stillSold.map((l) => ({ ...l, key: `linea-${++lineCounter.current}` })),
+    );
+  };
+
   const openProduct = (product: Product) => {
     setDraft({
       lineKey: null,
@@ -398,36 +467,52 @@ export function PosModule() {
   const canCharge =
     cart.length > 0 && !cashClosedToday && cashOk && !tipOverflow && !busy;
 
-  const handleCheckout = async () => {
-    if (!canCharge) return;
-    const chargedTotal = total;
+  /*
+   * Cobro express: desde la orden, sin pasar al ticket final. Sin descuento ni
+   * propina, con tarjeta o con el efectivo exacto. Para todo lo demás está
+   * «Continuar al cobro».
+   */
+  const subtotalRounded = Math.round(subtotal * 100) / 100;
+  const canExpress = cart.length > 0 && !cashClosedToday && !busy;
+
+  const handleCheckout = async (express?: PaymentMethod) => {
+    if (express ? !canExpress : !canCharge) return;
+    const chargedTotal = express ? subtotalRounded : total;
+    const pay: PaymentMethod = express ?? activePayment;
+    const name = pickupName.trim();
 
     const result = await submit(
       () =>
         checkout({
           lines: cart,
-          discountPct,
-          discountLabel: discountPct > 0 ? discountLabel : undefined,
-          payment: activePayment,
+          discountPct: express ? 0 : discountPct,
+          discountLabel: !express && discountPct > 0 ? discountLabel : undefined,
+          payment: pay,
           serviceMode,
-          tip,
+          tip: express ? 0 : tip,
+          pickupName: name || undefined,
           customerId:
             SHOW_LEALTAD_UI && state.flags.lealtad && customerId
               ? customerId
               : undefined,
-          cashReceived:
-            activePayment === "efectivo" && cashReceived !== ""
+          cashReceived: express
+            ? express === "efectivo"
+              ? chargedTotal
+              : undefined
+            : activePayment === "efectivo" && cashReceived !== ""
               ? received
               : undefined,
         }),
       {
         title: (data) => `Venta #${data.folio} registrada`,
-        detail: `${money(chargedTotal, currency)} · ${PAYMENT_META[activePayment].short}`,
+        detail: `${money(chargedTotal, currency)} · ${PAYMENT_META[pay].short}${name ? ` · ${name}` : ""}`,
       },
     );
 
     if (!result) return;
 
+    setLastCart(cart);
+    setPickupName("");
     setCart([]);
     setPromoPct(0);
     setDiscountCustomPct("");
@@ -539,8 +624,27 @@ export function PosModule() {
               key={line.key}
               className="group relative flex gap-3 rounded-2xl border border-line bg-white p-3 transition hover:border-matcha/60 hover:shadow-card"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-paper">
-                {line.qty}
+              {/* Cantidad a la mano: + duplica la bebida tal cual, − la baja. */}
+              <span className="flex shrink-0 flex-col items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => bumpLine(line.key, 1)}
+                  aria-label={`Uno más de ${product.name}`}
+                  className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-sm font-extrabold text-ink transition hover:border-matcha hover:text-matcha-deep"
+                >
+                  +
+                </button>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-paper">
+                  {line.qty}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => bumpLine(line.key, -1)}
+                  aria-label={`Uno menos de ${product.name}`}
+                  className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-sm font-extrabold text-ink transition hover:border-danger hover:text-danger"
+                >
+                  −
+                </button>
               </span>
               <button
                 type="button"
@@ -579,12 +683,37 @@ export function PosModule() {
         <p className="text-xs leading-5 text-muted">
           Toca un producto del catálogo para agregarlo.
         </p>
+        {lastCart.length ? (
+          <button
+            type="button"
+            onClick={repeatLast}
+            className="focus-ring mt-2 inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-xs font-extrabold text-ink transition hover:border-matcha hover:text-matcha-deep"
+          >
+            ↺ Repetir última venta ·{" "}
+            {lastCart.reduce((n, l) => n + l.qty, 0)} artículo
+            {lastCart.reduce((n, l) => n + l.qty, 0) === 1 ? "" : "s"}
+          </button>
+        ) : null}
       </div>
     );
 
   const orderBody = (
     <div className="space-y-4">
       {cartList(true)}
+      {cart.length ? (
+        <label className="block">
+          <span className="eyebrow">¿A nombre de?</span>
+          <Input
+            type="text"
+            autoComplete="off"
+            maxLength={40}
+            placeholder="Opcional · para llamarlo en barra"
+            value={pickupName}
+            onChange={(e) => setPickupName(e.target.value)}
+            className="mt-1.5 rounded-full"
+          />
+        </label>
+      ) : null}
       <div className="rounded-2xl bg-ink p-4 text-paper">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-paper/60">
@@ -611,6 +740,52 @@ export function PosModule() {
             →
           </span>
         </button>
+        {/* Cobro express: sin descuento ni propina, directo desde la orden. */}
+        <div className="mt-3 border-t border-paper/15 pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-paper/60">
+              Cobro rápido
+            </span>
+            <div
+              role="group"
+              aria-label="Para aquí o para llevar"
+              className="flex gap-0.5 rounded-full bg-paper/10 p-0.5"
+            >
+              {(["llevar", "aqui"] as ServiceMode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={serviceMode === m}
+                  onClick={() => setServiceMode(m)}
+                  className={cx(
+                    "focus-ring rounded-full px-2.5 py-1 text-[11px] font-extrabold transition",
+                    serviceMode === m ? "bg-paper text-ink" : "text-paper/70 hover:text-paper",
+                  )}
+                >
+                  {SERVICE_META[m].emoji} {SERVICE_META[m].label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={!canExpress}
+              onClick={() => void handleCheckout("tarjeta")}
+              className="focus-ring rounded-xl2 border border-paper/20 px-3 py-3 text-sm font-extrabold text-paper transition hover:bg-paper/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              💳 Tarjeta
+            </button>
+            <button
+              type="button"
+              disabled={!canExpress}
+              onClick={() => void handleCheckout("efectivo")}
+              className="focus-ring rounded-xl2 border border-paper/20 px-3 py-3 text-sm font-extrabold text-paper transition hover:bg-paper/10 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              💵 Exacto
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -1266,12 +1441,14 @@ export function PosModule() {
                 const inOrder = cart
                   .filter((l) => l.productId === p.id)
                   .reduce((n, l) => n + l.qty, 0);
+                const custom = hasMods(p);
                 return (
+                  <div key={p.id} className="relative">
                   <button
-                    key={p.id}
                     type="button"
-                    onClick={() => openProduct(p)}
-                    className={cx(
+                    onClick={() => quickAdd(p)}
+                    aria-label={`Agregar ${p.name}`}
+                    className={cx("w-full",
                       "card focus-ring group relative flex flex-col gap-3 p-3 text-left transition hover:-translate-y-0.5 hover:border-matcha hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0",
                       inOrder > 0 && "border-matcha ring-2 ring-matcha/25",
                     )}
@@ -1316,13 +1493,28 @@ export function PosModule() {
                         </span>
                         <span
                           aria-hidden
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-sm font-extrabold text-paper transition group-hover:bg-matcha-deep"
+                          className={cx(
+                            "flex h-7 w-7 items-center justify-center rounded-full bg-ink text-sm font-extrabold text-paper transition group-hover:bg-matcha-deep",
+                            custom && "invisible",
+                          )}
                         >
                           +
                         </span>
                       </span>
                     </span>
                   </button>
+                  {/* Fuera del botón principal: un botón no puede ir dentro de otro. */}
+                  {custom ? (
+                    <button
+                      type="button"
+                      onClick={() => openProduct(p)}
+                      aria-label={`Personalizar ${p.name}`}
+                      className="focus-ring absolute bottom-3 right-3 inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11px] font-extrabold text-ink shadow-card transition hover:border-matcha hover:text-matcha-deep"
+                    >
+                      ✎ <span className="hidden sm:inline">Personalizar</span>
+                    </button>
+                  ) : null}
+                  </div>
                 );
               })}
             </div>

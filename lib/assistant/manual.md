@@ -22,7 +22,7 @@ Convenciones:
 **Cómo se usa en un turno normal:**
 1. Iniciar sesión con el correo.
 2. Punto de venta: armar el ticket, elegir «Para aquí» o «Para llevar», elegir el pago y pulsar «Cobrar».
-3. Comandas: mover el pedido por los estados Nuevo → En preparación → Listo → Entregado.
+3. Comandas: mover el pedido por los estados Por hacer → Listo → Entregado.
 4. Al terminar el día, un administrador hace el Corte de caja.
 
 **Dos perfiles:**
@@ -120,7 +120,7 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
    - **Tickets**: cuántos tickets se cobraron hoy (sin cancelados), con el «Ticket promedio» redondeado a pesos enteros.
    - **Piezas vendidas**: suma de las cantidades de todos los renglones vendidos hoy.
    - **Alertas de insumos**: cuántos insumos activos están en el mínimo o por debajo (dice «Revisar inventario» o «Todo abastecido»).
-4. **En barra ahora**: las comandas en curso (Nuevo, En preparación o Listo) **de cualquier día**, las más antiguas primero, máximo 4, con «Ver tablero» hacia Comandas.
+4. **En barra ahora**: las comandas en curso (Por hacer o Listo) **de cualquier día**, las más antiguas primero, máximo 4, con «Ver tablero» hacia Comandas.
 5. **Ventas · últimos 7 días**: siete barras, una por día operativo, con el total de cada día (sin cancelados, con propina). La de hoy va más oscura. Enlace «Ver reportes».
 6. **Más vendidos**: hasta 5 productos por unidades. No es exactamente «hoy» ni «7 días»: usa las ventas cargadas en la aplicación (aproximadamente los últimos 9 días). Los productos que ya se borraron del menú se marcan «(fuera del menú)».
 7. **Insumos por resurtir** (solo con Inventario encendido): hasta 5 insumos con «existencia / mínimo» y «y N más…».
@@ -153,8 +153,9 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
 
 ### 5.2 Cobrar paso a paso
 **Fase 1 · Orden**
-1. **Busca o filtra** el producto y tócalo. Se abre su ventana de personalización.
-2. En la ventana, según lo que permita ese producto (solo aparece lo personalizable):
+1. **Busca o filtra** el producto y **tócalo: entra directo a la orden** con lo normal (la primera leche disponible, 50 % de dulzor, caliente, sin extras). Si ya hay un renglón igual, sube su cantidad en lugar de abrir otro.
+   - Para elegir otra leche, dulzor, temperatura, extras o notas, usa **«✎ Personalizar»** en la esquina de la tarjeta (solo sale en productos que se pueden personalizar), o toca el renglón ya agregado en la orden.
+2. En la ventana de personalización, según lo que permita ese producto (solo aparece lo personalizable):
    - **Cantidad**: botones − y + (de 1 a 99).
    - **Leche**: una opción por cada leche disponible; las que tienen cargo extra lo muestran («Avena +$10»). Por omisión viene la primera leche disponible.
    - **Dulzor**: «Sin azúcar», 25 %, 50 %, 75 % o 100 %. Por omisión 50 %.
@@ -162,8 +163,11 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
    - **Extras**: casillas con su precio («+$15»).
    - **Notas para barra**: texto libre de hasta 200 caracteres («Ej. sin popote, nombre para el vaso…»). Se ve en la comanda de la barra.
 3. Pulsa **«Agregar · $X»**. El renglón entra a la orden.
-4. Repite con los demás productos. Para **cambiar** un renglón tócalo en la orden (el botón dice «Guardar · $X»). Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
-5. Pulsa **«Continuar al cobro →»**.
+4. Repite con los demás productos. Cada renglón de la orden tiene **+** (otra igual, tal cual) y **−** (una menos; en 1, lo quita). Para **cambiar** un renglón tócalo en la orden (el botón dice «Guardar · $X»). Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
+5. **¿A nombre de?** (opcional, hasta 40 letras): el nombre del cliente. Sale grande en la comanda para llamarlo en barra. Si el ticket va ligado a un cliente de lealtad, se usa el nombre de ese cliente.
+6. Para cobrar con descuento, propina o efectivo con cambio, pulsa **«Continuar al cobro →»**.
+7. **Cobro rápido** (debajo de «Continuar al cobro»): elige «🥤 Para llevar» o «🍽️ Para aquí» y toca **«💳 Tarjeta»** o **«💵 Exacto»**. Cobra el subtotal al momento, **sin descuento ni propina**, sin pasar a la fase 2. «Exacto» registra que el cliente pagó justo. Aparece el mismo «Cobro completado».
+- **Repetir última venta**: con la orden vacía, el botón «↺ Repetir última venta · N artículos» vuelve a cargar lo último que se cobró desde ese equipo (mismos productos y personalizaciones; los que ya no están en el menú se omiten). Se olvida al recargar la página.
 
 **Fase 2 · Ticket final y pago**
 - A la izquierda queda el ticket final (solo lectura; para cambiarlo, «← Editar orden») con subtotal, descuento, propina y total. A la derecha, el cobro: arriba el **total a cobrar en grande** y debajo:
@@ -379,34 +383,35 @@ Lista con las cuentas: primero las pendientes, luego las activas. En cada fila: 
 
 ## 10. COMANDAS — el tablero de la barra [Todos]
 
-Cada venta cobrada llega aquí como una tarjeta. El tablero tiene cuatro columnas y el pedido avanza de izquierda a derecha.
+Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columnas** y el pedido avanza de izquierda a derecha con un toque por paso.
 
 ### 10.1 Pantalla
 - Cabecera: «Barra · flujo de pedidos» y el título «Comandas». Botones: «Pantalla completa» y «+ Nueva venta» (lleva al Punto de venta, que con la caja cerrada no deja cobrar).
 - Si no hay pedidos activos aparece «La barra está al día» con el botón «Abrir punto de venta».
-- Columnas y sus textos vacíos: **Nuevo** («Cobra en el punto de venta para ver pedidos aquí.»), **En preparación** («Sin pedidos en preparación.»), **Listo** («Sin pedidos listos por entregar.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador.
-- Las tres primeras ordenan de la más antigua a la más nueva. **Entregado** va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
-- En tablet las columnas se acomodan de dos en dos; en computadora ancha se ven las cuatro juntas. Solo en celular se desliza de lado.
+- Columnas y sus textos vacíos: **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.»), **Listo** («Sin pedidos listos por entregar.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador.
+- Ya no existe la columna «En preparación». Un ticket viejo que se quedó en ese estado aparece en «Por hacer» y avanza igual.
+- Por hacer y Listo ordenan de la más antigua a la más nueva. **Entregado** va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
+- Desde tablet se ven las tres columnas juntas. Solo en celular se desliza de lado.
 
 ### 10.2 La tarjeta de un pedido
 - Arriba: el folio (#12) y la hora en que se cobró.
 - A la derecha: «hace N min» mientras no esté entregado. **Menos de 6 minutos** se ve normal, **desde 6** en ámbar, **desde 10** en rojo y toda la tarjeta se tiñe de rojo. Al entregarse muestra «✔ HH:MM».
 - El contador corre desde que se cobró; **no se reinicia** al cambiar de estado. Se recalcula con cada actualización de pantalla (cada ~15 segundos), no cada segundo.
 - Etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
+- Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale **grande** con 🙋, para llamarlo al entregar.
 - Renglones: cantidad × producto con su importe a la derecha y, debajo, el desglose con los precios del momento del cobro (producto, leche «sin costo» o «+$X», cada extra «+$X» y «$precio × N» si hay más de uno). Luego «Sin azúcar» o «N% dulzor» y «Caliente» o «Frío». Las notas del cajero salen en cursiva con 📝.
 - Pie: total; si hubo propina, «incluye $X de propina»; el método de pago.
 
 ### 10.3 Cómo avanza un pedido
-1. **Nuevo** → botón **«Empezar preparación»**.
-2. **En preparación** → botón **«Marcar listo»**.
-3. **Listo** → botón **«Entregar»**.
-4. **Entregado**: termina el flujo. No tiene botones.
+1. **Por hacer** → botón **«Marcar listo»**.
+2. **Listo** → botón **«Entregar»**.
+3. **Entregado**: termina el flujo. No tiene botones.
 
-- El botón **←** regresa el pedido al estado anterior si te adelantaste (no aparece en Nuevo). Desde **Entregado no se puede regresar** con los botones.
+- En **Listo**, el botón **←** lo regresa a «Por hacer» si te adelantaste. Desde **Entregado no se puede regresar** con los botones.
 - Cualquier cuenta activa (empleado o administrador) puede mover pedidos. No pide confirmación ni muestra aviso.
 - Mover un pedido **no cambia dinero ni inventario**: los estados son de la barra, no de la caja.
 - Se puede seguir moviendo comandas aunque el corte del día ya esté hecho.
-- Cuidado con dos dispositivos a la vez: el sistema recibe «avanzar» o «regresar», no «pasar a tal estado». Si dos personas pulsan al mismo tiempo, el pedido puede avanzar dos estados.
+- Cuidado con dos dispositivos a la vez: el sistema recibe «avanzar» o «regresar», no «pasar a tal estado». Si dos personas pulsan al mismo tiempo, el pedido puede pasar de «Por hacer» a «Entregado» de un jalón.
 - Un pedido abierto **no se cierra solo**: se queda en su columna hasta que alguien lo mueva o un administrador lo cancele. Los pedidos abiertos de días anteriores siguen apareciendo, con un «hace N min» enorme y en rojo.
 
 ### 10.4 Controles de administrador en la tarjeta
@@ -437,7 +442,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 - Un selector de día: «Últimos días (todo lo cargado)», «Hoy» o cualquiera de los días con ventas dentro de lo cargado. Sin buscador. Para fechas más viejas, el histórico de Reportes.
 - Lista de tickets de la ventana cargada (últimos ~9 días más abiertos de cualquier día), del más nuevo al más antiguo. **Un ticket de hace más de 9 días no se puede cancelar, borrar ni editar desde ninguna pantalla**; solo se puede ver en el histórico de Reportes.
 - Tarjetas: «Tickets», «Productos» (suma unidades e incluye cancelados aunque diga «Renglones cobrados») e «Importe» (sin contar cancelados).
-- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Nuevo», «En preparación», «Listo», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con botones − y + para la cantidad, «Quitar», y abajo la fila «Agregar» para sumar un producto.
+- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Por hacer», «Listo», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con botones − y + para la cantidad, «Quitar», y abajo la fila «Agregar» para sumar un producto.
 
 ### 11.2 Tres acciones que NO son lo mismo
 
