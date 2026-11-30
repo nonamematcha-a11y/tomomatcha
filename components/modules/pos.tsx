@@ -1389,10 +1389,11 @@ export function PosModule() {
                 return (
                   /*
                    * Todas las tarjetas miden lo mismo: el nombre reserva dos
-                   * renglones y la descripción uno, exista o no. El precio y
-                   * los botones van en su propio pie, así «Personalizar»
-                   * nunca tapa el precio. El cuerpo agrega con un toque; el
-                   * pie tiene ✎ (personalizar) y + (agregar).
+                   * renglones y la descripción uno, exista o no.
+                   * Tocar la tarjeta de un producto personalizable abre su
+                   * ventana (leche, dulzor, extras); los demás entran directo.
+                   * El + del pie siempre agrega con lo normal, sin preguntar.
+                   * Los personalizables llevan una marca chica sobre la foto.
                    */
                   <div
                     key={p.id}
@@ -1408,8 +1409,8 @@ export function PosModule() {
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => quickAdd(p)}
-                      aria-label={`Agregar ${p.name}`}
+                      onClick={() => (custom ? openProduct(p) : quickAdd(p))}
+                      aria-label={custom ? `Personalizar ${p.name}` : `Agregar ${p.name}`}
                       className="focus-ring flex flex-1 flex-col gap-3 rounded-xl2 text-left"
                     >
                       <span className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl2 bg-gradient-to-br from-matcha-mist to-cream text-5xl">
@@ -1431,6 +1432,12 @@ export function PosModule() {
                             ★ Popular
                           </span>
                         ) : null}
+                        {custom ? (
+                          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/75 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-matcha-deep shadow-card ring-1 ring-inset ring-white/60 backdrop-blur-sm">
+                            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-matcha to-matcha-deep" />
+                            A tu gusto
+                          </span>
+                        ) : null}
                       </span>
                       <span className="min-h-[2.5rem] text-sm font-extrabold leading-5 text-ink line-clamp-2">
                         {p.name}
@@ -1444,21 +1451,11 @@ export function PosModule() {
                         {money(p.price, currency)}
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5">
-                        {custom ? (
-                          <button
-                            type="button"
-                            onClick={() => openProduct(p)}
-                            aria-label={`Personalizar ${p.name}`}
-                            title="Personalizar"
-                            className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-xs text-ink transition hover:border-matcha hover:text-matcha-deep"
-                          >
-                            ✎
-                          </button>
-                        ) : null}
                         <button
                           type="button"
                           onClick={() => quickAdd(p)}
-                          aria-label={`Agregar ${p.name}`}
+                          aria-label={custom ? `Agregar ${p.name} con lo normal` : `Agregar ${p.name}`}
+                          title={custom ? "Agregar con lo normal" : "Agregar"}
                           className="focus-ring flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-extrabold text-paper transition hover:bg-matcha-deep"
                         >
                           +
