@@ -85,11 +85,11 @@ Convenciones:
 | Corte de caja: hacer el corte del día | Sí | Sí |
 | Corte de caja: reabrir el turno y ver cortes anteriores | No | Sí |
 | Ajustes (negocio, módulos, equipo, logo) | No | Sí |
-| Leer este manual en Inicio | Sí | Sí |
+| Leer este manual (en Ajustes) | Sí | Sí |
 
 Notas:
 - Un empleado que abre por su cuenta una pantalla de administración ve un candado 🔒 con el título «[Módulo] es solo para administración», el recordatorio de que su perfil es empleado con acceso a Punto de venta, Comandas, Inventario y Productos, y el botón «Ir al punto de venta». No es un error del sistema: es su perfil.
-- Los empleados aterrizan en Inicio al entrar. Ahí ven el manual de instrucciones y debajo el candado «Inicio es solo para administración». Para trabajar van a Punto de venta o Comandas.
+- Los empleados aterrizan en Inicio al entrar y ven el candado «Inicio es solo para administración», con un enlace al manual en Ajustes. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema**; la configuración sigue siendo de administración.
 - Este rol lo cambia un administrador en **Ajustes → Equipo** (sección 9.6).
 
 ### 3.2 Cómo se obtiene el acceso
@@ -110,27 +110,25 @@ Se cierra desde la foto de perfil, arriba a la derecha.
 
 ## 4. PANTALLA «INICIO» — resumen del día [Solo administradores]
 
-Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instrucciones»), que se abre con el botón «Abrir manual» y que ven administradores y empleados. Debajo, solo el administrador ve el resumen.
+Es la pantalla de entrada. El **manual ya no está aquí**: se movió a **Ajustes** (arriba de todo, «Manual del sistema»), donde lo ven administradores y empleados.
 
 ### 4.1 Qué muestra el resumen (de arriba a abajo)
-1. **Saludo**: «Buenos días / Buenas tardes / Buenas noches, [nombre]» (según la hora del negocio: antes de las 12 días, antes de las 19 tardes, después noches) y el botón «Abrir punto de venta».
-2. **Aviso de carta vacía** (solo si no hay productos): «Todavía no hay productos en la carta», con los botones «Crear productos» y «Cargar catálogo».
-3. **Cuatro tarjetas de números** (la cuarta solo con Inventario encendido):
-   - **Venta de hoy**: suma de lo cobrado hoy en tickets que no están cancelados, en cualquier estado de comanda. Incluye la propina y ya trae aplicados los descuentos. Debajo dice «Turno abierto» o «Caja cerrada».
-   - **Tickets**: cuántos tickets se cobraron hoy (sin cancelados), con el «Ticket promedio» redondeado a pesos enteros.
-   - **Piezas vendidas**: suma de las cantidades de todos los renglones vendidos hoy.
-   - **Alertas de insumos**: cuántos insumos activos están en el mínimo o por debajo (dice «Revisar inventario» o «Todo abastecido»).
-4. **En barra ahora**: las comandas en curso (Por hacer o Listo) **de cualquier día**, las más antiguas primero, máximo 4, con «Ver tablero» hacia Comandas.
-5. **Ventas · últimos 7 días**: siete barras, una por día operativo, con el total de cada día (sin cancelados, con propina). La de hoy va más oscura. Enlace «Ver reportes».
-6. **Más vendidos**: hasta 5 productos por unidades. No es exactamente «hoy» ni «7 días»: usa las ventas cargadas en la aplicación (aproximadamente los últimos 9 días). Los productos que ya se borraron del menú se marcan «(fuera del menú)».
-7. **Insumos por resurtir** (solo con Inventario encendido): hasta 5 insumos con «existencia / mínimo» y «y N más…».
-8. **Preparados por vencer**: aparece solo si hay lotes que caducan hoy, mañana o ya caducaron; hasta 4 filas, con «Ver todos».
-9. **Reseñas de Google** (solo si el módulo está encendido en Ajustes): muestra la calificación y el número de reseñas que se capturaron a mano en Ajustes.
-10. **Últimos cortes**: los 3 cortes de caja más recientes con fecha, número de tickets y venta total del día.
+1. **Encabezado oscuro**: sucursal y fecha, el saludo («Buenos días / Buenas tardes / Buenas noches, [nombre]»: antes de las 12 días, antes de las 19 tardes, después noches), la etiqueta «Caja abierta» o «Día cerrado», quién está en turno y desde qué hora, y dos botones: **«Cobrar»** (Punto de venta) y **«Barra»** (Comandas, con el número de pedidos en curso).
+   - En grande la **Venta de hoy**: lo cobrado hoy en tickets no cancelados, con propina y descuentos ya aplicados. Debajo, cuánto subió o bajó contra ayer (▲ o ▼ con el porcentaje y la venta de ayer).
+   - Cuatro cifras: **Tickets**, **Promedio** por ticket, **Piezas** vendidas y **Propinas** de hoy.
+2. **Aviso de carta vacía** (solo si no hay productos), con «Crear productos» y «Cargar catálogo».
+3. **Venta por hora**: barras por hora de hoy, desde las 7 (o la primera venta) hasta la hora actual. La hora actual va marcada y la de más venta va más oscura con la etiqueta «Mejor hora · N:00».
+4. **Cómo se cobró**: barra partida y lista con Efectivo y Tarjeta (y Mercado Pago solo si hubo), con tickets y monto de cada uno, y el enlace a Corte de caja.
+5. **En barra ahora**: los pedidos en curso (Por hacer o Listo) de cualquier día, hasta 5, con folio, nombre del cliente, productos, estado y «hace N min» (en rojo desde 10 minutos). Botón «Ver comandas».
+6. **Avisos**: una sola lista con los preparados que vencen hoy, mañana o ya caducaron (🫙, en rojo) y los insumos en el mínimo o por debajo (📦, en ámbar, «existencia de mínimo»). Hasta 6, cada uno lleva a su pantalla. Si no hay nada dice «Todo en orden».
+7. **Últimos 7 días**: total de la semana y una barra por día; la de hoy en negro con la etiqueta «Hoy». Botón «Reportes».
+8. **Top productos**: hasta 5 por unidades, con las ventas cargadas en la aplicación (aproximadamente 9 días). Los borrados del menú dicen «(fuera del menú)».
+9. **Últimos cierres**: los 4 cortes más recientes con fecha, tickets, venta y si cuadró («Cuadró» o la diferencia con signo).
+10. **Reseñas de Google** si el módulo está encendido; si no, una tarjeta con el enlace «Abrir manual» que lleva a Ajustes.
 
 ### 4.2 Reglas que explican los números
 - Los tickets cancelados **nunca** cuentan como venta.
-- La propina **sí** está incluida en «Venta de hoy» y en los demás totales. Inicio no la muestra aparte (Reportes sí).
+- La propina **sí** está incluida en «Venta de hoy» y en los demás totales; además se muestra aparte en «Propinas».
 - «Hoy» cambia a la medianoche de la zona horaria del negocio, no del dispositivo.
 - Nada en Inicio se edita: son resúmenes y enlaces a los módulos.
 - Inicio no tiene selector de fechas. Para ver otros periodos: Reportes.
@@ -336,7 +334,9 @@ No modifica ni cancela tickets (eso es Administración de pedidos), no exporta a
 
 ---
 
-## 9. AJUSTES [Solo administradores]
+## 9. AJUSTES [Solo administradores; el manual lo ven todos]
+
+Arriba de todo está el **Manual del sistema** («Instrucciones», se abre con «Abrir manual»). Un empleado que entra a Ajustes solo ve el manual, con el título «Manual del sistema»; el resto de la pantalla es de administración. Las pantallas ya no traen un texto explicativo bajo el título: esas explicaciones están en el manual.
 
 Botones y secciones, de arriba abajo. Si hay cuentas esperando, arriba aparece «N cuenta(s) esperando autorización»: se activan en «Equipo».
 
@@ -558,7 +558,7 @@ En la fila, «Lo usan N productos · editar consumo» abre «Consumo de [insumo]
 
 ### 12.7 Cuándo avisa el sistema
 - Por debajo del umbral: «Resurtir»; a la mitad del umbral: «Crítico».
-- Los insumos en alerta suman en el número verde junto a Inventario y aparecen en Inicio («Alertas de insumos» e «Insumos por resurtir»).
+- Los insumos en alerta suman en el número verde junto a Inventario y aparecen en Inicio, en «Avisos».
 - Un insumo nuevo con umbral 0 y existencia 0 aparece en el filtro «En alerta» pero con la etiqueta «En orden» (con umbral 0 la etiqueta no marca nada). Ponle un umbral.
 
 ### 12.8 Cosas que hay que saber
@@ -605,7 +605,7 @@ Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. Cada
 - **«Desechar»** → «Sí, desechar»: retira el lote de la lista (aviso «Lote desechado»). **No se puede deshacer** y no hay pantalla de lotes desechados.
 
 ### 13.4 Dónde más se ve
-El número verde junto a «Productos preparados» (lotes de hoy, mañana o caducados sin revisar) y, en Inicio, «Preparados por vencer». No hay correo ni notificaciones fuera de la aplicación.
+El número verde junto a «Productos preparados» (lotes de hoy, mañana o caducados sin revisar) y, en Inicio, la lista «Avisos». No hay correo ni notificaciones fuera de la aplicación.
 
 ### 13.5 Límites
 Sin buscador ni paginación (se muestran los 200 lotes con caducidad más próxima); los umbrales de 0, 1 y 3 días son fijos y no se configuran.

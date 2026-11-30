@@ -17,10 +17,15 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 
 /* --------------------------------- Página ----------------------------------- */
 
+/**
+ * Encabezado de cada pantalla. `desc` ya no se pinta: las explicaciones de
+ * cada módulo viven en el manual (Ajustes) y la pantalla queda limpia para
+ * operar (pedido de Alejandro, 29/11). Se conserva el parámetro para no tocar
+ * cada módulo y por si algún día se quiere mostrar como ayuda.
+ */
 export function PageHeader({
   eyebrow,
   title,
-  desc,
   actions,
 }: {
   eyebrow: string;
@@ -33,9 +38,6 @@ export function PageHeader({
       <div className="min-w-0">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="display mt-1 text-3xl text-ink md:text-4xl">{title}</h1>
-        {desc ? (
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">{desc}</p>
-        ) : null}
       </div>
       {actions ? (
         <div className="flex flex-wrap items-center gap-2">{actions}</div>

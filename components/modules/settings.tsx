@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { InstructionsPanel } from "@/components/instructions";
 import {
   removeLogo,
   removeStaff,
@@ -17,7 +18,6 @@ import { shortDate, time } from "@/lib/format";
 import type { FeatureFlags, Role } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import {
-  AccessGate,
   Badge,
   Button,
   Card,
@@ -97,7 +97,23 @@ export function SettingsModule() {
     googleReviewsCount: state.settings.googleReviewsCount,
   });
 
-  if (state.role === "empleado") return <AccessGate module="Ajustes" />;
+  // El manual vive aquí desde el rediseño de Inicio, y lo ve todo el equipo:
+  // el empleado entra a Ajustes sólo para consultarlo; la configuración sigue
+  // siendo de administración.
+  if (state.role === "empleado") {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Ayuda"
+          title="Manual del sistema"
+          desc="Cómo se usa cada pantalla, paso a paso. La configuración del negocio la cambia un administrador."
+        />
+        <div id="manual" className="scroll-mt-24">
+          <InstructionsPanel />
+        </div>
+      </div>
+    );
+  }
 
   const catalogEmpty = state.products.length === 0;
   const pending = state.staff.filter((s) => !s.active);
@@ -108,8 +124,13 @@ export function SettingsModule() {
       <PageHeader
         eyebrow="Configuración del negocio"
         title="Ajustes"
-        desc="Datos del negocio, módulos activos, equipo con acceso y estado de las conexiones."
+        desc="Manual del sistema, datos del negocio, módulos activos, equipo con acceso y estado de las conexiones."
       />
+
+      {/* -------------------------------- Manual -------------------------------- */}
+      <div id="manual" className="scroll-mt-24">
+        <InstructionsPanel />
+      </div>
 
       {/* -------------------------- Equipo pendiente -------------------------- */}
       {pending.length ? (
