@@ -113,6 +113,18 @@ function Chip({
   );
 }
 
+/** Paleta del modo caja: colores firmes con buen contraste para letra blanca. */
+const TILE_COLORS = [
+  "#3E6B35",
+  "#2F5FAF",
+  "#B5452F",
+  "#9A2F62",
+  "#C46A1C",
+  "#6B3FA0",
+  "#1F7A78",
+  "#7A6A1F",
+];
+
 export function PosModule() {
   const { state, currency, submit, busy, notify } = useStore();
   const { cashClosedToday } = useDerived();
@@ -222,6 +234,19 @@ export function PosModule() {
         p.name.toLowerCase().includes(term) ||
         p.desc.toLowerCase().includes(term)),
   );
+
+  /*
+   * Color de cada categoría para el modo caja, fijo por su lugar en la lista
+   * de categorías: así «Fríos» siempre es del mismo color en todos los iPads.
+   * Tonos con suficiente contraste para texto blanco.
+   */
+  const categoryColor = (categoryId: string) => {
+    const idx = Math.max(
+      state.categories.findIndex((c) => c.id === categoryId),
+      0,
+    );
+    return TILE_COLORS[idx % TILE_COLORS.length];
+  };
 
   const availableMilks = useMemo(
     () => state.milks.filter((m) => m.available),
@@ -1378,7 +1403,69 @@ export function PosModule() {
           </div>
 
           {visibleProducts.length ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:[.nav-hidden_&]:grid-cols-4">
+            <>
+            {/*
+             * Modo caja (estilo Loyverse): con el menú escondido, en pantalla
+             * grande, el catálogo cambia a mosaicos de color compactos, uno por
+             * producto y con el color de su categoría. Caben más productos sin
+             * desplazarse y se reconocen por color. La vista normal sigue igual
+             * con el menú visible. Se decide sólo con CSS (`.nav-hidden`).
+             */}
+            <div className="hidden gap-2.5 lg:[.nav-hidden_&]:grid lg:[.nav-hidden_&]:grid-cols-4 2xl:[.nav-hidden_&]:grid-cols-5">
+              {visibleProducts.map((p) => {
+                const inOrder = cart
+                  .filter((l) => l.productId === p.id)
+                  .reduce((n, l) => n + l.qty, 0);
+                const color = categoryColor(p.category);
+                return (
+                  <div key={p.id} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => quickAdd(p)}
+                      aria-label={`Agregar ${p.name}`}
+                      className={cx(
+                        "focus-ring group relative flex aspect-square w-full flex-col justify-end overflow-hidden rounded-2xl p-3 text-left text-white shadow-card transition active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+                        inOrder > 0 && "ring-4 ring-ink/80 ring-offset-2 ring-offset-paper",
+                      )}
+                      style={{ background: color }}
+                    >
+                      {p.imageKey ? (
+                        <span className="absolute inset-0">
+                          <MediaImage objectKey={p.imageKey} alt="" className="h-full w-full object-cover" fallback={null} />
+                          <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                        </span>
+                      ) : (
+                        <span aria-hidden className="absolute right-3 top-2.5 text-3xl opacity-90">
+                          {p.emoji}
+                        </span>
+                      )}
+                      <span className="relative line-clamp-3 text-sm font-extrabold leading-tight drop-shadow-sm">
+                        {p.name}
+                      </span>
+                      <span className="relative mt-1 text-xs font-bold tabular-nums opacity-90">
+                        {money(p.price, currency)}
+                      </span>
+                    </button>
+                    {inOrder > 0 ? (
+                      <span className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 flex h-7 min-w-7 items-center justify-center rounded-full bg-ink px-2 text-xs font-extrabold text-paper shadow-pop">
+                        {inOrder}
+                      </span>
+                    ) : null}
+                    {hasMods(p) ? (
+                      <button
+                        type="button"
+                        onClick={() => openProduct(p)}
+                        aria-label={`Personalizar ${p.name}`}
+                        className="focus-ring absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-xs font-extrabold text-ink shadow-card transition hover:bg-white"
+                      >
+                        ✎
+                      </button>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:[.nav-hidden_&]:hidden">
               {visibleProducts.map((p) => {
                 // Cuántas piezas de este producto van ya en la orden.
                 const inOrder = cart
@@ -1461,6 +1548,7 @@ export function PosModule() {
                 );
               })}
             </div>
+            </>
           ) : (
             <p className="rounded-xl2 border border-dashed border-line px-4 py-10 text-center text-sm text-muted">
               Sin resultados. Prueba con otro nombre u otra categoría.
