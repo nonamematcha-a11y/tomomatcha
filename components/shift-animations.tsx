@@ -12,10 +12,10 @@
  *     cualquier local al terminar) con el logo en Tiger, «Día cerrado» y el
  *     resumen del día. Se levanta con un toque.
  *
- * Son decoración: nunca bloquean ni retrasan el trabajo. La apertura se puede
- * saltar con un toque y sólo se muestra una vez por día en cada pestaña
- * (sessionStorage), para que una recarga a media mañana no la repita. Quien
- * pide «reducir movimiento» en su equipo no ve ninguna de las dos.
+ * Son decoración: nunca bloquean ni retrasan el trabajo. La apertura sale
+ * cada vez que aparece «Iniciar día» (en la operación real, una vez al día) y
+ * se salta con un toque. Quien pide «reducir movimiento» en su equipo no ve
+ * ninguna de las dos.
  * Los logos viven en /public/brand (TM en Green on y en Tiger, sin fondo).
  * ========================================================================== */
 
@@ -43,21 +43,18 @@ export { greetingFor };
 /* --------------------------------- Apertura --------------------------------- */
 
 /**
- * Intro de apertura. Llama `onDone` al terminar o al saltarla; si ya se vio
- * hoy en esta pestaña, o hay movimiento reducido, termina de inmediato.
+ * Intro de apertura. Llama `onDone` al terminar o al saltarla; con movimiento
+ * reducido termina de inmediato.
  */
 export function OpeningIntro({
-  dayKey,
   name,
   tz,
   onDone,
 }: {
-  dayKey: string;
   name: string;
   tz: string;
   onDone: () => void;
 }) {
-  const storageKey = `tm-intro-${dayKey}`;
   const [leaving, setLeaving] = useState(false);
   const refs = {
     whisk: useRef<SVGGElement>(null),
@@ -75,23 +72,12 @@ export function OpeningIntro({
   const finish = () => {
     if (finished.current) return;
     finished.current = true;
-    try {
-      window.sessionStorage.setItem(storageKey, "1");
-    } catch {
-      /* sin almacenamiento: la próxima recarga la vuelve a mostrar */
-    }
     setLeaving(true);
     window.setTimeout(() => doneRef.current(), 450);
   };
 
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = window.sessionStorage.getItem(storageKey) === "1";
-    } catch {
-      seen = false;
-    }
-    if (seen || prefersReducedMotion()) {
+    if (prefersReducedMotion()) {
       finished.current = true;
       doneRef.current();
       return;

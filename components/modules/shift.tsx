@@ -51,7 +51,7 @@ export function ShiftStartOverlay() {
     state.settings.cashFloat > 0 ? String(state.settings.cashFloat) : "",
   );
   const [worker, setWorker] = useState(state.me.fullName);
-  // Primero la animación de apertura (una vez al día por pestaña); luego la tarjeta.
+  // Primero la animación de apertura; luego la tarjeta.
   const [introDone, setIntroDone] = useState(false);
   const amount = Number(float) || 0;
 
@@ -64,7 +64,6 @@ export function ShiftStartOverlay() {
   if (!introDone) {
     return (
       <OpeningIntro
-        dayKey={state.todayKey}
         name={state.me.fullName}
         tz={state.settings.timezone}
         onDone={() => setIntroDone(true)}
