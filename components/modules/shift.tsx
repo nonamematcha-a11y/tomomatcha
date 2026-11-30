@@ -21,6 +21,11 @@
 
 import { useState } from "react";
 import { closeCash, handoverShift, openShift } from "@/lib/actions";
+import {
+  ClosingCurtain,
+  OpeningIntro,
+  greetingFor,
+} from "@/components/shift-animations";
 import { useDerived, useStore } from "@/lib/store";
 import { money, time } from "@/lib/format";
 import { cx, Input, Modal, numericText } from "@/components/ui";
@@ -46,13 +51,8 @@ export function ShiftStartOverlay() {
     state.settings.cashFloat > 0 ? String(state.settings.cashFloat) : "",
   );
   const [worker, setWorker] = useState(state.me.fullName);
-
-  const today = new Date().toLocaleDateString("es-MX", {
-    timeZone: state.settings.timezone,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  // Primero la animación de apertura (una vez al día por pestaña); luego la tarjeta.
+  const [introDone, setIntroDone] = useState(false);
   const amount = Number(float) || 0;
 
   const start = () =>
@@ -61,33 +61,36 @@ export function ShiftStartOverlay() {
       detail: `${worker || "Equipo"} · fondo ${money(amount, currency)}`,
     });
 
+  if (!introDone) {
+    return (
+      <OpeningIntro
+        dayKey={state.todayKey}
+        name={state.me.fullName}
+        tz={state.settings.timezone}
+        onDone={() => setIntroDone(true)}
+      />
+    );
+  }
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="shift-start-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[#eab832] p-4"
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/tm-logo.png"
+        alt="TomoMatcha"
+        className="w-[min(170px,40vw)]"
+      />
       <div className="animate-rise w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-lift motion-reduce:animate-none">
-        <div
-          className="px-6 pb-6 pt-8 text-center text-paper"
-          style={{
-            background:
-              "radial-gradient(120% 140% at 100% 0%, rgba(90,125,97,0.55), transparent 55%), #231c16",
-          }}
-        >
-          <span aria-hidden className="text-5xl">
-            ☀️
-          </span>
-          <p className="mt-3 text-[11px] font-extrabold uppercase tracking-[0.25em] text-paper/60">
-            {today}
-          </p>
-          <h2 id="shift-start-title" className="display mt-1 text-3xl">
+        <div className="px-6 pt-7 text-center">
+          <p className="display text-base text-ink">{greetingFor(state.settings.timezone)}</p>
+          <h2 id="shift-start-title" className="display mt-0.5 text-4xl text-matcha-deep">
             Iniciar día
           </h2>
-          <p className="mt-2 text-sm text-paper/70">
-            Antes de vender, cuenta el efectivo con el que abre la caja.
-          </p>
         </div>
 
         <form
@@ -141,9 +144,6 @@ export function ShiftStartOverlay() {
           >
             {busy ? "Iniciando…" : `Iniciar día con ${money(amount, currency)}`}
           </button>
-          <p className="text-center text-xs text-muted">
-            Si la caja abre vacía, deja el fondo en $0.
-          </p>
         </form>
       </div>
     </div>
@@ -192,8 +192,9 @@ export function ShiftCloseModal({
   onClose: () => void;
 }) {
   const { state, currency, submit, busy, tz } = useStore();
-  const { todayOrders, todayClose } = useDerived();
+  const { todayOrders, todayClose, todaySales } = useDerived();
   const [counted, setCounted] = useState("");
+  const [curtain, setCurtain] = useState<string[] | null>(null);
 
   // Cualquier persona activa cierra el día; reabrir sigue siendo de admin.
   const canClose = state.role === "admin" || state.role === "empleado";
@@ -217,7 +218,7 @@ export function ShiftCloseModal({
   const close = async () => {
     // El corte guarda el efectivo de ventas: lo contado menos el fondo.
     const net = Math.max(Math.round((countedNum - fondo) * 100) / 100, 0);
-    await submit(
+    const saved = await submit(
       () =>
         closeCash(
           net,
@@ -227,6 +228,13 @@ export function ShiftCloseModal({
         ),
       { title: "Turno cerrado" },
     );
+    if (saved !== null) {
+      setCurtain([
+        `${money(todaySales, currency)} vendidos`,
+        `${todayOrders.length} ticket${todayOrders.length === 1 ? "" : "s"}`,
+        diff === 0 ? "Caja cuadrada ✓" : `Diferencia ${signed(diff)}`,
+      ]);
+    }
     setCounted("");
   };
 
@@ -234,6 +242,15 @@ export function ShiftCloseModal({
     `${n > 0 ? "+" : n < 0 ? "−" : ""}${money(Math.abs(n), currency)}`;
 
   return (
+    <>
+    {curtain ? (
+      <ClosingCurtain
+        name={state.me.fullName}
+        tz={tz}
+        chips={curtain}
+        onDone={() => setCurtain(null)}
+      />
+    ) : null}
     <Modal
       open={open}
       onClose={onClose}
@@ -416,6 +433,7 @@ export function ShiftCloseModal({
         </div>
       )}
     </Modal>
+    </>
   );
 }
 

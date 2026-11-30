@@ -18,12 +18,16 @@ import {
   numericText,
 } from "@/components/ui";
 
+import { ClosingCurtain } from "@/components/shift-animations";
+
 export function CashCloseModule() {
   const { state, tz, currency, submit, busy } = useStore();
   const { todayOrders, todaySales, cashClosedToday, todayClose } = useDerived();
 
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
+  // Resumen para la cortina de cierre; null = no se muestra.
+  const [curtain, setCurtain] = useState<string[] | null>(null);
 
   // El empleado hace el corte del día; reabrir y ver cortes anteriores es de
   // administración.
@@ -120,6 +124,11 @@ export function CashCloseModule() {
       },
     );
     if (saved !== null) {
+      setCurtain([
+        `${money(totalDay, currency)} vendidos`,
+        `${todayOrders.length} ticket${todayOrders.length === 1 ? "" : "s"}`,
+        difference === 0 ? "Caja cuadrada ✓" : `Diferencia ${diffLabel(difference)}`,
+      ]);
       setCounted("");
       setNotes("");
     }
@@ -129,8 +138,18 @@ export function CashCloseModule() {
     .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
     .slice(0, 12);
 
+  const curtainView = curtain ? (
+    <ClosingCurtain
+      name={state.me.fullName}
+      tz={tz}
+      chips={curtain}
+      onDone={() => setCurtain(null)}
+    />
+  ) : null;
+
   return (
     <div className="space-y-6">
+      {curtainView}
       <PageHeader
         eyebrow="Cierre del día · conciliación"
         title="Corte de caja"
