@@ -434,7 +434,7 @@ export function DashboardModule() {
                   href="/comandas"
                   className={cx(
                     "focus-ring flex items-center gap-3 rounded-2xl border px-4 py-3 transition hover:border-matcha",
-                    waited >= 10 ? "border-danger/40 bg-danger/5" : "border-line bg-paper",
+                    waited >= 20 ? "border-danger/40 bg-danger/5" : "border-line bg-paper",
                   )}
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xl shadow-card" aria-hidden>
@@ -453,7 +453,7 @@ export function DashboardModule() {
                     <Badge tone={order.status === "listo" ? "ink" : "amber"}>
                       {STATUS_META[order.status].label}
                     </Badge>
-                    <span className={cx("text-[10px] font-bold", waited >= 10 ? "text-danger" : "text-muted")}>
+                    <span className={cx("text-[10px] font-bold", waited >= 20 ? "text-danger" : "text-muted")}>
                       hace {waited} min
                     </span>
                   </span>

@@ -119,7 +119,7 @@ Es la pantalla de entrada. El **manual ya no está aquí**: se movió a **Ajuste
 2. **Aviso de carta vacía** (solo si no hay productos), con «Crear productos» y «Cargar catálogo».
 3. **Venta por hora**: barras por hora de hoy, desde las 7 (o la primera venta) hasta la hora actual. La hora actual va marcada y la de más venta va más oscura con la etiqueta «Mejor hora · N:00».
 4. **Cómo se cobró**: barra partida y lista con Efectivo y Tarjeta (y Mercado Pago solo si hubo), con tickets y monto de cada uno, y el enlace a Corte de caja.
-5. **En barra ahora**: los pedidos en curso (Por hacer o Listo) de cualquier día, hasta 5, con folio, nombre del cliente, productos, estado y «hace N min» (en rojo desde 10 minutos). Botón «Ver comandas».
+5. **En barra ahora**: los pedidos en curso (Por hacer o Listo) de cualquier día, hasta 5, con folio, nombre del cliente, productos, estado y «hace N min» (en rojo desde 20 minutos). Botón «Ver comandas».
 6. **Avisos**: una sola lista con los preparados que vencen hoy, mañana o ya caducaron (🫙, en rojo) y los insumos en el mínimo o por debajo (📦, en ámbar, «existencia de mínimo»). Hasta 6, cada uno lleva a su pantalla. Si no hay nada dice «Todo en orden».
 7. **Últimos 7 días**: total de la semana y una barra por día; la de hoy en negro con la etiqueta «Hoy». Botón «Reportes».
 8. **Top productos**: hasta 5 por unidades, con las ventas cargadas en la aplicación (aproximadamente 9 días). Los borrados del menú dicen «(fuera del menú)».
@@ -389,14 +389,15 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 ### 10.1 Pantalla
 - Cabecera: «Barra · flujo de pedidos» y el título «Comandas». No tiene botones: para cobrar se va al Punto de venta desde el menú. Ya no hay «Pantalla completa» ni «+ Nueva venta».
 - Si no hay pedidos activos aparece «La barra está al día» con el botón «Abrir punto de venta».
-- Columnas y sus textos vacíos: **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.»), **Listo** («Sin pedidos listos por entregar.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador.
+- Cada columna lleva en su encabezado un punto y el contador de su color, y una línea de color debajo; las columnas se separan con una línea vertical. Columnas y sus textos vacíos: **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.»), **Listo** («Sin pedidos listos por entregar.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador.
 - Ya no existe la columna «En preparación». Un ticket viejo que se quedó en ese estado aparece en «Por hacer» y avanza igual.
 - Por hacer y Listo ordenan de la más antigua a la más nueva. **Entregado** va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
 - Desde tablet se ven las tres columnas juntas. Solo en celular se desliza de lado.
 
 ### 10.2 La tarjeta de un pedido
 - Arriba: el folio (#12) y la hora en que se cobró.
-- A la derecha: «hace N min» mientras no esté entregado. **Menos de 6 minutos** se ve normal, **desde 6** en ámbar, **desde 10** en rojo y toda la tarjeta se tiñe de rojo. Al entregarse muestra «✔ HH:MM».
+- A la derecha: «hace N min» mientras no esté entregado. **Menos de 10 minutos** se ve normal, **desde 10** en naranja y **desde 20** cambia a una etiqueta roja «⚠ N min» y el borde de la tarjeta se vuelve rojo y más grueso. Al entregarse muestra «✔ HH:MM».
+- **Colores tipo semáforo**: cada tarjeta lleva el borde del color de su columna, el fondo de la página no cambia. **Por hacer** en naranja, **Listo** en amarillo y **Entregado** en verde tenue (la tarjeta se ve un poco más apagada porque ya no pide atención). El rojo solo aparece en pedidos de 20 minutos o más.
 - El contador corre desde que se cobró; **no se reinicia** al cambiar de estado. Se recalcula con cada actualización de pantalla (cada ~15 segundos), no cada segundo.
 - Etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
 - Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale **grande** con 🙋, para llamarlo al entregar.

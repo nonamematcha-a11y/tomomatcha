@@ -24,16 +24,6 @@ import {
   cx,
 } from "@/components/ui";
 
-const COLUMN_TONE: Record<
-  OrderStatus,
-  "neutral" | "matcha" | "amber" | "ink" | "danger"
-> = {
-  nuevo: "amber",
-  preparando: "matcha",
-  listo: "ink",
-  entregado: "neutral",
-  cancelado: "danger",
-};
 
 const EMPTY_COPY: Record<OrderStatus, string> = {
   nuevo: "Nada por hacer. Al cobrar, el pedido aparece aquí.",
@@ -46,11 +36,26 @@ const EMPTY_COPY: Record<OrderStatus, string> = {
 const DELIVERED_CAP = 6;
 
 /**
- * Minutos de espera a partir de los cuales la comanda se marca. El cliente
- * pidió que el pedido que se está tardando salte a la vista en rojo.
+ * Tablero tipo semáforo (pedido de Alejandro, 29/11): cada columna tiene su
+ * color de la marca en el borde de las tarjetas y en su encabezado, nunca en
+ * el fondo. Por hacer en Naranja 01, Listo en Tiger y Entregado en Tomo verde
+ * tenue (ya no pide atención). El rojo queda reservado para el pedido que
+ * lleva demasiado: desde WAIT_LATE_MIN minutos el borde se vuelve rojo y la
+ * etiqueta muestra ⚠.
  */
-const WAIT_WARN_MIN = 6;
-const WAIT_LATE_MIN = 10;
+const WAIT_WARN_MIN = 10;
+const WAIT_LATE_MIN = 20;
+
+const LANE: Record<
+  OrderStatus,
+  { border: string; dot: string; badge: string }
+> = {
+  nuevo: { border: "border-[#CF4E2E]", dot: "bg-[#CF4E2E]", badge: "bg-[#CF4E2E] text-white" },
+  preparando: { border: "border-[#CF4E2E]", dot: "bg-[#CF4E2E]", badge: "bg-[#CF4E2E] text-white" },
+  listo: { border: "border-[#EAB832]", dot: "bg-[#EAB832]", badge: "bg-[#EAB832] text-ink" },
+  entregado: { border: "border-[#5A7D61]/45", dot: "bg-[#5A7D61]", badge: "bg-[#5A7D61] text-white" },
+  cancelado: { border: "border-line", dot: "bg-muted", badge: "bg-cream text-muted" },
+};
 
 /* ------------------------------ Tarjeta de pedido ----------------------------- */
 
@@ -63,7 +68,13 @@ function OrderCard({ order }: { order: Order }) {
   const late = !delivered && order.status !== "cancelado" && waited >= WAIT_LATE_MIN;
 
   return (
-    <Card className={cx("animate-rise", late && "border-danger/50 bg-danger/5")}>
+    <Card
+      className={cx(
+        "animate-rise border-2",
+        late ? "border-[3px] border-danger" : LANE[order.status].border,
+        delivered && "opacity-85",
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-extrabold text-ink">
           #{order.folio}
@@ -76,17 +87,15 @@ function OrderCard({ order }: { order: Order }) {
             <Badge tone="neutral">✔ {time(order.deliveredAt, tz)}</Badge>
           ) : null
         ) : (
-          <Badge
-            tone={
-              waited >= WAIT_LATE_MIN
-                ? "danger"
-                : waited >= WAIT_WARN_MIN
-                  ? "amber"
-                  : "neutral"
-            }
-          >
-            hace {waited} min
-          </Badge>
+          late ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-danger px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white">
+              <span aria-hidden>⚠</span> {waited} min
+            </span>
+          ) : (
+            <Badge tone={waited >= WAIT_WARN_MIN ? "amber" : "neutral"}>
+              hace {waited} min
+            </Badge>
+          )
         )}
       </div>
 
@@ -347,14 +356,23 @@ export function OrdersModule() {
           <section
             key={col.status}
             aria-label={`Columna ${STATUS_META[col.status].label}`}
-            className="min-w-[280px] snap-start md:min-w-0"
+            className="min-w-[280px] snap-start md:min-w-0 md:border-l md:border-line md:pl-4 md:first:border-l-0 md:first:pl-0"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-extrabold uppercase tracking-[0.08em] text-ink">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.08em] text-ink">
+                <span aria-hidden className={cx("h-2.5 w-2.5 rounded-full", LANE[col.status].dot)} />
                 {STATUS_META[col.status].label}
               </h2>
-              <Badge tone={COLUMN_TONE[col.status]}>{col.count}</Badge>
+              <span
+                className={cx(
+                  "flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[11px] font-extrabold",
+                  LANE[col.status].badge,
+                )}
+              >
+                {col.count}
+              </span>
             </div>
+            <div aria-hidden className={cx("mt-2 h-1 rounded-full", LANE[col.status].dot)} />
             <div className="mt-3 space-y-3">
               {col.orders.map((order) => (
                 <OrderCard key={order.id} order={order} />
