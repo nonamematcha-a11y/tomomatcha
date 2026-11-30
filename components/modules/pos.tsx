@@ -7,7 +7,6 @@ import {
   ShiftChip,
   ShiftCloseModal,
   ShiftHandoverModal,
-  ShiftStartOverlay,
 } from "@/components/modules/shift";
 import { useDerived, useStore } from "@/lib/store";
 import { money } from "@/lib/format";
@@ -1174,7 +1173,6 @@ export function PosModule() {
       />
 
       {/* Turno: sin apertura no se vende; el cierre enseña los resultados. */}
-      {!state.todayShift && !cashClosedToday ? <ShiftStartOverlay /> : null}
       <ShiftCloseModal
         open={shiftCloseOpen}
         onClose={() => setShiftCloseOpen(false)}

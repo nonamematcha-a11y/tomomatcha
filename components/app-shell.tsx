@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { useDerived, useStore } from "@/lib/store";
+import { ShiftStartOverlay } from "@/components/modules/shift";
 import { longDate } from "@/lib/format";
 import { daysUntil, type Ingredient } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
@@ -126,7 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             «
           </button>
-          <Link href="/inicio" className="focus-ring rounded-lg">
+          <Link href="/pos" className="focus-ring rounded-lg">
             <span className="display text-xl leading-none">
               Tomo<span className="text-matcha-light">Matcha</span>
             </span>
@@ -248,6 +249,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
         </header>
 
+        {/*
+         * «Iniciar día» (con su animación) cubre toda la app, en cualquier
+         * pantalla, mientras el día no se haya abierto ni cerrado.
+         */}
+        {!state.todayShift && !cashClosedToday ? <ShiftStartOverlay /> : null}
         <main
           className={cx(
             "mx-auto w-full flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12",

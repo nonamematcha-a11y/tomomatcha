@@ -89,7 +89,7 @@ Convenciones:
 
 Notas:
 - Un empleado que abre por su cuenta una pantalla de administración ve un candado 🔒 con el título «[Módulo] es solo para administración», el recordatorio de que su perfil es empleado con acceso a Punto de venta, Comandas, Inventario y Productos, y el botón «Ir al punto de venta». No es un error del sistema: es su perfil.
-- Los empleados aterrizan en Inicio al entrar y ven el candado «Inicio es solo para administración», con un enlace al manual en Ajustes. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema**; la configuración sigue siendo de administración.
+- Al entrar, la aplicación abre siempre en el **Punto de venta** (administradores y empleados). Si un empleado va a Inicio ve el candado «Inicio es solo para administración», con un enlace al manual en Ajustes. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema**; la configuración sigue siendo de administración.
 - Este rol lo cambia un administrador en **Ajustes → Equipo** (sección 9.6).
 
 ### 3.2 Cómo se obtiene el acceso
@@ -110,7 +110,7 @@ Se cierra desde la foto de perfil, arriba a la derecha.
 
 ## 4. PANTALLA «INICIO» — resumen del día [Solo administradores]
 
-Es la pantalla de entrada. El **manual ya no está aquí**: se movió a **Ajustes** (arriba de todo, «Manual del sistema»), donde lo ven administradores y empleados.
+Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está en el menú). El **manual ya no está aquí**: se movió a **Ajustes** (arriba de todo, «Manual del sistema»), donde lo ven administradores y empleados.
 
 ### 4.1 Qué muestra el resumen (de arriba a abajo)
 1. **Encabezado oscuro**: sucursal y fecha, el saludo («Buenos días / Buenas tardes / Buenas noches, [nombre]»: antes de las 12 días, antes de las 19 tardes, después noches), la etiqueta «Caja abierta» o «Día cerrado», quién está en turno y desde qué hora, y dos botones: **«Cobrar»** (Punto de venta) y **«Barra»** (Comandas, con el número de pedidos en curso).
@@ -140,7 +140,7 @@ Es la pantalla de entrada. El **manual ya no está aquí**: se movió a **Ajuste
 ### 5.1 Pantalla
 - Cabecera: «Caja abierta» o «Caja cerrada» y el título «Punto de venta».
 - A la izquierda el catálogo: buscador «Buscar producto…» (busca en el nombre y en la descripción) y chips de categoría: «Todos» y las categorías del menú (solo aparecen las categorías activas que tienen algún producto activo).
-- **Iniciar día**: la primera vez que se entra al Punto de venta en el día aparece al centro un aviso «Iniciar día» que no deja vender hasta capturar **quién abre** (viene el nombre de quien inició sesión; se puede escribir otro) y el **fondo de caja** (cuánto efectivo hay en el cajón; viene sugerido el fondo de Ajustes, y si abre vacía se deja en $0). Cualquier persona activa puede iniciar el día.
+- **Iniciar día**: mientras el día no se haya abierto (ni cerrado), al entrar a la aplicación, en cualquier pantalla, aparece encima de todo el aviso «Iniciar día», que no deja usar la aplicación hasta capturar **quién abre** (viene el nombre de quien inició sesión; se puede escribir otro) y el **fondo de caja** (cuánto efectivo hay en el cajón; viene sugerido el fondo de Ajustes, y si abre vacía se deja en $0). Cualquier persona activa puede iniciar el día.
   - Antes del aviso corre una **animación de apertura** de unos 4 segundos: se bate un matcha, la pantalla se llena de amarillo con el logo TM y el saludo («Buenos días / Buenas tardes / Buenas noches, [nombre] · fecha»). Se salta con un toque en cualquier parte («Toca para continuar»). Sale cada vez que aparece «Iniciar día». En equipos con «reducir movimiento» activado no aparece.
   - El aviso se ve sobre fondo amarillo con el logo arriba: el saludo en negro, «Iniciar día» en verde, y los campos «¿Quién abre?» y «Fondo de caja · ¿cuánto hay?». El botón dice «Iniciar día con $X».
 - **Quién atiende y cambio de turno**: arriba a la derecha hay una píldora con el nombre de quien atiende y desde qué hora, con el botón **«Cambiar»**. Sirve para los relevos (por ejemplo, la dueña de 7 a 12 y después la barista) sin cerrar el día: muestra los tickets, el efectivo y la tarjeta cobrados en ese turno, con cuánto recibió el cajón y **cuánto debe haber**; se escribe lo contado (dice si cuadra, faltan o sobran) y **«¿Quién recibe?»**, y «Entregar turno» cierra ese turno y abre el siguiente con el efectivo contado como fondo. Cualquier persona activa puede entregar.
