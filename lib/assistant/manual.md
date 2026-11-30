@@ -552,21 +552,23 @@ Se abre al tocar un insumo. De arriba abajo:
 - Administradores: **«Editar insumo»** y **«Eliminar insumo»** (12.8).
 
 ### 12.4 Contar inventario (todo de una vez)
-«🧮 Contar inventario» abre una lista con **todos** los insumos en orden alfabético. Cada renglón dice «Sistema: X» y tiene un campo para lo contado.
-- Escribes lo que hay frente a cada insumo. Al momento sale la diferencia: «Igual ✓», «+N» (verde, había más) o «−N» (rojo, había menos).
+«🧮 Contar inventario» abre la lista de **todos** los insumos en orden alfabético. Arriba dice «Cuenta lo que hay y escríbelo. Si cuadra, toca «✓ Igual».»
+- Cada insumo muestra «Dice el sistema: X» y un campo «¿Cuánto?» con la unidad.
+- Si lo que cuentas es igual a lo del sistema, toca **«✓ Igual»** y se llena solo.
+- Al escribir sale la diferencia: «Cuadra ✓» (borde verde), «+N» o «−N» (borde naranja).
 - Lo que dejes **vacío no se toca**.
-- El interruptor **«Solo en alerta»** deja solo los insumos por resurtir.
-- Abajo dice cuántos llevas contados y cuántos tienen diferencia. **«Guardar conteo»** guarda todo junto. Aviso «Conteo guardado» con «N insumos ajustados» o «Todo cuadraba».
+- **«Solo los que faltan»** deja solo los insumos por resurtir.
+- Abajo: «N de M contados · K con diferencia». **«Guardar conteo»** guarda todo junto. Aviso «Conteo guardado» con «N insumos ajustados» o «Todo cuadraba».
 - Cada diferencia queda en el historial como «Ajuste · Conteo físico».
 
 ### 12.5 Registrar una compra
-«📥 Registrar compra» (o «Llegó mercancía» desde una ficha):
-- **Proveedor** (opcional, máx. 80): queda en el historial.
-- Un renglón por insumo: **Insumo**, **Llegó** (cantidad en su unidad) y **Pagaste** ($ total por esa cantidad, opcional). Con lo pagado aparece «Sale a $X/kg · antes $Y/kg».
-- «+ Otro insumo» agrega renglones (hasta 40); la × quita uno.
+«📥 Registrar compra» (o «Llegó mercancía» desde una ficha) va en dos pasos:
+1. **«¿Qué llegó? Tócalo»**: buscador y botones con los insumos (⚖️ gramos, 🥛 mililitros, 📦 piezas; los que están por resurtir salen primero, con borde naranja). Tocar uno lo agrega.
+2. **«¿Cuánto llegó y cuánto pagaste?»**: por cada insumo elegido, **Llegó** (cantidad con su unidad) y **Pagaste (opcional)** en pesos. Con lo pagado aparece «Sale a $X/kg». La × lo quita.
+- Al final, **«¿De qué proveedor? (opcional)»**: queda en el historial.
 - Abajo: cuántos insumos y el total pagado. **«Registrar compra»** suma todo a la existencia. Aviso «Compra registrada».
-- **Costo**: si escribiste lo pagado, el costo por unidad del insumo se recalcula como **promedio**: lo que ya había vale lo que costó y lo que llega vale lo que pagaste. Si no escribes lo pagado, la existencia sube pero el costo no cambia.
-- Una compra **suma**; un conteo **reemplaza**. Recibir 200 vasos deja 200 vasos más de los que había.
+- **Costo**: si escribiste lo pagado, el costo por unidad del insumo se recalcula como **promedio**: lo que ya había vale lo que costó y lo que llega vale lo que pagaste. Sin lo pagado, la existencia sube pero el costo no cambia.
+- Una compra **suma**; un conteo **reemplaza**.
 
 ### 12.6 Costos y margen [Solo administradores]
 Pestaña «Costos y margen»:
@@ -586,9 +588,15 @@ Desde la ficha, «Editar consumo →» abre «Consumo de [insumo]»:
 - Limitación: este panel no muestra los **extras** que usan el insumo.
 
 ### 12.8 Crear, editar o eliminar un insumo [Solo administradores]
-Campos: **Nombre** (obligatorio, máx. 120); **Unidad** (g, ml o pza); **Costo por kilo / por litro / por pieza** (opcional; las compras lo actualizan solas); **Mínimo** (debajo de esto se marca por resurtir); **Nivel objetivo** (opcional; con él salen los atajos «Avisar al 25% / 50% / 75%»); **Uso semanal** (referencia mientras no haya ventas); **Existencia inicial** (solo al crear) y **«Es empaque»** (vasos, tapas, servilletas, popotes: solo se descuentan en pedidos para llevar).
+La ventana «Nuevo insumo» va en preguntas:
+- **«¿Cómo se llama?»** (obligatorio, máx. 120).
+- **«¿Cómo lo mides?»**: tres botones grandes, ⚖️ Gramos, 🥛 Mililitros o 📦 Piezas.
+- **«¿Cuánto tienes ahora?»** (solo al crear; cuéntalo, no lo adivines).
+- **«Avísame cuando queden menos de»**: el mínimo para marcarlo por resurtir.
+- **«Es vaso, tapa o desechable»**: se marca con un toque; solo se gasta en pedidos para llevar.
+- **«Más opciones»** (cerrado): **Costo por kilo / litro / pieza** (las compras lo actualizan solas), **«Cuando está lleno hay»** (nivel objetivo, para sugerir cuánto comprar) y **«Se gasta a la semana»** (referencia mientras no haya ventas).
 - Avisos: «Insumo agregado» / «Insumo actualizado».
-- Al **editar** no hay campo de existencia: cambia solo con compras, merma y conteos.
+- Al **editar** no aparece «¿Cuánto tienes ahora?»: la existencia cambia solo con compras, merma y conteos.
 - Cambiar la **unidad** de un insumo ya en uso no convierte la existencia, el costo ni las recetas.
 - No puede haber dos insumos con el mismo nombre (sin importar mayúsculas).
 - **Eliminar** («Eliminar insumo» → «Sí, eliminar»): se rechaza si alguna receta lo usa («Este insumo se usa en N receta(s). Quítalo de ahí antes de eliminarlo.»). Si no, se borra **con todo su historial y no se puede deshacer**. Si una leche estaba ligada a ese insumo, pasa a «No descuenta inventario».

@@ -18,7 +18,6 @@ import { dayKeyLabel, money, shortDate, time, unitLabel, weekday } from "@/lib/f
 import {
   PROJECTION_DAYS,
   stockLevel,
-  UNIT_LABELS,
   type Ingredient,
   type IngredientMovement,
   type StockLevel,
@@ -29,15 +28,12 @@ import {
   Button,
   ConfirmButton,
   EmptyState,
-  Field,
   FlagGate,
   Input,
   Modal,
-  NumberInput,
   PageHeader,
   Select,
   Stat,
-  Toggle,
   cx,
   numericText,
 } from "@/components/ui";
@@ -847,12 +843,67 @@ function IngredientSheet({
   );
 }
 
+/* ------------------------------ Campo de cantidad ------------------------------ */
+
+/**
+ * Campo corto con la unidad adentro («120 g», «$ 450»). Las ventanas de
+ * inventario se rehicieron el 30/11 para ser «extremadamente sencillas»: un
+ * campo por pregunta, del tamaño de lo que se escribe, nunca a todo lo ancho.
+ */
+function QtyField({
+  value,
+  onChange,
+  unit,
+  prefix,
+  label,
+  placeholder = "0",
+  autoFocus,
+  wide,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  unit?: string;
+  prefix?: string;
+  label: string;
+  placeholder?: string;
+  autoFocus?: boolean;
+  wide?: boolean;
+}) {
+  return (
+    <span
+      className={cx(
+        "inline-flex h-12 items-center gap-1 rounded-2xl border border-line bg-white px-3 focus-within:border-matcha focus-within:ring-2 focus-within:ring-matcha/25",
+        wide ? "w-40" : "w-32",
+      )}
+    >
+      {prefix ? <span className="text-sm font-bold text-muted">{prefix}</span> : null}
+      <input
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        autoFocus={autoFocus}
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => {
+          const text = numericText(e.target.value);
+          if (text !== null) onChange(text);
+        }}
+        className="w-full min-w-0 bg-transparent text-right text-lg font-bold tabular-nums text-ink outline-none placeholder:text-sm placeholder:font-semibold placeholder:text-muted/60"
+      />
+      {unit ? <span className="text-sm font-bold text-muted">{unit}</span> : null}
+    </span>
+  );
+}
+
+const UNIT_ICON: Record<Unit, string> = { g: "⚖️", ml: "🥛", pza: "📦" };
+
 /* ---------------------------------- Conteo ---------------------------------- */
 
 /**
- * Conteo de todo el almacén de una sentada: se escribe lo que hay frente a
- * cada insumo, se ve la diferencia al momento y se guarda todo junto. Lo que
- * se deja vacío no se toca.
+ * Conteo de todo el almacén. Por insumo: lo que dice el sistema y un campo.
+ * Si coincide, «✓ Igual» lo marca de un toque. Lo vacío no se toca; la
+ * diferencia sale al momento.
  */
 function CountSheet({ onClose }: { onClose: () => void }) {
   const { state, submit, busy } = useStore();
@@ -866,6 +917,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
     const ing = state.ingredients.find((i) => i.id === id);
     return ing && Math.round((Number(v) - ing.stock) * 1000) !== 0;
   }).length;
+  const shown = (n: number) => String(Math.round(Math.max(n, 0) * 100) / 100);
 
   const save = async () => {
     const lines = filled.map(([ingredientId, v]) => ({ ingredientId, counted: Number(v) }));
@@ -879,58 +931,77 @@ function CountSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="space-y-4">
-      <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">Escribe lo que hay. Lo que dejes vacío no cambia.</p>
-        <label className="flex items-center gap-2 text-xs font-bold text-ink">
-          <Toggle checked={onlyAlert} onChange={setOnlyAlert} label="Solo los que están en alerta" />
-          Solo en alerta
-        </label>
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-matcha-mist px-4 py-3">
+        <p className="text-sm text-ink">
+          <strong>Cuenta lo que hay y escríbelo.</strong> Si cuadra, toca «✓ Igual».
+        </p>
+        <button
+          type="button"
+          aria-pressed={onlyAlert}
+          onClick={() => setOnlyAlert((v) => !v)}
+          className={cx(
+            "focus-ring rounded-full px-3 py-1.5 text-xs font-extrabold transition",
+            onlyAlert ? "bg-ink text-paper" : "border border-line bg-white text-ink",
+          )}
+        >
+          Solo los que faltan
+        </button>
       </div>
-      <ul className="max-h-[55vh] divide-y divide-line overflow-y-auto rounded-2xl border border-line">
+
+      <ul className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
         {list.map((ing) => {
           const v = values[ing.id] ?? "";
           const diff = v.trim() === "" ? null : Math.round((Number(v) - ing.stock) * 1000) / 1000;
           return (
-            <li key={ing.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-2.5">
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-bold text-ink">{ing.name}</span>
-                <span className="block text-[11px] text-muted">
-                  Sistema: {unitLabel(Math.round(ing.stock * 100) / 100, ing.unit)}
+            <li
+              key={ing.id}
+              className={cx(
+                "flex flex-wrap items-center gap-3 rounded-2xl border bg-white px-4 py-3",
+                diff === null ? "border-line" : diff === 0 ? "border-matcha" : "border-amber",
+              )}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-extrabold text-ink">{ing.name}</span>
+                <span className="block text-xs text-muted">
+                  Dice el sistema: <strong className="text-ink">{shown(ing.stock)} {ing.unit}</strong>
                 </span>
               </span>
-              <span
-                className={cx(
-                  "w-20 text-right text-xs font-extrabold tabular-nums",
-                  diff === null || diff === 0 ? "text-muted" : diff > 0 ? "text-matcha-deep" : "text-danger",
+              <span className="flex items-center gap-2">
+                {diff === null ? (
+                  <button
+                    type="button"
+                    onClick={() => setValues((s) => ({ ...s, [ing.id]: shown(ing.stock) }))}
+                    className="focus-ring h-12 rounded-2xl border border-line bg-cream px-3 text-xs font-extrabold text-ink hover:border-matcha"
+                  >
+                    ✓ Igual
+                  </button>
+                ) : (
+                  <span
+                    className={cx(
+                      "w-16 text-right text-xs font-extrabold tabular-nums",
+                      diff === 0 ? "text-matcha-deep" : diff > 0 ? "text-matcha-deep" : "text-danger",
+                    )}
+                  >
+                    {diff === 0 ? "Cuadra ✓" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`}
+                  </span>
                 )}
-              >
-                {diff === null ? "" : diff === 0 ? "Igual ✓" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  aria-label={`Contado de ${ing.name}`}
-                  placeholder="—"
+                <QtyField
+                  label={`Hay de ${ing.name}`}
+                  placeholder="¿Cuánto?"
                   value={v}
-                  onChange={(e) => {
-                    const text = numericText(e.target.value);
-                    if (text !== null) setValues((s) => ({ ...s, [ing.id]: text }));
-                  }}
-                  className="w-24 text-center"
+                  unit={ing.unit}
+                  onChange={(text) => setValues((s) => ({ ...s, [ing.id]: text }))}
                 />
-                <span className="w-7 text-xs font-bold text-muted">{ing.unit}</span>
               </span>
             </li>
           );
         })}
       </ul>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted">
-          {filled.length
-            ? `${filled.length} contado${filled.length === 1 ? "" : "s"} · ${changed} con diferencia`
-            : "Aún no has escrito ningún conteo"}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <p className="text-sm text-ink">
+          <strong>{filled.length}</strong> de {list.length} contados
+          {changed ? <span className="text-amber"> · {changed} con diferencia</span> : null}
         </p>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={onClose}>
@@ -954,21 +1025,27 @@ interface PurchaseDraft {
 }
 
 /**
- * Lo que llegó del proveedor, con lo que se pagó. Suma la existencia y
- * recalcula el costo por unidad de cada insumo (promedio ponderado).
+ * Lo que llegó del proveedor. Primero se tocan los insumos que llegaron; cada
+ * uno aparece con dos preguntas: «¿Cuánto llegó?» y «¿Cuánto pagaste?». El
+ * proveedor va al final y es opcional.
  */
 function PurchaseSheet({ preselect, onClose }: { preselect: string | null; onClose: () => void }) {
   const { state, submit, busy, currency } = useStore();
   const [supplier, setSupplier] = useState("");
-  const [rows, setRows] = useState<PurchaseDraft[]>([
-    { ingredientId: preselect ?? "", qty: "", total: "" },
-  ]);
-  const ingredients = [...state.ingredients].sort((a, b) => a.name.localeCompare(b.name, "es"));
-  const valid = rows.filter((r) => r.ingredientId && Number(r.qty) > 0);
+  const [search, setSearch] = useState("");
+  const [rows, setRows] = useState<PurchaseDraft[]>(
+    preselect ? [{ ingredientId: preselect, qty: "", total: "" }] : [],
+  );
+  const picked = new Set(rows.map((r) => r.ingredientId));
+  const q = search.trim().toLowerCase();
+  const options = [...state.ingredients]
+    .filter((i) => !picked.has(i.id) && (!q || i.name.toLowerCase().includes(q)))
+    .sort((a, b) => Number(b.stock <= b.min) - Number(a.stock <= a.min) || a.name.localeCompare(b.name, "es"));
+  const valid = rows.filter((r) => Number(r.qty) > 0);
   const totalPaid = valid.reduce((s, r) => s + (Number(r.total) || 0), 0);
 
-  const update = (idx: number, patch: Partial<PurchaseDraft>) =>
-    setRows((rs) => rs.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  const update = (id: string, patch: Partial<PurchaseDraft>) =>
+    setRows((rs) => rs.map((r) => (r.ingredientId === id ? { ...r, ...patch } : r)));
 
   const save = async () => {
     if (!valid.length) return;
@@ -984,114 +1061,133 @@ function PurchaseSheet({ preselect, onClose }: { preselect: string | null; onClo
         ),
       {
         title: "Compra registrada",
-        detail: (n) =>
-          `${n} insumo${n === 1 ? "" : "s"}${totalPaid ? ` · ${money(totalPaid, currency)}` : ""}`,
+        detail: (n) => `${n} insumo${n === 1 ? "" : "s"}${totalPaid ? ` · ${money(totalPaid, currency)}` : ""}`,
       },
     );
     if (done !== null) onClose();
   };
 
   return (
-    <div className="space-y-4">
-      <Field label="Proveedor" hint="Opcional · queda en el historial">
-        <Input value={supplier} maxLength={80} onChange={(e) => setSupplier(e.target.value)} placeholder="Ej. Distribuidora del centro" />
-      </Field>
-
-      <div className="space-y-2">
-        <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 px-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted sm:grid">
-          <span>Insumo</span>
-          <span>Llegó</span>
-          <span>Pagaste</span>
-          <span className="w-8" />
+    <div className="space-y-5">
+      {/* 1 · Qué llegó */}
+      <section>
+        <p className="text-sm font-extrabold text-ink">1. ¿Qué llegó? Tócalo</p>
+        <Input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar…"
+          aria-label="Buscar insumo"
+          className="mt-2 rounded-full"
+        />
+        <div className="mt-2 flex max-h-36 flex-wrap gap-2 overflow-y-auto">
+          {options.map((i) => (
+            <button
+              key={i.id}
+              type="button"
+              onClick={() => {
+                setRows((rs) => [...rs, { ingredientId: i.id, qty: "", total: "" }]);
+                setSearch("");
+              }}
+              className={cx(
+                "focus-ring inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-bold transition hover:border-matcha hover:bg-matcha-mist",
+                i.stock <= i.min ? "border-amber/50 bg-amber/5 text-ink" : "border-line bg-white text-ink",
+              )}
+            >
+              <span aria-hidden>{UNIT_ICON[i.unit]}</span>
+              {i.name}
+              <span aria-hidden className="text-matcha-deep">+</span>
+            </button>
+          ))}
+          {!options.length ? <p className="text-xs text-muted">No hay más insumos con ese nombre.</p> : null}
         </div>
-        {rows.map((r, idx) => {
-          const ing = state.ingredients.find((i) => i.id === r.ingredientId);
-          const unitCost = Number(r.qty) > 0 && r.total.trim() !== "" ? Number(r.total) / Number(r.qty) : null;
-          return (
-            <div key={idx} className="rounded-2xl border border-line p-3 sm:border-0 sm:p-0">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
-                <Select
-                  aria-label="Insumo"
-                  value={r.ingredientId}
-                  onChange={(e) => update(idx, { ingredientId: e.target.value })}
-                  className="col-span-2 sm:col-span-1"
-                >
-                  <option value="">Elige un insumo…</option>
-                  {ingredients.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.name}
-                    </option>
-                  ))}
-                </Select>
-                <span className="flex items-center gap-1.5">
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    aria-label="Cantidad que llegó"
-                    placeholder="0"
-                    value={r.qty}
-                    onChange={(e) => {
-                      const text = numericText(e.target.value);
-                      if (text !== null) update(idx, { qty: text });
-                    }}
-                    className="text-center"
-                  />
-                  <span className="w-7 text-xs font-bold text-muted">{ing?.unit ?? ""}</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-muted">$</span>
-                  <Input
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    aria-label="Total pagado"
-                    placeholder="Opcional"
-                    value={r.total}
-                    onChange={(e) => {
-                      const text = numericText(e.target.value);
-                      if (text !== null) update(idx, { total: text });
-                    }}
-                    className="text-center"
-                  />
-                </span>
-                <button
-                  type="button"
-                  aria-label="Quitar renglón"
-                  disabled={rows.length === 1}
-                  onClick={() => setRows((rs) => rs.filter((_, i) => i !== idx))}
-                  className="focus-ring hidden h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-danger disabled:opacity-30 sm:flex"
-                >
-                  ×
-                </button>
-              </div>
-              {ing && unitCost !== null ? (
-                <p className="mt-1.5 px-1 text-[11px] text-muted">
-                  Sale a <strong className="text-ink">{costLabel(unitCost, ing.unit, currency)}</strong>
-                  {ing.unitCost > 0 ? ` · antes ${costLabel(ing.unitCost, ing.unit, currency)}` : ""}
-                </p>
-              ) : null}
-            </div>
-          );
-        })}
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={rows.length >= 40}
-          onClick={() => setRows((rs) => [...rs, { ingredientId: "", qty: "", total: "" }])}
-        >
-          + Otro insumo
-        </Button>
-      </div>
+      </section>
+
+      {/* 2 · Cuánto y cuánto costó */}
+      {rows.length ? (
+        <section>
+          <p className="text-sm font-extrabold text-ink">2. ¿Cuánto llegó y cuánto pagaste?</p>
+          <ul className="mt-2 space-y-2">
+            {rows.map((r) => {
+              const ing = state.ingredients.find((i) => i.id === r.ingredientId);
+              if (!ing) return null;
+              const unitCost = Number(r.qty) > 0 && r.total.trim() !== "" ? Number(r.total) / Number(r.qty) : null;
+              return (
+                <li key={r.ingredientId} className="rounded-2xl border border-line bg-white p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-extrabold text-ink">
+                      <span aria-hidden>{UNIT_ICON[ing.unit]} </span>
+                      {ing.name}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Quitar ${ing.name}`}
+                      onClick={() => setRows((rs) => rs.filter((x) => x.ingredientId !== r.ingredientId))}
+                      className="focus-ring flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-end gap-4">
+                    <label className="grid gap-1">
+                      <span className="text-[11px] font-bold text-muted">Llegó</span>
+                      <QtyField
+                        label={`Cuánto llegó de ${ing.name}`}
+                        value={r.qty}
+                        unit={ing.unit}
+                        autoFocus
+                        onChange={(t) => update(r.ingredientId, { qty: t })}
+                      />
+                    </label>
+                    <label className="grid gap-1">
+                      <span className="text-[11px] font-bold text-muted">Pagaste (opcional)</span>
+                      <QtyField
+                        label={`Cuánto pagaste por ${ing.name}`}
+                        value={r.total}
+                        prefix="$"
+                        onChange={(t) => update(r.ingredientId, { total: t })}
+                      />
+                    </label>
+                    {unitCost !== null ? (
+                      <p className="pb-3 text-xs text-muted">
+                        Sale a <strong className="text-ink">{costLabel(unitCost, ing.unit, currency)}</strong>
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : (
+        <p className="rounded-2xl border border-dashed border-line px-4 py-5 text-center text-sm text-muted">
+          Toca arriba los insumos que llegaron.
+        </p>
+      )}
+
+      {rows.length ? (
+        <label className="block">
+          <span className="text-xs font-bold text-muted">¿De qué proveedor? (opcional)</span>
+          <Input
+            value={supplier}
+            maxLength={80}
+            onChange={(e) => setSupplier(e.target.value)}
+            placeholder="Ej. Distribuidora del centro"
+            className="mt-1 rounded-full"
+          />
+        </label>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-sm text-ink">
-          {valid.length} insumo{valid.length === 1 ? "" : "s"}
-          {totalPaid ? (
+          {valid.length ? (
             <>
-              {" "}· <strong>{money(totalPaid, currency)}</strong>
+              <strong>{valid.length}</strong> insumo{valid.length === 1 ? "" : "s"}
+              {totalPaid ? <> · <strong>{money(totalPaid, currency)}</strong></> : null}
             </>
-          ) : null}
+          ) : (
+            "Escribe cuánto llegó"
+          )}
         </p>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={onClose}>
@@ -1221,6 +1317,11 @@ function CostsPanel({ onOpenIngredient }: { onOpenIngredient: (id: string) => vo
 
 /* ------------------------------ Alta y edición ------------------------------ */
 
+/**
+ * Alta de insumo en preguntas: cómo se llama, cómo se mide, cuánto hay y
+ * cuándo avisar. Lo demás (costo, nivel objetivo, uso semanal) queda en
+ * «Más opciones», cerrado, porque casi nunca hace falta al crear.
+ */
 function IngredientForm({
   form,
   setForm,
@@ -1229,94 +1330,184 @@ function IngredientForm({
   setForm: (f: IngredientInput | null) => void;
 }) {
   const { submit, busy } = useStore();
+  const [more, setMore] = useState(false);
   const submitForm = async () => {
     if (!form) return;
     const saved = await submit(() => saveIngredient(form), {
       title: form.id ? "Insumo actualizado" : "Insumo agregado",
       detail: form.name,
     });
-    if (saved) setForm(null);
+    if (saved) {
+      setForm(null);
+      setMore(false);
+    }
   };
+  const str = (n: number | null | undefined) => (n === null || n === undefined || n === 0 ? "" : String(n));
   const perBig = form && form.unit !== "pza";
+  const units: { id: Unit; label: string }[] = [
+    { id: "g", label: "Gramos" },
+    { id: "ml", label: "Mililitros" },
+    { id: "pza", label: "Piezas" },
+  ];
+
   return (
-    <Modal open={!!form} onClose={() => setForm(null)} title={form?.id ? "Editar insumo" : "Nuevo insumo"}>
+    <Modal
+      open={!!form}
+      onClose={() => {
+        setForm(null);
+        setMore(false);
+      }}
+      title={form?.id ? "Editar insumo" : "Nuevo insumo"}
+    >
       {form ? (
-        <div className="space-y-4">
-          <Field label="Nombre">
-            <Input autoFocus value={form.name} maxLength={120} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ej. Matcha grado latte" />
-          </Field>
+        <div className="space-y-5">
+          <label className="block">
+            <span className="text-sm font-extrabold text-ink">¿Cómo se llama?</span>
+            <Input
+              autoFocus
+              value={form.name}
+              maxLength={120}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              placeholder="Ej. Matcha Hikari"
+              className="mt-2 text-base"
+            />
+          </label>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Unidad" hint="Cómo se mide este insumo">
-              <Select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value as Unit })}>
-                {(Object.keys(UNIT_LABELS) as Unit[]).map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unit} · {UNIT_LABELS[unit]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Field
-              label={perBig ? `Costo por ${form.unit === "g" ? "kilo" : "litro"}` : "Costo por pieza"}
-              hint="Opcional · las compras lo actualizan solas"
-            >
-              <NumberInput
-                value={form.unitCost === null || form.unitCost === undefined ? null : perBig ? Math.round(form.unitCost * 1000 * 100) / 100 : form.unitCost}
-                onValueChange={(v) => setForm({ ...form, unitCost: v === null ? null : perBig ? v / 1000 : v })}
-              />
-            </Field>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Mínimo" hint="Debajo de esto se marca por resurtir">
-              <NumberInput value={form.min} onValueChange={(v) => setForm({ ...form, min: v ?? 0 })} />
-            </Field>
-            <Field label="Nivel objetivo" hint="Cuánto hay cuando está bien surtido (opcional)">
-              <NumberInput value={form.parLevel} onValueChange={(v) => setForm({ ...form, parLevel: v })} />
-            </Field>
-          </div>
-
-          {form.parLevel && form.parLevel > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl2 bg-cream px-4 py-3">
-              <p className="text-xs font-bold text-ink">
-                El mínimo es el {Math.round((form.min / form.parLevel) * 100)}% del objetivo
-              </p>
-              {[25, 50, 75].map((pct) => (
+          <div>
+            <p className="text-sm font-extrabold text-ink">¿Cómo lo mides?</p>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {units.map((u) => (
                 <button
-                  key={pct}
+                  key={u.id}
                   type="button"
-                  onClick={() => setForm({ ...form, min: Math.round(((form.parLevel ?? 0) * pct) / 100 * 100) / 100 })}
-                  className="focus-ring rounded-full border border-line bg-white px-3 py-1 text-xs font-extrabold text-ink hover:border-matcha"
+                  aria-pressed={form.unit === u.id}
+                  onClick={() => setForm({ ...form, unit: u.id })}
+                  className={cx(
+                    "focus-ring flex flex-col items-center gap-1 rounded-2xl border px-2 py-3 text-sm font-bold transition",
+                    form.unit === u.id
+                      ? "border-matcha-deep bg-matcha-mist text-ink ring-2 ring-matcha/30"
+                      : "border-line bg-white text-muted hover:border-matcha",
+                  )}
                 >
-                  Avisar al {pct}%
+                  <span aria-hidden className="text-2xl">{UNIT_ICON[u.id]}</span>
+                  {u.label}
                 </button>
               ))}
             </div>
+          </div>
+
+          {!form.id ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-extrabold text-ink">¿Cuánto tienes ahora?</span>
+              <QtyField
+                label="Existencia inicial"
+                value={str(form.stock)}
+                unit={form.unit}
+                onChange={(t) => setForm({ ...form, stock: t === "" ? 0 : Number(t) })}
+              />
+            </div>
           ) : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Uso semanal" hint="Referencia mientras no haya ventas (opcional)">
-              <NumberInput value={form.weeklyUse} onValueChange={(v) => setForm({ ...form, weeklyUse: v ?? 0 })} />
-            </Field>
-            {!form.id ? (
-              <Field label="Existencia inicial" hint="Lo que hay ahora en la barra">
-                <NumberInput value={form.stock} onValueChange={(v) => setForm({ ...form, stock: v ?? 0 })} />
-              </Field>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-extrabold text-ink">Avísame cuando queden menos de</span>
+            <QtyField
+              label="Mínimo para avisar"
+              value={str(form.min)}
+              unit={form.unit}
+              onChange={(t) => setForm({ ...form, min: t === "" ? 0 : Number(t) })}
+            />
+          </div>
+
+          <button
+            type="button"
+            aria-pressed={form.isPackaging}
+            onClick={() => setForm({ ...form, isPackaging: !form.isPackaging })}
+            className={cx(
+              "focus-ring flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition",
+              form.isPackaging ? "border-matcha-deep bg-matcha-mist" : "border-line bg-white hover:border-matcha",
+            )}
+          >
+            <span aria-hidden className="text-2xl">🥤</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold text-ink">Es vaso, tapa o desechable</span>
+              <span className="block text-xs text-muted">Solo se gasta en pedidos para llevar</span>
+            </span>
+            <span
+              aria-hidden
+              className={cx(
+                "flex h-6 w-6 items-center justify-center rounded-full border text-xs font-extrabold",
+                form.isPackaging ? "border-matcha-deep bg-matcha-deep text-white" : "border-line text-transparent",
+              )}
+            >
+              ✓
+            </span>
+          </button>
+
+          <div className="rounded-2xl border border-line">
+            <button
+              type="button"
+              aria-expanded={more}
+              onClick={() => setMore((v) => !v)}
+              className="focus-ring flex w-full items-center justify-between px-4 py-3 text-sm font-bold text-ink"
+            >
+              Más opciones
+              <span aria-hidden className="text-muted">{more ? "−" : "+"}</span>
+            </button>
+            {more ? (
+              <div className="space-y-3 border-t border-line px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm text-ink">
+                    Costo por {perBig ? (form.unit === "g" ? "kilo" : "litro") : "pieza"}
+                    <span className="block text-[11px] text-muted">Las compras lo actualizan solas</span>
+                  </span>
+                  <QtyField
+                    label="Costo"
+                    prefix="$"
+                    value={
+                      form.unitCost ? String(perBig ? Math.round(form.unitCost * 1000 * 100) / 100 : form.unitCost) : ""
+                    }
+                    onChange={(t) =>
+                      setForm({ ...form, unitCost: t === "" ? null : perBig ? Number(t) / 1000 : Number(t) })
+                    }
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm text-ink">
+                    Cuando está lleno hay
+                    <span className="block text-[11px] text-muted">Sirve para sugerir cuánto comprar</span>
+                  </span>
+                  <QtyField
+                    label="Nivel objetivo"
+                    value={str(form.parLevel)}
+                    unit={form.unit}
+                    onChange={(t) => setForm({ ...form, parLevel: t === "" ? null : Number(t) })}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm text-ink">
+                    Se gasta a la semana
+                    <span className="block text-[11px] text-muted">Mientras no haya ventas registradas</span>
+                  </span>
+                  <QtyField
+                    label="Uso semanal"
+                    value={str(form.weeklyUse)}
+                    unit={form.unit}
+                    onChange={(t) => setForm({ ...form, weeklyUse: t === "" ? 0 : Number(t) })}
+                  />
+                </div>
+              </div>
             ) : null}
           </div>
 
-          <label className="flex items-start justify-between gap-3 rounded-xl2 border border-line bg-paper px-4 py-3">
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-ink">Es empaque</span>
-              <span className="mt-0.5 block text-xs leading-5 text-muted">
-                Vasos, tapas, servilletas, popotes. Solo se descuentan cuando el pedido es para llevar.
-              </span>
-            </span>
-            <Toggle checked={form.isPackaging} onChange={(v) => setForm({ ...form, isPackaging: v })} label="Es empaque" />
-          </label>
-
-          <div className="flex gap-2 pt-2">
-            <Button variant="ghost" className="flex-1" onClick={() => setForm(null)}>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              className="flex-1"
+              onClick={() => {
+                setForm(null);
+                setMore(false);
+              }}
+            >
               Cancelar
             </Button>
             <Button variant="matcha" className="flex-1" disabled={busy || !form.name.trim()} onClick={() => void submitForm()}>
