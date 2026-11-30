@@ -617,33 +617,35 @@ La ventana «Nuevo insumo» va en preguntas:
 
 ## 13. PRODUCTOS PREPARADOS — lotes hechos en casa y caducidades [Solo administradores]
 
-Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. Cada lote tiene fecha de elaboración y de caducidad; el sistema cuenta los días. Al registrar un lote se pueden anotar los **insumos que se usaron** y esos salen del inventario. No se vende desde el punto de venta. Módulo «Productos preparados» (lo ve solo el administrador; el empleado ve el candado). No depende de ningún módulo encendido o apagado.
+Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. La pantalla se llama **«Preparados»** (en el menú, «Productos preparados»). Cada lote tiene fecha en que se hizo y fecha en que caduca; el sistema cuenta los días. Al registrar un lote se pueden anotar los **insumos que se usaron** y esos salen del inventario. No se vende desde el punto de venta. Lo ve solo el administrador; el empleado ve el candado.
 
 ### 13.1 Registrar un lote
-1. Pulsa **«+ Nuevo lote»**.
-2. **Producto** (nombre, máx. 120), **Cantidad** y **Unidad** (g, ml o pza; por omisión pza).
-3. **Se elaboró** (por omisión, hoy) y **Caduca** (por omisión, hoy + 5 días). De «Caduca» sale la cuenta regresiva y el formulario muestra en vivo «Faltan N días». La caducidad no puede ser anterior a la elaboración.
-4. **Insumos que usaste** (solo al dar de alta y si Inventario está encendido): «+ Agregar insumo», eliges el insumo y la cantidad en su unidad; la × quita la fila. Si escribes el nombre de un producto que ya hiciste antes, al salir del campo se proponen los insumos de la última vez (se pueden cambiar). Filas vacías o en 0 se ignoran.
-5. **Notas** opcionales (lote, tanda, dónde está guardado; máx. 400).
-6. **«Registrar lote»**. Aviso «Lote registrado». Los insumos se descuentan en ese momento con el motivo «preparado»; igual que una venta, no se bloquea si no alcanza la existencia (queda en negativo, señal de que hay que contar). En la lista el lote muestra «Usó 200 g de Fresa, 100 g de Azúcar».
-- Editar un lote **no vuelve a descontar** ni devuelve insumos, y desechar tampoco los regresa. Si se capturó mal lo usado, corrige la existencia con «Contar» en Inventario.
+**«+ Nuevo lote»** abre tres preguntas:
+1. **«¿Qué preparaste?»** (nombre, máx. 120).
+2. **«¿Cuánto salió?»**: la cantidad y la unidad con botones **Piezas / Gramos / Mililitros** (por omisión, 1 pieza).
+3. **«¿Cuánto dura?»**: atajos **1, 3, 5, 7 o 15 días** (por omisión 5) o **«📅 Otra fecha»** para elegirla en el calendario. Abajo se ve en vivo «Caduca el [día y fecha] · Faltan N días».
+- **«Más opciones»** (cerrado; si ya hay insumos propuestos dice cuántos):
+  - **«¿Cuándo se hizo?»**: por omisión hoy; no puede ser en el futuro. Si lo cambias, la caducidad se mueve igual para conservar la duración elegida.
+  - **Insumos que usaste** (solo al dar de alta y si Inventario está encendido): «+ Agregar insumo», el insumo y la cantidad; la × quita la fila. Si escribes el nombre de algo que ya hiciste antes, al salir del campo se proponen los insumos de la última vez. Filas vacías o en 0 se ignoran.
+  - **Notas** (dónde está guardado, de qué tanda; máx. 400).
+- **«Registrar lote»**. Aviso «Lote registrado · Faltan N días». Los insumos se descuentan en ese momento (motivo «preparado»); no se bloquea si no alcanza la existencia.
+- Editar un lote **no vuelve a descontar** ni devuelve insumos, y desechar tampoco los regresa. Si se capturó mal, corrige con «Contar» en Inventario.
 
-### 13.2 Estados y avisos
-| Días que faltan | Etiqueta | Color |
-| --- | --- | --- |
-| 4 o más | «En buen estado» | verde |
-| 2 o 3 | «Por vencer» | ámbar |
-| 0 o 1 (hoy o mañana) | «Último día» | rojo |
-| Ya pasó | «Caducado» | rojo |
-
-- La lista va ordenada por lo que vence primero, con la cuenta regresiva grande: «Faltan N días», «Caduca mañana», «Caduca hoy» o «Caducó hace N día(s)».
-- Tarjetas: «Lotes activos», «Críticos» (último día o caducado), «Sin atender» y «Próximo a vencer». Filtros: Todos, Críticos y En buen estado.
-- Arriba aparece una tarjeta roja «N lote(s) necesita(n) tu atención» cuando hay lotes críticos que nadie ha revisado. **Ese aviso no desaparece solo.**
+### 13.2 La pantalla
+- Arriba, si hay lotes que caducan hoy, mañana o ya caducaron y nadie los ha revisado, una franja roja **«⚠ Revisa este lote / estos N lotes»** con «✓ Ya lo revisé» y «Desechar» en cada uno. **No desaparece sola.**
+- Una línea de resumen: «N lotes en cocina · M por vencer» (o «todo en buen estado») y filtros **Todos**, **Por vencer** y **En buen estado**.
+- Los lotes son **tarjetas** ordenadas por lo que vence primero. Cada una trae:
+  - Un cuadro grande con los **días que faltan** («5 días», «1 día», «Hoy») o una ✕ con «caducó».
+  - El nombre y la cuenta regresiva en palabras: **«Faltan N días»**, «Caduca mañana», «Caduca hoy» o «Caducó hace N días».
+  - Cantidad y «caduca el [día y fecha]».
+  - Una barra que se va vaciando entre «Hecho [fecha]» y «Caduca [fecha]».
+  - Si aplica, «Usó …» con los insumos y las notas.
+- Colores (semáforo): verde con 4 días o más; naranja con 2 o 3; rojo con 0 o 1 (hoy o mañana); rojo lleno si ya caducó.
 
 ### 13.3 Botones de cada lote
-- **«Ya lo revisé»** (solo si el lote es crítico y no está revisado): marca el aviso como atendido. Aviso «Alerta atendida». Queda una etiqueta gris «Revisado». Es por lote y permanente: si después pasa de «Último día» a «Caducado» no vuelve a avisar.
-- **«Editar»**: cambia los datos. **Cualquier edición reinicia el «Ya lo revisé»** (aunque solo cambies las notas), y si el lote sigue crítico el aviso regresa.
-- **«Desechar»** → «Sí, desechar»: retira el lote de la lista (aviso «Lote desechado»). **No se puede deshacer** y no hay pantalla de lotes desechados.
+- **«✓ Ya lo revisé»** (solo si caduca hoy, mañana o ya caducó y no está revisado): marca el aviso como atendido. Aviso «Listo, revisado». La tarjeta muestra «Revisado ✓». Es por lote y permanente: si pasa de mañana a caducado no vuelve a avisar.
+- **«Editar»**: abre las mismas preguntas. **Cualquier edición reinicia el «Ya lo revisé»**, y si el lote sigue en rojo el aviso regresa.
+- **«Desechar»** → «Sí, desechar»: retira el lote (aviso «Lote desechado»). **No se puede deshacer** y no hay pantalla de lotes desechados.
 
 ### 13.4 Dónde más se ve
 El número verde junto a «Productos preparados» (lotes de hoy, mañana o caducados sin revisar) y, en Inicio, la lista «Avisos». No hay correo ni notificaciones fuera de la aplicación.

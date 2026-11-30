@@ -716,3 +716,57 @@ export function ImageUpload({
     </span>
   );
 }
+
+/* ------------------------------ Campo de cantidad ------------------------------ */
+
+/**
+ * Campo corto con la unidad adentro («120 g», «$ 450»). Las ventanas de
+ * inventario se rehicieron el 30/11 para ser «extremadamente sencillas»: un
+ * campo por pregunta, del tamaño de lo que se escribe, nunca a todo lo ancho.
+ */
+export function QtyField({
+  value,
+  onChange,
+  unit,
+  prefix,
+  label,
+  placeholder = "0",
+  autoFocus,
+  wide,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  unit?: string;
+  prefix?: string;
+  label: string;
+  placeholder?: string;
+  autoFocus?: boolean;
+  wide?: boolean;
+}) {
+  return (
+    <span
+      className={cx(
+        "inline-flex h-12 items-center gap-1 rounded-2xl border border-line bg-white px-3 focus-within:border-matcha focus-within:ring-2 focus-within:ring-matcha/25",
+        wide ? "w-40" : "w-32",
+      )}
+    >
+      {prefix ? <span className="text-sm font-bold text-muted">{prefix}</span> : null}
+      <input
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        autoFocus={autoFocus}
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => {
+          const text = numericText(e.target.value);
+          if (text !== null) onChange(text);
+        }}
+        className="w-full min-w-0 bg-transparent text-right text-lg font-bold tabular-nums text-ink outline-none placeholder:text-sm placeholder:font-semibold placeholder:text-muted/60"
+      />
+      {unit ? <span className="text-sm font-bold text-muted">{unit}</span> : null}
+    </span>
+  );
+}
+
