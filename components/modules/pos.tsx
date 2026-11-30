@@ -113,16 +113,21 @@ function Chip({
   );
 }
 
-/** Paleta del modo caja: colores firmes con buen contraste para letra blanca. */
-const TILE_COLORS = [
-  "#3E6B35",
-  "#2F5FAF",
-  "#B5452F",
-  "#9A2F62",
-  "#C46A1C",
-  "#6B3FA0",
-  "#1F7A78",
-  "#7A6A1F",
+/**
+ * Paleta del modo caja, tomada de la marca TomoMatcha. Cada mosaico lleva su
+ * color de letra: blanco sobre los tonos fuertes, Carbón sobre los claros.
+ */
+const TILE_COLORS: { bg: string; fg: string }[] = [
+  { bg: "#5A7D61", fg: "#FFFFFF" }, // Tomo verde
+  { bg: "#CF4E2E", fg: "#FFFFFF" }, // Naranja 01
+  { bg: "#EAB832", fg: "#231C16" }, // Tiger
+  { bg: "#A02C2A", fg: "#FFFFFF" }, // Ladrillo 02
+  { bg: "#88AB8B", fg: "#231C16" }, // Matcha verde
+  { bg: "#393D34", fg: "#FFFFFF" }, // Green on
+  { bg: "#CEB694", fg: "#231C16" }, // Capuccino
+  { bg: "#7C413C", fg: "#FFFFFF" }, // Ladrillo 01
+  { bg: "#E0653C", fg: "#FFFFFF" }, // Naranja 02
+  { bg: "#05AC5C", fg: "#FFFFFF" }, // Pop 02
 ];
 
 export function PosModule() {
@@ -877,7 +882,7 @@ export function PosModule() {
         className="relative overflow-hidden rounded-3xl px-6 py-6 text-center text-paper shadow-lift"
         style={{
           background:
-            "radial-gradient(120% 140% at 100% 0%, rgba(122,140,84,0.55), transparent 55%), radial-gradient(90% 120% at 0% 100%, rgba(220,232,192,0.18), transparent 60%), #191a14",
+            "radial-gradient(120% 140% at 100% 0%, rgba(90,125,97,0.55), transparent 55%), radial-gradient(90% 120% at 0% 100%, rgba(136,171,139,0.18), transparent 60%), #231c16",
         }}
       >
         <p className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-paper/60">
@@ -1424,10 +1429,10 @@ export function PosModule() {
                       onClick={() => quickAdd(p)}
                       aria-label={`Agregar ${p.name}`}
                       className={cx(
-                        "focus-ring group relative flex aspect-square w-full flex-col justify-end overflow-hidden rounded-2xl p-3 text-left text-white shadow-card transition active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+                        "focus-ring group relative flex aspect-square w-full flex-col justify-end overflow-hidden rounded-2xl p-3 text-left shadow-card transition active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
                         inOrder > 0 && "ring-4 ring-ink/80 ring-offset-2 ring-offset-paper",
                       )}
-                      style={{ background: color }}
+                      style={{ background: color.bg, color: p.imageKey ? "#FFFFFF" : color.fg }}
                     >
                       {p.imageKey ? (
                         <span className="absolute inset-0">

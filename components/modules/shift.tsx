@@ -73,7 +73,7 @@ export function ShiftStartOverlay() {
           className="px-6 pb-6 pt-8 text-center text-paper"
           style={{
             background:
-              "radial-gradient(120% 140% at 100% 0%, rgba(122,140,84,0.55), transparent 55%), #191a14",
+              "radial-gradient(120% 140% at 100% 0%, rgba(90,125,97,0.55), transparent 55%), #231c16",
           }}
         >
           <span aria-hidden className="text-5xl">
@@ -246,7 +246,7 @@ export function ShiftCloseModal({
             className="rounded-3xl px-6 py-6 text-center text-paper"
             style={{
               background:
-                "radial-gradient(120% 140% at 100% 0%, rgba(122,140,84,0.55), transparent 55%), #191a14",
+                "radial-gradient(120% 140% at 100% 0%, rgba(90,125,97,0.55), transparent 55%), #231c16",
             }}
           >
             <p className="text-[11px] font-extrabold uppercase tracking-[0.25em] text-paper/60">

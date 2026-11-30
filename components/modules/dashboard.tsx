@@ -203,7 +203,7 @@ export function DashboardModule() {
         className="relative overflow-hidden rounded-[28px] px-5 py-6 text-paper shadow-lift sm:px-8 sm:py-8"
         style={{
           background:
-            "radial-gradient(110% 130% at 100% 0%, rgba(122,140,84,0.55), transparent 55%), radial-gradient(80% 120% at 0% 100%, rgba(220,232,192,0.16), transparent 60%), #191a14",
+            "radial-gradient(110% 130% at 100% 0%, rgba(90,125,97,0.55), transparent 55%), radial-gradient(80% 120% at 0% 100%, rgba(136,171,139,0.16), transparent 60%), #231c16",
         }}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">

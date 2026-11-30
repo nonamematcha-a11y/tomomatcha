@@ -22,9 +22,9 @@ const RANGES: { id: RangeId; label: string }[] = [
 ];
 
 const PAYMENT_COLORS: Record<PaymentMethod, string> = {
-  efectivo: "#4c5a32",
-  tarjeta: "#191a14",
-  mercadopago: "#a8741d",
+  efectivo: "#5a7d61",
+  tarjeta: "#231c16",
+  mercadopago: "#eab832",
 };
 
 const PAYMENT_ORDER: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago"];
@@ -304,7 +304,7 @@ export function ReportsModule() {
                       cy="21"
                       r="15.9155"
                       fill="none"
-                      stroke="#f1ebda"
+                      stroke="#eee8da"
                       strokeWidth="6"
                     />
                     {donutSegments.map((s) => (
