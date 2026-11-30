@@ -23,6 +23,21 @@
   --line: rgba(35, 28, 22, 0.12);
   --amber: #cf4e2e;
   --danger: #c4201f;
+
+  /* Los mismos colores en canales RGB: Tailwind los necesita para las
+   * transparencias (text-paper/70, bg-ink/60…). Con var(--x) a secas esas
+   * clases no se pintaban y los textos claros salían oscuros. */
+  --ink-rgb: 35 28 22;
+  --ink-soft-rgb: 57 61 52;
+  --paper-rgb: 236 233 226;
+  --cream-rgb: 238 232 218;
+  --matcha-rgb: 136 171 139;
+  --matcha-deep-rgb: 90 125 97;
+  --matcha-light-rgb: 201 220 202;
+  --matcha-mist-rgb: 227 236 226;
+  --muted-rgb: 107 102 93;
+  --amber-rgb: 207 78 46;
+  --danger-rgb: 196 32 31;
   /* --font-display y --font-sans los define next/font en <html> */
 }
 

@@ -344,8 +344,8 @@ export function ClosingCurtain({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/tm-logo-tiger.png" alt="TomoMatcha" className="w-[min(300px,66vw)]" />
           <div>
-            <p className="display text-4xl leading-tight text-paper sm:text-5xl">Día cerrado</p>
-            <p className="mt-2 text-sm text-paper/70">
+            <p className="display text-4xl leading-tight text-white sm:text-5xl">Día cerrado</p>
+            <p className="mt-2 text-sm text-white">
               {greetingFor(tz)}, {name.split(" ")[0]}. Hasta mañana.
             </p>
           </div>
@@ -359,7 +359,7 @@ export function ClosingCurtain({
               </span>
             ))}
           </div>
-          <span className="mt-2 text-xs font-bold text-paper/50">Toca para ver los resultados</span>
+          <span className="mt-2 text-xs font-bold text-white">Toca para ver los resultados</span>
         </div>
         <span
           aria-hidden
