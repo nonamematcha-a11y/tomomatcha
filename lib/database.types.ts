@@ -87,6 +87,8 @@ export type IngredientRow = {
   is_packaging: boolean;
   /** Nivel objetivo de resurtido; permite fijar el umbral como porcentaje */
   par_level: number | null;
+  /** Costo por unidad (g, ml o pza), promedio ponderado de las compras (`…0017`). */
+  unit_cost: number;
   created_at: string;
   updated_at: string;
 }
@@ -396,6 +398,32 @@ export type Database = {
       register_prepared: {
         Args: { p_payload: Json; p_staff_id?: string | null };
         Returns: string;
+      };
+      /** Entrada de compra con costo (`…0017`). Devuelve cuántos insumos entraron. */
+      receive_purchase: {
+        Args: { p_items: Json; p_supplier?: string | null; p_staff_id?: string | null };
+        Returns: number;
+      };
+      /** Conteo físico de varios insumos; devuelve sólo los que cambiaron. */
+      count_stock: {
+        Args: { p_counts: Json; p_staff_id?: string | null };
+        Returns: Json;
+      };
+      /** Historial de movimientos de un insumo, el más reciente primero. */
+      ingredient_movements: {
+        Args: { p_ingredient_id: string; p_limit?: number };
+        Returns: {
+          id: string;
+          created_at: string;
+          delta: number;
+          stock_after: number;
+          reason: string;
+          note: string | null;
+          staff_name: string | null;
+          folio: number | null;
+          unit_cost: number | null;
+          supplier: string | null;
+        }[];
       };
       /** Consumo neto por insumo en los últimos días (ventas y preparados). */
       stock_usage: {

@@ -126,6 +126,7 @@ function toIngredient(row: IngredientRow): Ingredient {
     weeklyUse: num(row.weekly_use),
     isPackaging: row.is_packaging,
     parLevel: row.par_level === null ? null : num(row.par_level),
+    unitCost: num(row.unit_cost ?? 0),
     active: row.active,
   };
 }

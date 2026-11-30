@@ -32,6 +32,7 @@ import {
   type SalesHistoryFilters,
   type ServiceMode,
   PROJECTION_DAYS,
+  type IngredientMovement,
 } from "./types";
 
 /* ============================================================================
@@ -404,6 +405,8 @@ export interface IngredientInput {
   parLevel?: number | null;
   /** Sólo al crear: existencia inicial */
   stock?: number;
+  /** Costo por unidad capturado a mano (por g, ml o pza). Las compras lo recalculan. */
+  unitCost?: number | null;
 }
 
 export async function saveIngredient(
@@ -421,6 +424,9 @@ export async function saveIngredient(
         input.parLevel === null || input.parLevel === undefined
           ? null
           : reqNumber(input.parLevel, "El nivel objetivo", { min: 0 }),
+      ...(input.unitCost === null || input.unitCost === undefined
+        ? {}
+        : { unit_cost: reqNumber(input.unitCost, "El costo por unidad", { min: 0, max: 100_000 }) }),
     };
 
     if (input.id) {
@@ -896,5 +902,100 @@ export async function stockUsage(): Promise<QueryResult<Record<string, number>>>
     const out: Record<string, number> = {};
     for (const row of data ?? []) out[row.ingredient_id] = num(row.used);
     return out;
+  });
+}
+
+/* ------------------------- Compras, conteo e historial ------------------------- */
+
+export interface PurchaseLine {
+  ingredientId: string;
+  /** Cantidad que llegó, en la unidad del insumo. */
+  qty: number;
+  /** Lo que se pagó por esa cantidad. Opcional: sin total no cambia el costo. */
+  total?: number | null;
+}
+
+/**
+ * Registra una compra: suma lo que llegó y actualiza el costo por unidad de
+ * cada insumo (promedio ponderado) en una sola transacción.
+ */
+export async function receivePurchase(
+  lines: PurchaseLine[],
+  supplier?: string,
+): Promise<ActionResult<number>> {
+  return run(requireStaff, async (staff) => {
+    if (!Array.isArray(lines) || !lines.length) {
+      throw new ValidationError("Agrega al menos un insumo a la compra.");
+    }
+    if (lines.length > 60) throw new ValidationError("Demasiados renglones en una compra.");
+    const items = lines.map((l) => ({
+      ingredientId: reqId(l.ingredientId, "El insumo"),
+      qty: reqNumber(l.qty, "La cantidad", { min: 0.001, max: 1_000_000 }),
+      total:
+        l.total === null || l.total === undefined
+          ? null
+          : reqNumber(l.total, "El total pagado", { min: 0, max: 10_000_000 }),
+    }));
+    const { data, error } = await db().rpc("receive_purchase", {
+      p_items: items,
+      p_supplier: optText(supplier, 80),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return num(data);
+  });
+}
+
+export interface CountLine {
+  ingredientId: string;
+  counted: number;
+}
+
+/** Conteo físico de varios insumos a la vez; devuelve cuántos cambiaron. */
+export async function countStock(lines: CountLine[]): Promise<ActionResult<number>> {
+  return run(requireStaff, async (staff) => {
+    if (!Array.isArray(lines) || !lines.length) {
+      throw new ValidationError("Escribe al menos un conteo.");
+    }
+    if (lines.length > 500) throw new ValidationError("Demasiados insumos en un conteo.");
+    const counts = lines.map((l) => ({
+      ingredientId: reqId(l.ingredientId, "El insumo"),
+      counted: reqNumber(l.counted, "El conteo", { min: 0, max: 1_000_000 }),
+    }));
+    const { data, error } = await db().rpc("count_stock", {
+      p_counts: counts,
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) ? data.length : 0;
+  });
+}
+
+const MOVEMENT_KINDS = ["venta", "ajuste", "entrada", "merma", "cancelacion", "preparado"] as const;
+
+/** Historial de un insumo: una pregunta, no cambia nada. */
+export async function ingredientHistory(
+  ingredientId: string,
+): Promise<QueryResult<IngredientMovement[]>> {
+  return query(requireStaff, async () => {
+    const { data, error } = await db().rpc("ingredient_movements", {
+      p_ingredient_id: reqId(ingredientId, "El insumo"),
+      p_limit: 80,
+    });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((m) => ({
+      id: m.id,
+      createdAt: m.created_at,
+      delta: num(m.delta),
+      stockAfter: num(m.stock_after),
+      reason: (MOVEMENT_KINDS as readonly string[]).includes(m.reason)
+        ? (m.reason as IngredientMovement["reason"])
+        : "ajuste",
+      note: m.note,
+      staffName: m.staff_name,
+      folio: m.folio,
+      unitCost: m.unit_cost === null ? null : num(m.unit_cost),
+      supplier: m.supplier,
+    }));
   });
 }

@@ -505,78 +505,103 @@ Cancelar, quitar renglones, agregar productos, cambiar cantidades y borrar está
 
 ## 12. INVENTARIO DE INSUMOS [Todos, con limitaciones para empleados]
 
-Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se capturan a mano cada día: cada venta descuenta sola lo que dice la receta del producto (si el módulo está encendido). Lo que sí se registra a mano es lo que **entra** (mercancía), lo que se **tira** (merma) y el **conteo físico**.
+Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se capturan a mano cada día: cada venta descuenta sola lo que dice la receta del producto (si el módulo está encendido). Lo que sí se registra a mano es lo que **llega** (compras), lo que se **tira** (merma) y el **conteo físico**. Desde el rediseño también guarda **cuánto cuesta** cada insumo y calcula **cuánto cuesta y cuánto deja** cada producto.
 
 ### 12.1 Quién puede qué
 | Acción | Empleado | Administrador |
 | --- | --- | --- |
-| Ver lista, buscar, filtrar | Sí | Sí |
-| Botones − y + | Sí | Sí |
-| «Recibir pedido» | Sí | Sí |
-| «Contar» (conteo físico) | Sí | Sí |
-| «+ Nuevo insumo», «Editar», «Eliminar» | No | Sí |
+| Ver lista, buscar, filtrar, abrir la ficha y su historial | Sí | Sí |
+| «Contar inventario» y «Contar» en la ficha | Sí | Sí |
+| «Registrar compra» y «Llegó mercancía» | Sí | Sí |
+| «Merma» | Sí | Sí |
+| «Descargar para Excel» | Sí | Sí |
+| Ver costos por insumo y la pestaña «Costos y margen» | No | Sí |
+| «+ Nuevo insumo», «Editar insumo», «Eliminar insumo» | No | Sí |
 | Editar el consumo de un insumo por producto (recetas) | No | Sí |
 
 Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desactivado» y las ventas dejan de descontar existencias.
 
 ### 12.2 Pantalla
-- Cabecera «Insumos · descuento por receta» / «Inventario». Botones «Descargar para Excel» (todos) y «+ Nuevo insumo» (solo administrador).
-- Tarjetas: «Insumos registrados», «En alerta» (los que están en el umbral o por debajo), «Empaque» y «Próximo a agotarse» (el insumo con menor existencia respecto a su umbral).
-- Buscador «Buscar insumo…» (por nombre; distingue acentos: «cafe» no encuentra «café») y filtros **Todos**, **En alerta** y **Correctos**.
-- Orden fijo: primero los que están en alerta (los más urgentes arriba) y luego el resto por nombre.
-- Cada fila muestra: nombre; etiqueta de nivel; «Empaque» si aplica; «Umbral: X (N% del objetivo) · Uso semanal: Y»; cuántos productos lo usan; una barra de nivel; la existencia actual; los botones − y +, «Recibir pedido» y «Contar»; y (administrador) «Editar» y «Eliminar».
-- Junto al nombre sale cuánto **alcanza**: «Alcanza ≈ N días», «Se acaba hoy» o «Sin consumo registrado». Se calcula con lo que de verdad se gastó en los **últimos 14 días** (ventas y lotes preparados, menos lo devuelto por cancelaciones). Si todavía no hay gasto registrado, usa el «Uso semanal» capturado y dice «(estimado)». En rojo cuando alcanza menos de 3 días.
-- **«Descargar para Excel»** baja un archivo `inventario-[fecha].csv` que se abre en Excel con acentos. Columnas: Insumo, Unidad, Existencia, Umbral, Nivel objetivo, Consumo diario (últimos 14 días), Base del consumo, Días que alcanza, Se acaba aprox., Sugerido a comprar y Estado. «Sugerido a comprar» es lo que falta para llegar al nivel objetivo o, si es mayor, para cubrir una semana de consumo más el umbral.
-- **Aviso de resurtir**: en todas las pantallas menos Inventario sale arriba una línea ámbar «N insumos por resurtir: …» con «Ver» y una ×. Al cerrarla no vuelve a salir en esa pestaña hasta que entre otro insumo a la lista de alerta. El número junto a «Inventario» en el menú sigue igual.
-- Etiquetas de nivel: **«Crítico»** (rojo): existencia a la mitad del umbral o menos, o en negativo; **«Resurtir»** (ámbar): en el umbral o por debajo; **«En orden»** (verde): lo demás.
+- Título «Inventario» con «+ Nuevo insumo» (solo administrador).
+- **Resumen** en un recuadro blanco con cuatro cifras:
+  - **Vale lo que hay**: existencia por costo de todos los insumos (los negativos no cuentan). Debajo dice cuántos insumos no tienen costo.
+  - **Por resurtir**: cuántos están en el mínimo o debajo. Al tocarlo filtra la lista «En alerta».
+  - **Se acaba primero**: el insumo que alcanza para menos días, con «Alcanza ≈ N días» (en rojo si son menos de 3).
+  - **Compra sugerida**: cuántos insumos conviene comprar para cubrir una semana.
+- Debajo del resumen, las tres acciones de todos los días: **«🧮 Contar inventario»**, **«📥 Registrar compra»** y **«Descargar para Excel»**.
+- Administradores ven dos pestañas: **Existencias** y **Costos y margen**.
+- En Existencias: buscador «Buscar insumo…» (distingue acentos: «cafe» no encuentra «café») y filtros **Todos**, **En alerta** y **Correctos**.
+- La **lista** es una tabla compacta. Cada renglón: un punto de color del nivel, el nombre, «Empaque» si aplica, debajo «Crítico / Resurtir / En orden · mínimo X» (y el costo, solo administrador); una barra de nivel con una rayita donde está el mínimo; la existencia; y cuántos días alcanza. En celular la barra baja a su propio renglón y los días no se muestran.
+- Orden: primero los que están en alerta (los más urgentes arriba) y luego el resto por nombre.
+- **Tocar un renglón abre la ficha del insumo** (12.3).
+- «Alcanza» se calcula con lo que de verdad se gastó en los **últimos 14 días** (ventas y lotes preparados, menos lo devuelto). Si todavía no hay gasto, usa el «Uso semanal» capturado y la ficha dice «Estimado con el uso semanal».
+- Etiquetas de nivel: **«Crítico»** (rojo): existencia a la mitad del mínimo o menos, o en negativo; **«Resurtir»** (naranja): en el mínimo o por debajo; **«En orden»** (verde): lo demás.
+- **Aviso de resurtir**: en todas las pantallas menos Inventario sale arriba una línea «N insumos por resurtir: …» con «Ver» y una ×. Al cerrarla no vuelve a salir en esa pestaña hasta que entre otro insumo a la lista de alerta.
+- **«Descargar para Excel»** baja `inventario-[fecha].csv`, que se abre en Excel con acentos. Columnas: Insumo, Unidad, Existencia, Umbral, Nivel objetivo, Costo por unidad, Valor en inventario, Consumo diario (últimos 14 días), Base del consumo, Días que alcanza, Se acaba aprox., Sugerido a comprar y Estado. «Sugerido a comprar» es lo que falta para llegar al nivel objetivo o, si es mayor, para cubrir una semana de consumo más el mínimo.
 
-### 12.3 Los cuatro movimientos y en qué se diferencian (lo que más se confunde)
-- **Botones − y +**: ajustes rápidos de una cantidad fija: **25 g**, **250 ml** o **1 pieza** según la unidad. El **−** se registra como **merma** (algo que se tiró o perdió) y el **+** como **entrada**. No muestran aviso al hacerlo. El **−** se desactiva cuando la existencia ya es 0 o menos, y se rechaza si dejaría la existencia por debajo de 0 («No hay tanta existencia registrada; si la cifra no cuadra con lo que hay, usa «Contar»»): no se puede tirar lo que no está registrado.
-- **«Recibir pedido»**: **suma** lo que llegó a lo que ya había. Recibir 200 vasos deja 200 vasos **más** de los que tenías. Se escribe en «Cantidad recibida (unidad)», muestra «Quedará en …» y se confirma con «Registrar entrada». Aviso: «Entrada registrada».
-- **«Contar»** (título «Conteo físico»): **reemplaza** el total por lo que contaste. Si cuentas 200 vasos quedan 200 exactos, sin importar lo que decía el sistema. Es la forma de volver a cuadrar. Se escribe en «Cantidad contada (unidad)» y se confirma con «Guardar conteo». Aviso: «Conteo registrado». La diferencia contra lo que decía el sistema queda registrada como ajuste.
-- **Venta**: descuenta sola según la receta.
-- **Lote preparado**: al registrar un lote en Productos preparados con sus insumos, esos insumos salen del inventario (motivo «preparado»).
+### 12.3 Ficha del insumo
+Se abre al tocar un insumo. De arriba abajo:
+- Etiquetas de nivel, «Empaque · solo para llevar» y, si la existencia es negativa, «Se vendió más de lo registrado · cuenta».
+- Cuatro cuadros: **Existencia** (con el mínimo), **Alcanza** (días, y cuánto se gasta al día), **Costo** (por kilo, por litro o por pieza, y cuánto vale lo que hay; «Sin costo» si nunca se registró) y **Comprar** (lo sugerido para una semana, o «Nada»).
+- Acciones rápidas:
+  - **«📥 Llegó mercancía»**: abre «Registrar compra» con este insumo ya elegido (12.5).
+  - **«🧮 Contar»**: aparece «Hay en total [cantidad] [unidad] · Guardar». **Reemplaza** la existencia por lo contado. Aviso «Conteo registrado».
+  - **«🗑️ Merma»**: aparece «Se tiró o echó a perder [cantidad] · Guardar». **Resta** esa cantidad. Se rechaza si dejaría la existencia por debajo de 0 («No hay tanta existencia registrada; si la cifra no cuadra con lo que hay, usa «Contar»»). Aviso «Merma registrada».
+- «Lo usan N productos» y, para administradores, **«Editar consumo →»** (panel de recetas, 12.7).
+- **Historial**: los últimos 80 movimientos, el más nuevo arriba. Cada uno con su tipo (🧾 Venta con el número de ticket, ↩️ Devuelto, 📥 Entrada o compra con el proveedor, 🧮 Ajuste o conteo, 🗑️ Merma, 🫙 Preparado), fecha y hora, quién lo hizo, el costo de la compra si lo hubo, cuánto entró o salió y cuánto quedó.
+- Administradores: **«Editar insumo»** y **«Eliminar insumo»** (12.8).
 
-Recibir y contar son dos botones distintos justo porque se confunden: recibir 200 vasos **no** es lo mismo que quedarse con 200.
+### 12.4 Contar inventario (todo de una vez)
+«🧮 Contar inventario» abre una lista con **todos** los insumos en orden alfabético. Cada renglón dice «Sistema: X» y tiene un campo para lo contado.
+- Escribes lo que hay frente a cada insumo. Al momento sale la diferencia: «Igual ✓», «+N» (verde, había más) o «−N» (rojo, había menos).
+- Lo que dejes **vacío no se toca**.
+- El interruptor **«Solo en alerta»** deja solo los insumos por resurtir.
+- Abajo dice cuántos llevas contados y cuántos tienen diferencia. **«Guardar conteo»** guarda todo junto. Aviso «Conteo guardado» con «N insumos ajustados» o «Todo cuadraba».
+- Cada diferencia queda en el historial como «Ajuste · Conteo físico».
 
-### 12.4 Crear o editar un insumo [Solo administradores]
-Campos: **Nombre** (obligatorio, máx. 120); **Unidad** (g gramos, ml mililitros o pza piezas); **Nivel objetivo** (opcional: cuánto tienes cuando está bien surtido); **Umbral de alerta** (debajo de esa cantidad se marca por resurtir); **Uso semanal** (referencia, opcional); **Existencia inicial** (solo al crear; lo que hay ahora en la barra, cuéntalo, no lo adivines); y el interruptor **«Es empaque»** (vasos, tapas, servilletas, popotes: solo se descuentan en pedidos «para llevar»).
-- Si capturas un Nivel objetivo, aparecen los atajos **«Avisar al 25%»**, **«Avisar al 50%»** y **«Avisar al 75%»**, que calculan el umbral solos.
-- Avisos: «Insumo agregado» / «Insumo actualizado».
-- Al **editar** no hay campo de existencia: la existencia solo cambia con −/+, «Recibir pedido» y «Contar».
-- Cambiar la **unidad** de un insumo ya en uso no convierte la existencia ni las recetas: revisa los números.
-- No puede haber dos insumos con el mismo nombre (sin importar mayúsculas).
+### 12.5 Registrar una compra
+«📥 Registrar compra» (o «Llegó mercancía» desde una ficha):
+- **Proveedor** (opcional, máx. 80): queda en el historial.
+- Un renglón por insumo: **Insumo**, **Llegó** (cantidad en su unidad) y **Pagaste** ($ total por esa cantidad, opcional). Con lo pagado aparece «Sale a $X/kg · antes $Y/kg».
+- «+ Otro insumo» agrega renglones (hasta 40); la × quita uno.
+- Abajo: cuántos insumos y el total pagado. **«Registrar compra»** suma todo a la existencia. Aviso «Compra registrada».
+- **Costo**: si escribiste lo pagado, el costo por unidad del insumo se recalcula como **promedio**: lo que ya había vale lo que costó y lo que llega vale lo que pagaste. Si no escribes lo pagado, la existencia sube pero el costo no cambia.
+- Una compra **suma**; un conteo **reemplaza**. Recibir 200 vasos deja 200 vasos más de los que había.
 
-### 12.5 Panel de consumo — «cuánto gasta cada producto» [Solo administradores]
-En la fila, «Lo usan N productos · editar consumo» abre «Consumo de [insumo]»:
+### 12.6 Costos y margen [Solo administradores]
+Pestaña «Costos y margen»:
+- Tres cifras: **Margen promedio** (de los productos con receta y todos sus costos), **Sin receta** (productos activos que no descuentan inventario ni tienen costo) e **Insumos sin costo**.
+- Si falta el costo de algún insumo sale «Falta el costo de:» con botones que abren su ficha.
+- Tabla de productos activos: **Producto**, **Precio**, **Cuesta** (suma de su receta por el costo de cada insumo), **Deja** (precio menos costo) y **Margen** (%, con barra; en naranja si es menor a 50%). Ordenada del margen más bajo al más alto; los productos sin receta van al final. Debajo del nombre avisa «Sin receta» o «Falta costo de …».
+- Cómo se calcula: la leche elegida se cuenta con la **leche de la casa** (la primera leche disponible con insumo ligado), incluye el **empaque** (como un pedido para llevar) y **no incluye extras**, que se cobran aparte. No descuenta descuentos ni propinas.
+- El costo de un insumo se captura solo al registrar compras con lo pagado, o a mano en «Editar insumo».
+
+### 12.7 Panel de consumo: cuánto gasta cada producto [Solo administradores]
+Desde la ficha, «Editar consumo →» abre «Consumo de [insumo]»:
 - Lista los productos que usan ese insumo, con la cantidad; se cambia y se pulsa **«Guardar»** (aviso «Receta actualizada»). «Quitar» → «Sí» saca el insumo de esa receta.
 - «Agregar a la receta de otro producto»: eliges «Producto», escribes «Cantidad» y pulsas «Agregar».
-- Las **leches** aparecen en el panel de su propio insumo aunque la receta las lleve como «leche elegida por el cliente». Esa cantidad es la misma para cualquier leche que elija el cliente, así que cambiarla ahí la cambia para todas.
-- Las dos vistas (aquí y en Productos) escriben en la misma receta.
-- Limitación: el conteo «Lo usan N productos» y este panel no consideran los **extras**: un insumo usado solo por un extra dice «Ningún producto lo consume todavía».
+- Las **leches** aparecen en el panel de su propio insumo aunque la receta las lleve como «leche elegida por el cliente». Esa cantidad es la misma para cualquier leche, así que cambiarla ahí la cambia para todas.
+- Limitación: el conteo «Lo usan N productos» y este panel no consideran los **extras**.
 
-### 12.6 Eliminar un insumo [Solo administradores]
-- «Eliminar» → «Sí, eliminar». Aviso «Insumo eliminado».
-- **Se rechaza** si alguna receta (de un producto o de un extra) lo usa: «Este insumo se usa en N receta(s). Quítalo de ahí antes de eliminarlo.»
-- Si no lo usa ninguna receta se borra, **con todo su historial de movimientos, y no se puede deshacer**.
-- Si una leche estaba ligada a ese insumo, la leche pasa a «No descuenta inventario» sin avisar.
-- No hay forma de archivar o desactivar un insumo; solo borrarlo.
+### 12.8 Crear, editar o eliminar un insumo [Solo administradores]
+Campos: **Nombre** (obligatorio, máx. 120); **Unidad** (g, ml o pza); **Costo por kilo / por litro / por pieza** (opcional; las compras lo actualizan solas); **Mínimo** (debajo de esto se marca por resurtir); **Nivel objetivo** (opcional; con él salen los atajos «Avisar al 25% / 50% / 75%»); **Uso semanal** (referencia mientras no haya ventas); **Existencia inicial** (solo al crear) y **«Es empaque»** (vasos, tapas, servilletas, popotes: solo se descuentan en pedidos para llevar).
+- Avisos: «Insumo agregado» / «Insumo actualizado».
+- Al **editar** no hay campo de existencia: cambia solo con compras, merma y conteos.
+- Cambiar la **unidad** de un insumo ya en uso no convierte la existencia, el costo ni las recetas.
+- No puede haber dos insumos con el mismo nombre (sin importar mayúsculas).
+- **Eliminar** («Eliminar insumo» → «Sí, eliminar»): se rechaza si alguna receta lo usa («Este insumo se usa en N receta(s). Quítalo de ahí antes de eliminarlo.»). Si no, se borra **con todo su historial y no se puede deshacer**. Si una leche estaba ligada a ese insumo, pasa a «No descuenta inventario».
 
-### 12.7 Cuándo avisa el sistema
-- Por debajo del umbral: «Resurtir»; a la mitad del umbral: «Crítico».
-- Los insumos en alerta suman en el número verde junto a Inventario y aparecen en Inicio, en «Avisos».
-- Un insumo nuevo con umbral 0 y existencia 0 aparece en el filtro «En alerta» pero con la etiqueta «En orden» (con umbral 0 la etiqueta no marca nada). Ponle un umbral.
-
-### 12.8 Cosas que hay que saber
-- **Cada venta descuenta exactamente lo que dice la receta, aunque la existencia quede en negativo.** Una existencia negativa (en rojo, con la nota «Se vendió más de lo registrado · Contar» y la etiqueta «Crítico») significa que se vendió más de lo que estaba capturado: casi siempre porque la existencia nunca se contó (el catálogo inicial arranca en 0) o porque llegó mercancía que no se registró con «Recibir pedido». Se arregla con **«Contar»**.
-- **Una venta nunca se bloquea por falta de insumos.** Un producto con existencia 0 o negativa se sigue vendiendo. Nada lo pausa solo.
+### 12.9 Cosas que hay que saber
+- **Cada venta descuenta exactamente lo que dice la receta, aunque la existencia quede en negativo.** Una existencia negativa significa que se vendió más de lo capturado (casi siempre porque no se contó o no se registró una compra). Se arregla contando.
+- **Una venta nunca se bloquea por falta de insumos.**
+- **Lote preparado**: al registrar un lote en Productos preparados con sus insumos, esos insumos salen del inventario (motivo «preparado»).
 - Cancelar, borrar un ticket o quitar un renglón devuelven exactamente lo que ese ticket descontó y aún no se le había devuelto: nada se devuelve dos veces.
-- La existencia guarda hasta 3 decimales (igual que las recetas); la pantalla la muestra con 2.
+- La existencia guarda hasta 3 decimales; la pantalla muestra 2.
 - Apagar Inventario en Ajustes hace que las ventas no descuenten y que las cancelaciones no devuelvan nada de esas ventas.
-- Todos los movimientos (venta, entrada, merma, ajuste, cancelación) quedan **registrados** en la base, pero **hoy no hay una pantalla para consultar esa bitácora**. Tampoco se pueden anotar comentarios en los movimientos desde la aplicación.
-- No hay importación ni exportación de inventario, ni proveedores, costos ni órdenes de compra.
+- Los movimientos no se pueden editar ni borrar; para corregir, se cuenta.
+- No hay importación de inventario desde Excel, ni órdenes de compra a proveedores, ni catálogo de proveedores (el proveedor es un texto libre en cada compra).
 - Con **empaque**: un pedido «Para aquí» no descuenta vasos ni tapas; uno «Para llevar» sí.
-- **Leche**: el descuento sale de la leche que el cliente elige en la caja. Si esa leche no tiene insumo ligado, no descuenta nada. La cantidad de leche es la de la receta del producto (ml).
+- **Leche**: el descuento sale de la leche que el cliente elige en la caja. Si esa leche no tiene insumo ligado, no descuenta nada.
 
 ---
 
@@ -752,7 +777,7 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 - Costos, utilidad o márgenes (el sistema no guarda costos).
 
 **Inventario y menú**
-- Ver el historial de movimientos de inventario (se guarda, pero no hay pantalla), anotar comentarios en movimientos, archivar insumos, proveedores u órdenes de compra, importar inventario o productos, exportar productos. (El inventario sí se descarga para Excel, sección 12.)
+- Anotar comentarios en movimientos de inventario, archivar insumos, catálogo de proveedores u órdenes de compra, importar inventario o productos, exportar productos. (El inventario sí se descarga para Excel, el historial está en la ficha de cada insumo y las compras guardan proveedor y costo, sección 12.)
 - Pausar un producto automáticamente cuando se acaba un insumo.
 - Reordenar productos, duplicarlos, cambio masivo de precios, disponibilidad por horario.
 - Vender los productos preparados desde la caja, o que un lote preparado sume existencia a un insumo (solo descuenta lo que se usó para hacerlo).
@@ -819,11 +844,11 @@ Un administrador: Corte de caja → «Reabrir turno» → «Sí, reabrir». Se b
 3. Revisa que los productos que se venden tengan **receta** (etiqueta «Sin receta»): sin receta no descuentan.
 4. Revisa que el **empaque** (vasos, tapas) esté marcado como «Es empaque»; si no, se descuenta también en los pedidos «Para aquí».
 5. Si el módulo **Inventario está apagado** en Ajustes, las ventas no descuentan nada.
-6. Recuerda que una venta nunca se bloquea por falta de insumos: si la existencia sale **negativa**, se vendió más de lo registrado. Cuenta y registra las entradas con «Recibir pedido».
+6. Recuerda que una venta nunca se bloquea por falta de insumos: si la existencia sale **negativa**, se vendió más de lo registrado. Cuenta («Contar inventario») y registra las compras con «Registrar compra».
 7. Si la leche no descuenta, revisa que cada leche tenga un insumo ligado (Productos → Leches); sin insumo dice «No descuenta inventario».
 
 ### 18.7 «Se acabó un ingrediente»
-Pausa el producto que lo usa (Productos → interruptor ON/OFF; lo puede hacer un empleado) y vuelve a activarlo al resurtir. Registra la llegada con «Recibir pedido».
+Pausa el producto que lo usa (Productos → interruptor ON/OFF; lo puede hacer un empleado) y vuelve a activarlo al resurtir. Registra la llegada con «Registrar compra» en Inventario.
 
 ### 18.8 «Un producto no aparece en la caja»
 Está pausado (interruptor OFF en Productos), no está activo en el menú, o su categoría está oculta y se busca por el chip de esa categoría (sigue apareciendo en «Todos»). También se puede haber escrito mal en el buscador.
@@ -879,7 +904,7 @@ Solo administradores: Inicio, tarjeta «Venta de hoy» (incluye propina), o Cort
 
 **¿Dónde veo cuánto tengo de un insumo?** En Inventario (empleados y administradores).
 
-**¿Cómo registro que llegó mercancía?** Inventario → «Recibir pedido» en el insumo.
+**¿Cómo registro que llegó mercancía?** Inventario → «📥 Registrar compra» (varios insumos a la vez, con proveedor y lo que pagaste), o desde la ficha del insumo con «Llegó mercancía».
 
 **¿Cómo registro que tiré algo?** Inventario → botón − (registra merma de 25 g, 250 ml o 1 pieza por toque).
 

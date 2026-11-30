@@ -389,20 +389,20 @@ function buildSections(ctx: ManualContext): Section[] {
           title: "Los movimientos que más se confunden",
           items: [
             {
-              term: "Recibir pedido",
-              desc: "Suma lo que llegó a lo que ya había. Recibir 200 vasos deja 200 vasos más de los que tenías.",
+              term: "Registrar compra",
+              desc: "Suma lo que llegó a lo que ya había, varios insumos a la vez, con proveedor y lo que pagaste. Recibir 200 vasos deja 200 vasos más de los que tenías, y con lo pagado se recalcula el costo.",
             },
             {
-              term: "Conteo físico",
-              desc: "Reemplaza el total por lo que contaste. Si cuentas 200 vasos, quedan 200 vasos exactos, sin importar lo que decía el sistema. Es la forma de volver a cuadrar.",
+              term: "Contar inventario",
+              desc: "Reemplaza el total por lo que contaste, de todos los insumos de una sentada. Si cuentas 200 vasos, quedan 200 exactos. Lo que dejas vacío no cambia. Es la forma de volver a cuadrar.",
             },
             {
-              term: "Botones + y −",
-              desc: "Ajustes rápidos de una cantidad fija: el + registra una entrada y el − una merma.",
+              term: "Merma",
+              desc: "Desde la ficha del insumo: resta lo que se tiró o echó a perder. Queda en su historial.",
             },
             {
               term: "Panel de consumo",
-              desc: "Cada insumo abre la lista de productos que lo usan y con cuánto. Ahí mismo se corrige la receta o se agrega el insumo a otro producto, sin ir a Productos.",
+              desc: "En la ficha de cada insumo, «Editar consumo» abre los productos que lo usan y con cuánto. Ahí mismo se corrige la receta. La pestaña «Costos y margen» dice cuánto cuesta y cuánto deja cada producto.",
             },
           ],
         },

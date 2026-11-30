@@ -41,7 +41,23 @@ export interface Ingredient {
   isPackaging: boolean;
   /** Nivel objetivo de resurtido. Permite leer el umbral como porcentaje. */
   parLevel: number | null;
+  /** Costo por unidad (g, ml o pza), promedio de las compras. 0 = sin costo. */
+  unitCost: number;
   active: boolean;
+}
+
+/** Un renglón del historial de un insumo. */
+export interface IngredientMovement {
+  id: string;
+  createdAt: string;
+  delta: number;
+  stockAfter: number;
+  reason: "venta" | "ajuste" | "entrada" | "merma" | "cancelacion" | "preparado";
+  note: string | null;
+  staffName: string | null;
+  folio: number | null;
+  unitCost: number | null;
+  supplier: string | null;
 }
 
 export interface Category {
