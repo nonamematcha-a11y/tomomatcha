@@ -248,7 +248,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12">
+        <main
+          className={cx(
+            "mx-auto w-full flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12",
+            // Con el menú escondido se usa todo el ancho de la pantalla.
+            navHidden ? "max-w-6xl lg:max-w-none" : "max-w-6xl",
+          )}
+        >
           {state.flags.inventario && pathname !== "/inventario" ? (
             <StockAlert items={lowStock} />
           ) : null}

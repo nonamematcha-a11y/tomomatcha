@@ -1379,7 +1379,7 @@ export function PosModule() {
           </div>
 
           {visibleProducts.length ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:[.nav-hidden_&]:grid-cols-4 2xl:[.nav-hidden_&]:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:[.nav-hidden_&]:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
               {visibleProducts.map((p) => {
                 // Cuántas piezas de este producto van ya en la orden.
                 const inOrder = cart
@@ -1387,77 +1387,84 @@ export function PosModule() {
                   .reduce((n, l) => n + l.qty, 0);
                 const custom = hasMods(p);
                 return (
-                  <div key={p.id} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => quickAdd(p)}
-                    aria-label={`Agregar ${p.name}`}
-                    className={cx("w-full",
-                      "card focus-ring group relative flex flex-col gap-3 p-3 text-left transition hover:-translate-y-0.5 hover:border-matcha hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+                  /*
+                   * Todas las tarjetas miden lo mismo: el nombre reserva dos
+                   * renglones y la descripción uno, exista o no. El precio y
+                   * los botones van en su propio pie, así «Personalizar»
+                   * nunca tapa el precio. El cuerpo agrega con un toque; el
+                   * pie tiene ✎ (personalizar) y + (agregar).
+                   */
+                  <div
+                    key={p.id}
+                    className={cx(
+                      "card group relative flex h-full flex-col p-3 transition hover:-translate-y-0.5 hover:border-matcha hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0",
                       inOrder > 0 && "border-matcha ring-2 ring-matcha/25",
                     )}
                   >
                     {inOrder > 0 ? (
-                      <span className="absolute -right-2 -top-2 z-10 flex h-7 min-w-7 items-center justify-center rounded-full bg-matcha-deep px-2 text-xs font-extrabold text-paper shadow-pop">
+                      <span className="pointer-events-none absolute -right-2 -top-2 z-10 flex h-7 min-w-7 items-center justify-center rounded-full bg-matcha-deep px-2 text-xs font-extrabold text-paper shadow-pop">
                         {inOrder}
                       </span>
                     ) : null}
-                    <span className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl2 bg-gradient-to-br from-matcha-mist to-cream text-5xl">
-                      <MediaImage
-                        objectKey={p.imageKey}
-                        alt=""
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
-                        fallback={
-                          <span
-                            aria-hidden
-                            className="transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
-                          >
-                            {p.emoji}
-                          </span>
-                        }
-                      />
-                      {p.popular ? (
-                        <span className="absolute left-2 top-2 rounded-full bg-ink/85 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-paper">
-                          ★ Popular
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="block text-sm font-extrabold leading-snug text-ink">
-                        {p.name}
-                      </span>
-                      {p.desc ? (
-                        <span className="mt-0.5 block truncate text-xs text-muted">
-                          {p.desc}
-                        </span>
-                      ) : null}
-                      <span className="mt-2 flex items-center justify-between gap-2">
-                        <span className="display text-lg text-matcha-deep">
-                          {money(p.price, currency)}
-                        </span>
-                        <span
-                          aria-hidden
-                          className={cx(
-                            "flex h-7 w-7 items-center justify-center rounded-full bg-ink text-sm font-extrabold text-paper transition group-hover:bg-matcha-deep",
-                            custom && "invisible",
-                          )}
-                        >
-                          +
-                        </span>
-                      </span>
-                    </span>
-                  </button>
-                  {/* Fuera del botón principal: un botón no puede ir dentro de otro. */}
-                  {custom ? (
                     <button
                       type="button"
-                      onClick={() => openProduct(p)}
-                      aria-label={`Personalizar ${p.name}`}
-                      className="focus-ring absolute bottom-3 right-3 inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-[11px] font-extrabold text-ink shadow-card transition hover:border-matcha hover:text-matcha-deep"
+                      onClick={() => quickAdd(p)}
+                      aria-label={`Agregar ${p.name}`}
+                      className="focus-ring flex flex-1 flex-col gap-3 rounded-xl2 text-left"
                     >
-                      ✎ <span className="hidden sm:inline">Personalizar</span>
+                      <span className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl2 bg-gradient-to-br from-matcha-mist to-cream text-5xl">
+                        <MediaImage
+                          objectKey={p.imageKey}
+                          alt=""
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                          fallback={
+                            <span
+                              aria-hidden
+                              className="transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
+                            >
+                              {p.emoji}
+                            </span>
+                          }
+                        />
+                        {p.popular ? (
+                          <span className="absolute left-2 top-2 rounded-full bg-ink/85 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-paper">
+                            ★ Popular
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="min-h-[2.5rem] text-sm font-extrabold leading-5 text-ink line-clamp-2">
+                        {p.name}
+                      </span>
+                      <span className="-mt-2 block h-4 truncate text-xs leading-4 text-muted">
+                        {p.desc}
+                      </span>
                     </button>
-                  ) : null}
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="display truncate text-lg text-matcha-deep">
+                        {money(p.price, currency)}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {custom ? (
+                          <button
+                            type="button"
+                            onClick={() => openProduct(p)}
+                            aria-label={`Personalizar ${p.name}`}
+                            title="Personalizar"
+                            className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-xs text-ink transition hover:border-matcha hover:text-matcha-deep"
+                          >
+                            ✎
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => quickAdd(p)}
+                          aria-label={`Agregar ${p.name}`}
+                          className="focus-ring flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-extrabold text-paper transition hover:bg-matcha-deep"
+                        >
+                          +
+                        </button>
+                      </span>
+                    </div>
                   </div>
                 );
               })}
