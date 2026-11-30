@@ -152,7 +152,7 @@ Es la pantalla de entrada. El **manual ya no está aquí**: se movió a **Ajuste
 ### 5.2 Cobrar paso a paso
 **Fase 1 · Orden**
 1. **Busca o filtra** el producto y **tócalo**.
-   - Si el producto se puede personalizar (lleva la marca **«A tu gusto»** sobre la foto), se abre su ventana para elegir leche, dulzor, temperatura, extras y notas.
+   - Si el producto se puede personalizar (lleva un **punto naranja** en la esquina de arriba de la foto), se abre su ventana para elegir leche, dulzor, temperatura, extras y notas.
    - Si no se personaliza, entra directo a la orden.
    - El botón **+** junto al precio agrega cualquier producto al momento con lo normal (la primera leche disponible, 50 % de dulzor, caliente, sin extras), sin abrir la ventana. Si ya hay un renglón igual, sube su cantidad.
 2. En la ventana de personalización, según lo que permita ese producto (solo aparece lo personalizable):

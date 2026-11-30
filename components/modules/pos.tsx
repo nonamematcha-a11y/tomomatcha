@@ -1393,7 +1393,7 @@ export function PosModule() {
                    * Tocar la tarjeta de un producto personalizable abre su
                    * ventana (leche, dulzor, extras); los demás entran directo.
                    * El + del pie siempre agrega con lo normal, sin preguntar.
-                   * Los personalizables llevan una marca chica sobre la foto.
+                   * Los personalizables llevan un punto naranja sobre la foto.
                    */
                   <div
                     key={p.id}
@@ -1433,9 +1433,11 @@ export function PosModule() {
                           </span>
                         ) : null}
                         {custom ? (
-                          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/75 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-matcha-deep shadow-card ring-1 ring-inset ring-white/60 backdrop-blur-sm">
-                            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-matcha to-matcha-deep" />
-                            A tu gusto
+                          <span
+                            title="Se puede personalizar"
+                            className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-amber ring-2 ring-white/80"
+                          >
+                            <span className="sr-only">Se puede personalizar</span>
                           </span>
                         ) : null}
                       </span>
