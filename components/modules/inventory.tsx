@@ -1332,9 +1332,17 @@ function IngredientForm({
 /* --------------------- Panel de consumo por producto ------------------------- */
 
 /**
- * La vista inversa de la receta: partiendo de un insumo, cuánto gasta cada
- * producto y la posibilidad de corregirlo ahí mismo. El cliente lo pidió así
- * porque es como piensa el inventario: "¿quién se está comiendo mi leche?".
+ * «¿Cuánto lleva cada producto?» — la receta vista desde el insumo.
+ *
+ * Rediseñado el 30/11 porque la versión anterior no se entendía: un campo y
+ * un «Guardar» por renglón, textos largos y la leche explicada aparte. Ahora:
+ *
+ *   · Una pregunta clara arriba y, por producto, una tarjeta con − / + y la
+ *     cantidad en palabras («3 g por bebida»), más lo que cuesta si hay costo.
+ *   · Los cambios se marcan (borde verde, «Se quitará») y se guardan todos
+ *     juntos con un solo botón al final, que dice cuántos cambios lleva.
+ *   · Agregar a otro producto es un renglón más en la misma lista.
+ *   · La leche va en su propio bloque con una frase corta.
  */
 function IngredientUsagePanel({
   ingredient,
@@ -1343,47 +1351,64 @@ function IngredientUsagePanel({
   ingredient: Ingredient;
   onClose: () => void;
 }) {
-  const { state, submit, busy } = useStore();
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const { state, submit, busy, currency, notify } = useStore();
+  type Product = (typeof state.products)[number];
 
-  // Productos que lo usan directamente en su receta.
+  // Cantidades en edición, por clave «productId» o «milk-productId».
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [removed, setRemoved] = useState<Record<string, boolean>>({});
+  const [added, setAdded] = useState<{ productId: string; qty: string }[]>([]);
+
+  const step = ingredient.unit === "pza" ? 1 : ingredient.unit === "g" ? 1 : 10;
+  const unitWord =
+    ingredient.unit === "pza" ? "pza" : ingredient.unit === "g" ? "g" : "ml";
+
   const direct = state.products
     .map((product) => {
       const line = product.recipe.find((r) => r.ingredientId === ingredient.id);
       return line ? { product, qty: line.qty } : null;
     })
-    .filter((x): x is { product: (typeof state.products)[number]; qty: number } =>
-      Boolean(x),
-    );
+    .filter((x): x is { product: Product; qty: number } => Boolean(x))
+    .sort((a, b) => a.product.name.localeCompare(b.product.name, "es"));
 
-  // Si el insumo es una leche, se consume por el renglón "leche elegida".
   const asMilk = state.milks.find((m) => m.ingredientId === ingredient.id);
   const viaMilk = asMilk
-    ? state.products.filter((p) => p.recipe.some((r) => r.ingredientId === "milk"))
+    ? state.products
+        .filter((p) => p.recipe.some((r) => r.ingredientId === "milk"))
+        .sort((a, b) => a.name.localeCompare(b.name, "es"))
     : [];
 
-  const available = state.products.filter(
-    (p) => !p.recipe.some((r) => r.ingredientId === ingredient.id),
-  );
-  const [addProductId, setAddProductId] = useState("");
-  const [addQty, setAddQty] = useState("");
+  const takenIds = new Set([...direct.map((d) => d.product.id), ...added.map((a) => a.productId)]);
+  const available = state.products
+    .filter((p) => !takenIds.has(p.id))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
 
-  /**
-   * Guarda el producto completo con la cantidad nueva para un renglón de su
-   * receta. `targetId` es el insumo, o "milk" para el renglón «leche elegida».
-   */
-  const saveQty = async (
-    product: (typeof state.products)[number],
-    targetId: string,
-    qty: number | null,
-  ) => {
-    const recipe = product.recipe
-      .filter((r) => r.ingredientId !== targetId)
-      .map((r) => ({ ingredientId: r.ingredientId, qty: r.qty }));
-    if (qty !== null && qty > 0) {
-      recipe.push({ ingredientId: targetId, qty });
-    }
-    return submit(
+  const costOf = (qty: number) =>
+    ingredient.unitCost > 0 && qty > 0 ? money(qty * ingredient.unitCost, currency) : null;
+
+  /* ------------------------------ Cambios ------------------------------ */
+
+  const changedKeys = [
+    ...direct
+      .filter(({ product, qty }) => {
+        const k = product.id;
+        return removed[k] || (drafts[k] !== undefined && Number(drafts[k]) !== qty && Number(drafts[k]) > 0);
+      })
+      .map(({ product }) => product.id),
+    ...viaMilk
+      .filter((p) => {
+        const k = `milk-${p.id}`;
+        const qty = p.recipe.find((r) => r.ingredientId === "milk")?.qty ?? 0;
+        return drafts[k] !== undefined && Number(drafts[k]) !== qty && Number(drafts[k]) > 0;
+      })
+      .map((p) => `milk-${p.id}`),
+  ];
+  const validAdds = added.filter((a) => a.productId && Number(a.qty) > 0);
+  const pending = changedKeys.length + validAdds.length;
+
+  /** Guarda un producto con su receta nueva. */
+  const saveRecipe = (product: Product, recipe: { ingredientId: string; qty: number }[]) =>
+    submit(
       () =>
         saveProduct({
           id: product.id,
@@ -1397,199 +1422,259 @@ function IngredientUsagePanel({
           mods: product.mods,
           recipe,
         }),
-      {
-        title: qty === null ? "Insumo quitado de la receta" : "Receta actualizada",
-        detail: product.name,
-      },
+      { silent: true },
+    );
+
+  const saveAll = async () => {
+    // Se junta todo lo que cambia por producto, para guardar cada uno una vez.
+    const touched = new Map<string, Product>();
+    for (const k of changedKeys) {
+      const id = k.startsWith("milk-") ? k.slice(5) : k;
+      const p = state.products.find((x) => x.id === id);
+      if (p) touched.set(id, p);
+    }
+    for (const a of validAdds) {
+      const p = state.products.find((x) => x.id === a.productId);
+      if (p) touched.set(p.id, p);
+    }
+
+    let saved = 0;
+    for (const product of touched.values()) {
+      let recipe = product.recipe.map((r) => ({ ingredientId: r.ingredientId, qty: r.qty }));
+      const k = product.id;
+      if (removed[k]) {
+        recipe = recipe.filter((r) => r.ingredientId !== ingredient.id);
+      } else if (drafts[k] !== undefined && Number(drafts[k]) > 0) {
+        recipe = recipe.map((r) => (r.ingredientId === ingredient.id ? { ...r, qty: Number(drafts[k]) } : r));
+      }
+      const mk = `milk-${product.id}`;
+      if (drafts[mk] !== undefined && Number(drafts[mk]) > 0) {
+        recipe = recipe.map((r) => (r.ingredientId === "milk" ? { ...r, qty: Number(drafts[mk]) } : r));
+      }
+      const add = validAdds.find((a) => a.productId === product.id);
+      if (add) recipe.push({ ingredientId: ingredient.id, qty: Number(add.qty) });
+
+      const ok = await saveRecipe(product, recipe);
+      if (ok === null) return; // el aviso de error ya salió; lo guardado hasta aquí se queda
+      saved += 1;
+    }
+    setDrafts({});
+    setRemoved({});
+    setAdded([]);
+    notify(
+      "Cambios guardados",
+      `${saved} producto${saved === 1 ? "" : "s"} actualizado${saved === 1 ? "" : "s"}`,
     );
   };
 
-  /**
-   * Un renglón editable. Es una función, no un componente, para que el campo
-   * no pierda el foco mientras se escribe.
-   */
-  const usageRow = (
-    draftKey: string,
-    product: (typeof state.products)[number],
-    qty: number,
-    unit: string,
-    onSave: (value: number) => void,
-    onRemove?: () => void,
+  /* ------------------------------ Renglón ------------------------------ */
+
+  /** Una tarjeta por producto. Función, no componente, para no perder el foco. */
+  const card = (
+    key: string,
+    product: Product,
+    original: number,
+    opts: { removable?: boolean; isNew?: boolean } = {},
   ) => {
-    const value = drafts[draftKey] ?? String(qty);
-    const changed = Number(value) !== qty;
+    const isRemoved = !!removed[key];
+    const value = drafts[key] ?? String(original);
+    const n = Number(value);
+    const changed = !isRemoved && !opts.isNew && drafts[key] !== undefined && n !== original;
+    const set = (v: string) => setDrafts((d) => ({ ...d, [key]: v }));
+    const bump = (delta: number) => set(String(Math.max(0, Math.round((n + delta) * 1000) / 1000)));
     return (
-      <div
-        key={draftKey}
-        className="flex flex-wrap items-center gap-3 rounded-xl2 border border-line bg-paper px-4 py-3"
+      <li
+        key={key}
+        className={cx(
+          "rounded-2xl border bg-white p-3.5 transition",
+          isRemoved ? "border-danger/30 bg-danger/5" : changed ? "border-matcha" : "border-line",
+        )}
       >
-        <span className="text-lg" aria-hidden>
-          {product.emoji}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">
-          {product.name}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Input
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            aria-label={`Cantidad de ${ingredient.name} en ${product.name}`}
-            value={value}
-            onChange={(e) => {
-              const text = numericText(e.target.value);
-              if (text !== null) setDrafts((d) => ({ ...d, [draftKey]: text }));
-            }}
-            className="w-24 text-center"
-          />
-          <span className="w-8 text-xs font-bold text-muted">{unit}</span>
-        </span>
-        <Button
-          variant={changed ? "matcha" : "ghost"}
-          size="sm"
-          disabled={busy || !changed || !(Number(value) > 0)}
-          onClick={() => onSave(Number(value))}
-        >
-          Guardar
-        </Button>
-        {onRemove ? (
-          <ConfirmButton
-            label="Quitar"
-            confirmLabel="Sí"
-            disabled={busy}
-            onConfirm={onRemove}
-          />
-        ) : null}
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-xl" aria-hidden>
+            {product.emoji}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={cx("block truncate text-sm font-extrabold text-ink", isRemoved && "line-through opacity-60")}>
+              {product.name}
+            </span>
+            <span className="block text-xs text-muted">
+              {isRemoved
+                ? "Se quitará: ya no descontará este insumo"
+                : n > 0
+                  ? `Cada uno descuenta ${unitLabel(n, ingredient.unit)}${costOf(n) ? ` · cuesta ${costOf(n)}` : ""}`
+                  : "Escribe una cantidad"}
+            </span>
+          </span>
+          {isRemoved ? (
+            <Button variant="ghost" size="sm" onClick={() => setRemoved((r) => ({ ...r, [key]: false }))}>
+              Deshacer
+            </Button>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Menos"
+                onClick={() => bump(-step)}
+                className="focus-ring flex h-9 w-9 items-center justify-center rounded-full border border-line text-base font-extrabold text-ink hover:border-matcha"
+              >
+                −
+              </button>
+              <Input
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                aria-label={`Cantidad de ${ingredient.name} en ${product.name}`}
+                value={value}
+                onChange={(e) => {
+                  const text = numericText(e.target.value);
+                  if (text !== null) set(text);
+                }}
+                className="w-20 text-center font-bold"
+              />
+              <span className="w-7 text-xs font-bold text-muted">{unitWord}</span>
+              <button
+                type="button"
+                aria-label="Más"
+                onClick={() => bump(step)}
+                className="focus-ring flex h-9 w-9 items-center justify-center rounded-full border border-line text-base font-extrabold text-ink hover:border-matcha"
+              >
+                +
+              </button>
+              {opts.removable ? (
+                <button
+                  type="button"
+                  aria-label={`Quitar de ${product.name}`}
+                  title="Quitar de este producto"
+                  onClick={() => setRemoved((r) => ({ ...r, [key]: true }))}
+                  className="focus-ring ml-1 flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-danger/10 hover:text-danger"
+                >
+                  🗑️
+                </button>
+              ) : null}
+            </span>
+          )}
+        </div>
+      </li>
     );
   };
 
   return (
     <div className="space-y-5">
-      <p className="-mt-2 text-sm leading-6 text-muted">
-        Cuánto <strong>{ingredient.name}</strong> gasta cada producto al venderse.
-        Lo que cambies aquí es lo que se descontará del inventario en la próxima
-        venta.
-      </p>
-
-      {direct.length ? (
-        <div className="space-y-2">
-          {direct.map(({ product, qty }) =>
-            usageRow(
-              product.id,
-              product,
-              qty,
-              ingredient.unit,
-              (value) => void saveQty(product, ingredient.id, value),
-              () => void saveQty(product, ingredient.id, null),
-            ),
-          )}
-        </div>
-      ) : (
-        <p className="rounded-xl2 border border-dashed border-line px-4 py-6 text-center text-sm leading-6 text-muted">
-          {asMilk && viaMilk.length
-            ? "Ningún producto lo lleva por receta fija; se consume por la leche que elige el cliente, abajo."
-            : "Ningún producto tiene este insumo en su receta todavía."}
+      {/* La pregunta, en grande, para que se entienda qué es esta pantalla. */}
+      <div className="-mt-2 rounded-2xl bg-matcha-mist px-4 py-3.5">
+        <p className="display text-lg leading-snug text-ink">
+          ¿Cuánto {ingredient.name.toLowerCase()} lleva cada producto?
         </p>
-      )}
+        <p className="mt-1 text-xs leading-5 text-muted">
+          Cada vez que se vende uno, se descuenta esa cantidad del inventario.
+          {ingredient.isPackaging ? " Como es empaque, solo en pedidos para llevar." : ""}
+        </p>
+      </div>
 
-      {/* ------------------------- Alta desde este panel ------------------------- */}
-      {available.length ? (
-        <div className="border-t border-line pt-4">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">
-            Agregar a la receta de otro producto
-          </p>
-          <div className="mt-2 flex flex-wrap items-end gap-2">
-            <span className="min-w-[12rem] flex-1">
-              <Select
-                aria-label="Producto"
-                value={addProductId}
-                onChange={(e) => setAddProductId(e.target.value)}
-              >
-                <option value="">Elige un producto…</option>
-                {available.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Input
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                aria-label="Cantidad"
-                placeholder="Cantidad"
-                value={addQty}
-                onChange={(e) => {
-                  const text = numericText(e.target.value);
-                  if (text !== null) setAddQty(text);
-                }}
-                className="w-28"
-              />
-              <span className="w-8 text-xs font-bold text-muted">
-                {ingredient.unit}
-              </span>
-            </span>
-            <Button
-              variant="matcha"
-              disabled={busy || !addProductId || !(Number(addQty) > 0)}
-              onClick={async () => {
-                const product = available.find((p) => p.id === addProductId);
-                if (!product) return;
-                const done = await saveQty(product, ingredient.id, Number(addQty));
-                if (done) {
-                  setAddProductId("");
-                  setAddQty("");
-                }
-              }}
-            >
-              Agregar
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* ------------------------- Consumo indirecto (leche) ------------------------- */}
-      {asMilk && viaMilk.length ? (
-        <div className="border-t border-line pt-4">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">
-            También se consume como leche «{asMilk.name}»
-          </p>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            Estos productos llevan el renglón «leche elegida por el cliente»:
-            descuentan de este insumo sólo cuando el cliente pide{" "}
-            {asMilk.name.toLowerCase()}. La cantidad es la misma para cualquier
-            leche que elija, así que cambiarla aquí la cambia para todas.
-          </p>
-          <div className="mt-2 space-y-2">
-            {viaMilk.map((product) => {
-              const qty =
-                product.recipe.find((r) => r.ingredientId === "milk")?.qty ?? 0;
-              return usageRow(
-                `milk-${product.id}`,
-                product,
-                qty,
-                "ml",
-                (value) => void saveQty(product, "milk", value),
+      <section>
+        <p className="eyebrow">Productos que lo usan · {direct.length + added.length}</p>
+        {direct.length || added.length ? (
+          <ul className="mt-2 space-y-2">
+            {direct.map(({ product, qty }) => card(product.id, product, qty, { removable: true }))}
+            {added.map((a, idx) => {
+              const product = state.products.find((p) => p.id === a.productId);
+              return (
+                <li key={`new-${idx}`} className="rounded-2xl border border-dashed border-matcha bg-matcha-mist/40 p-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-matcha-deep px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Nuevo</span>
+                    <Select
+                      aria-label="Producto"
+                      value={a.productId}
+                      onChange={(e) =>
+                        setAdded((list) => list.map((x, i) => (i === idx ? { ...x, productId: e.target.value } : x)))
+                      }
+                      className="min-w-0 flex-1"
+                    >
+                      <option value="">¿Qué producto?</option>
+                      {product ? <option value={product.id}>{product.name}</option> : null}
+                      {available.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.emoji} {p.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <span className="flex items-center gap-1.5">
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        aria-label="Cantidad"
+                        placeholder="0"
+                        value={a.qty}
+                        onChange={(e) => {
+                          const text = numericText(e.target.value);
+                          if (text !== null)
+                            setAdded((list) => list.map((x, i) => (i === idx ? { ...x, qty: text } : x)));
+                        }}
+                        className="w-20 text-center font-bold"
+                      />
+                      <span className="w-7 text-xs font-bold text-muted">{unitWord}</span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Cancelar"
+                      onClick={() => setAdded((list) => list.filter((_, i) => i !== idx))}
+                      className="focus-ring flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </li>
               );
             })}
-          </div>
-        </div>
+          </ul>
+        ) : (
+          <p className="mt-2 rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+            {asMilk && viaMilk.length
+              ? "Ningún producto lo lleva fijo. Se gasta cuando el cliente elige esta leche (abajo)."
+              : "Todavía ningún producto lo usa. Agrégalo a uno para que se descuente al venderlo."}
+          </p>
+        )}
+        {available.length ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2"
+            onClick={() => setAdded((list) => [...list, { productId: "", qty: "" }])}
+          >
+            + Agregar a otro producto
+          </Button>
+        ) : null}
+      </section>
+
+      {asMilk && viaMilk.length ? (
+        <section>
+          <p className="eyebrow">Cuando el cliente elige «{asMilk.name}»</p>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            Estos productos llevan leche. Esta cantidad es la misma sin importar qué leche elija el cliente.
+          </p>
+          <ul className="mt-2 space-y-2">
+            {viaMilk.map((p) =>
+              card(`milk-${p.id}`, p, p.recipe.find((r) => r.ingredientId === "milk")?.qty ?? 0),
+            )}
+          </ul>
+        </section>
       ) : null}
 
-      {ingredient.isPackaging ? (
-        <div className="rounded-xl2 border border-matcha/30 bg-matcha-mist px-4 py-3 text-xs leading-5 text-ink">
-          Este insumo está marcado como <strong>empaque</strong>: solo se descuenta
-          cuando el pedido se cobra «para llevar».
+      {/* Un solo botón para todo: dice cuántos cambios lleva. */}
+      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-1 pt-4">
+        <p className="text-xs text-muted">
+          {pending ? `${pending} cambio${pending === 1 ? "" : "s"} sin guardar` : "Sin cambios"}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            {pending ? "Descartar" : "Cerrar"}
+          </Button>
+          <Button variant="matcha" disabled={busy || !pending} onClick={() => void saveAll()}>
+            Guardar cambios
+          </Button>
         </div>
-      ) : null}
-
-      <div className="border-t border-line pt-4">
-        <Button variant="ghost" className="w-full" onClick={onClose}>
-          Cerrar
-        </Button>
       </div>
     </div>
   );

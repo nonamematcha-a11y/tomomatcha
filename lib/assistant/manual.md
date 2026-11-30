@@ -576,12 +576,14 @@ Pestaña «Costos y margen»:
 - Cómo se calcula: la leche elegida se cuenta con la **leche de la casa** (la primera leche disponible con insumo ligado), incluye el **empaque** (como un pedido para llevar) y **no incluye extras**, que se cobran aparte. No descuenta descuentos ni propinas.
 - El costo de un insumo se captura solo al registrar compras con lo pagado, o a mano en «Editar insumo».
 
-### 12.7 Panel de consumo: cuánto gasta cada producto [Solo administradores]
+### 12.7 Cuánto lleva cada producto [Solo administradores]
 Desde la ficha, «Editar consumo →» abre «Consumo de [insumo]»:
-- Lista los productos que usan ese insumo, con la cantidad; se cambia y se pulsa **«Guardar»** (aviso «Receta actualizada»). «Quitar» → «Sí» saca el insumo de esa receta.
-- «Agregar a la receta de otro producto»: eliges «Producto», escribes «Cantidad» y pulsas «Agregar».
-- Las **leches** aparecen en el panel de su propio insumo aunque la receta las lleve como «leche elegida por el cliente». Esa cantidad es la misma para cualquier leche, así que cambiarla ahí la cambia para todas.
-- Limitación: el conteo «Lo usan N productos» y este panel no consideran los **extras**.
+- Arriba, la pregunta «¿Cuánto [insumo] lleva cada producto?» y «Cada vez que se vende uno, se descuenta esa cantidad del inventario.»
+- **Productos que lo usan · N**: una tarjeta por producto con **−**, la cantidad, la unidad y **+**. Debajo del nombre dice «Cada uno descuenta X g · cuesta $Y» (el costo solo si el insumo tiene costo). La 🗑️ lo marca para quitar («Se quitará: ya no descontará este insumo», con «Deshacer»).
+- Las tarjetas que cambiaste se marcan con borde verde. **Nada se guarda hasta pulsar «Guardar cambios»** abajo, que dice cuántos cambios llevas («N cambios sin guardar»). «Descartar» cierra sin guardar. Aviso «Cambios guardados · N productos actualizados».
+- **«+ Agregar a otro producto»**: agrega un renglón «Nuevo» para elegir el producto y escribir la cantidad. La × lo cancela.
+- Si el insumo es una leche, sale otro bloque, **«Cuando el cliente elige «[leche]»»**, con los productos que llevan leche. Esa cantidad es la misma sin importar qué leche elija el cliente, así que cambiarla ahí la cambia para todas.
+- Limitación: este panel no muestra los **extras** que usan el insumo.
 
 ### 12.8 Crear, editar o eliminar un insumo [Solo administradores]
 Campos: **Nombre** (obligatorio, máx. 120); **Unidad** (g, ml o pza); **Costo por kilo / por litro / por pieza** (opcional; las compras lo actualizan solas); **Mínimo** (debajo de esto se marca por resurtir); **Nivel objetivo** (opcional; con él salen los atajos «Avisar al 25% / 50% / 75%»); **Uso semanal** (referencia mientras no haya ventas); **Existencia inicial** (solo al crear) y **«Es empaque»** (vasos, tapas, servilletas, popotes: solo se descuentan en pedidos para llevar).
