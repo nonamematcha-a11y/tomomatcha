@@ -467,39 +467,28 @@ export function PosModule() {
   const canCharge =
     cart.length > 0 && !cashClosedToday && cashOk && !tipOverflow && !busy;
 
-  /*
-   * Cobro express: desde la orden, sin pasar al ticket final. Sin descuento ni
-   * propina, con tarjeta o con el efectivo exacto. Para todo lo demás está
-   * «Continuar al cobro».
-   */
-  const subtotalRounded = Math.round(subtotal * 100) / 100;
-  const canExpress = cart.length > 0 && !cashClosedToday && !busy;
-
-  const handleCheckout = async (express?: PaymentMethod) => {
-    if (express ? !canExpress : !canCharge) return;
-    const chargedTotal = express ? subtotalRounded : total;
-    const pay: PaymentMethod = express ?? activePayment;
+  const handleCheckout = async () => {
+    if (!canCharge) return;
+    const chargedTotal = total;
+    const pay: PaymentMethod = activePayment;
     const name = pickupName.trim();
 
     const result = await submit(
       () =>
         checkout({
           lines: cart,
-          discountPct: express ? 0 : discountPct,
-          discountLabel: !express && discountPct > 0 ? discountLabel : undefined,
+          discountPct,
+          discountLabel: discountPct > 0 ? discountLabel : undefined,
           payment: pay,
           serviceMode,
-          tip: express ? 0 : tip,
+          tip,
           pickupName: name || undefined,
           customerId:
             SHOW_LEALTAD_UI && state.flags.lealtad && customerId
               ? customerId
               : undefined,
-          cashReceived: express
-            ? express === "efectivo"
-              ? chargedTotal
-              : undefined
-            : activePayment === "efectivo" && cashReceived !== ""
+          cashReceived:
+            activePayment === "efectivo" && cashReceived !== ""
               ? received
               : undefined,
         }),
@@ -740,52 +729,6 @@ export function PosModule() {
             →
           </span>
         </button>
-        {/* Cobro express: sin descuento ni propina, directo desde la orden. */}
-        <div className="mt-3 border-t border-paper/15 pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-paper/60">
-              Cobro rápido
-            </span>
-            <div
-              role="group"
-              aria-label="Para aquí o para llevar"
-              className="flex gap-0.5 rounded-full bg-paper/10 p-0.5"
-            >
-              {(["llevar", "aqui"] as ServiceMode[]).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={serviceMode === m}
-                  onClick={() => setServiceMode(m)}
-                  className={cx(
-                    "focus-ring rounded-full px-2.5 py-1 text-[11px] font-extrabold transition",
-                    serviceMode === m ? "bg-paper text-ink" : "text-paper/70 hover:text-paper",
-                  )}
-                >
-                  {SERVICE_META[m].emoji} {SERVICE_META[m].label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={!canExpress}
-              onClick={() => void handleCheckout("tarjeta")}
-              className="focus-ring rounded-xl2 border border-paper/20 px-3 py-3 text-sm font-extrabold text-paper transition hover:bg-paper/10 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              💳 Tarjeta
-            </button>
-            <button
-              type="button"
-              disabled={!canExpress}
-              onClick={() => void handleCheckout("efectivo")}
-              className="focus-ring rounded-xl2 border border-paper/20 px-3 py-3 text-sm font-extrabold text-paper transition hover:bg-paper/10 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              💵 Exacto
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -1435,7 +1378,7 @@ export function PosModule() {
           </div>
 
           {visibleProducts.length ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:[.nav-hidden_&]:grid-cols-4">
               {visibleProducts.map((p) => {
                 // Cuántas piezas de este producto van ya en la orden.
                 const inOrder = cart

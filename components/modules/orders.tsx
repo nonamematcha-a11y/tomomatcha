@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { cancelOrder, deleteOrder, moveOrder } from "@/lib/actions";
 import { useDerived, useStore } from "@/lib/store";
 import { dayKey, minutesSince, money, time } from "@/lib/format";
@@ -281,24 +281,6 @@ export function OrdersModule() {
   const { activeOrders, todayKey } = useDerived();
   const [showCancelled, setShowCancelled] = useState(false);
   const [showAllDelivered, setShowAllDelivered] = useState(false);
-  const boardRef = useRef<HTMLDivElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
-
-  // Modo barra: el tablero ocupa toda la pantalla del iPad, sin menús alrededor.
-  useEffect(() => {
-    const onChange = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => undefined);
-    } else {
-      void boardRef.current?.requestFullscreen().catch(() => undefined);
-    }
-  }, []);
-
   const deliveredToday = state.orders
     .filter(
       (o) => o.status === "entregado" && dayKey(o.createdAt, tz) === todayKey,
@@ -341,19 +323,6 @@ export function OrdersModule() {
         eyebrow="Barra · flujo de pedidos"
         title="Comandas"
         desc="Tres pasos: por hacer, listo y entregado. Un toque mueve cada pedido. El tablero se actualiza solo cada pocos segundos."
-        actions={
-          <>
-            <Button variant="ghost" onClick={toggleFullscreen}>
-              {fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-            </Button>
-            <Link
-              href="/pos"
-              className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink transition hover:border-matcha hover:text-matcha-deep"
-            >
-              + Nueva venta
-            </Link>
-          </>
-        }
       />
 
       {!activeOrders.length ? (
@@ -373,13 +342,7 @@ export function OrdersModule() {
         />
       ) : null}
 
-      <div
-        ref={boardRef}
-        className={cx(
-          "scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-3 md:overflow-visible md:pb-0",
-          fullscreen && "overflow-y-auto bg-paper p-6",
-        )}
-      >
+      <div className="scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
         {columns.map((col) => (
           <section
             key={col.status}

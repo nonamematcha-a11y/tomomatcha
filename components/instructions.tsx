@@ -329,7 +329,7 @@ function buildSections(ctx: ManualContext): Section[] {
       title: "Comandas: el tablero de la barra",
       audience: "todos",
       summary:
-        "Los cuatro estados de un pedido, los avisos por tiempo de espera y el modo pantalla completa.",
+        "Los tres pasos de un pedido y los avisos por tiempo de espera.",
       blocks: [
         {
           kind: "parrafo",
@@ -350,7 +350,6 @@ function buildSections(ctx: ManualContext): Section[] {
           items: [
             "En «Listo», el botón ← lo regresa a «Por hacer» si te adelantaste.",
             "Cada tarjeta muestra los minutos de espera: a los 6 minutos se marca en ámbar y a los 10 se resalta en rojo.",
-            "«Pantalla completa» deja el tablero sin menús alrededor, ideal para una tablet fija en la barra.",
             "Los tickets cancelados del día quedan agrupados abajo, plegados.",
             "Un administrador puede cancelar el ticket (devuelve insumos) o borrarlo desde la misma tarjeta.",
             "El tablero se actualiza solo: no hace falta recargar para ver lo que cobró la otra caja.",

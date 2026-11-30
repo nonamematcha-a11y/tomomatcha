@@ -145,7 +145,7 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
 - **Iniciar día**: la primera vez que se entra al Punto de venta en el día aparece al centro un aviso «Iniciar día» que no deja vender hasta capturar **quién abre** (viene el nombre de quien inició sesión; se puede escribir otro) y el **fondo de caja** (cuánto efectivo hay en el cajón; viene sugerido el fondo de Ajustes, y si abre vacía se deja en $0). Cualquier persona activa puede iniciar el día.
 - **Quién atiende y cambio de turno**: arriba a la derecha hay una píldora con el nombre de quien atiende y desde qué hora, con el botón **«Cambiar»**. Sirve para los relevos (por ejemplo, la dueña de 7 a 12 y después la barista) sin cerrar el día: muestra los tickets, el efectivo y la tarjeta cobrados en ese turno, con cuánto recibió el cajón y **cuánto debe haber**; se escribe lo contado (dice si cuadra, faltan o sobran) y **«¿Quién recibe?»**, y «Entregar turno» cierra ese turno y abre el siguiente con el efectivo contado como fondo. Cualquier persona activa puede entregar.
 - **Cerrar día** (botón discreto a la derecha, 🌙): muestra tickets de hoy, efectivo de ventas, tarjeta y otros, propinas, el fondo de apertura del primer turno y cuánto **debe haber en el cajón** (fondo + efectivo de ventas del día). Se escribe cuánto efectivo hay (con fondo incluido), dice si cuadra, y «Cerrar día y ver resultados» registra el corte. Cualquier persona del equipo puede cerrar el día; reabrirlo es solo de administradores. Al cerrar aparecen los **Resultados del día**: venta total, tickets, efectivo, tarjeta, propinas, fondo, esperado, contado, la diferencia y, si hubo relevos, la lista de turnos con su horario y si cuadró cada entrega. Después el botón cambia a «Resultados del día». El corte queda igual que en Corte de caja (ahí se ve el efectivo de ventas sin el fondo).
-- **Ocultar el menú**: en computadora o tablet horizontal, el botón «» arriba del menú lateral lo esconde para dar todo el ancho; «☰ Menú» arriba a la izquierda lo vuelve a mostrar. Cada equipo recuerda su elección.
+- **Ocultar el menú**: en computadora o tablet horizontal, el botón «» arriba del menú lateral lo esconde para dar todo el ancho (el catálogo del Punto de venta pasa a **4 columnas**); «☰ Menú» arriba a la izquierda lo vuelve a mostrar. Cada equipo recuerda su elección.
 - El cobro va en **dos fases**, marcadas arriba: **1 Orden** y **2 Ticket final y pago**. Se puede volver de la 2 a la 1 con «← Editar orden» o tocando «1 Orden».
 - En la fase 1 la **Orden** está fija a la derecha (computadora y tablet) con cada producto, su precio y el subtotal; si es larga se desplaza dentro de su recuadro. Arriba de la orden está «Vaciar» (pide confirmar con «Sí, vaciar») y cuántos artículos lleva. En el catálogo, los productos que ya están en la orden se marcan con un borde verde y un número con las piezas. En celular la orden se abre desde la barra inferior «🧾 Orden · N artículos».
 - Solo se muestran los productos activos. Si la carta está vacía aparece «La carta está vacía»: el administrador debe crear productos en Productos o cargar el catálogo sugerido desde Ajustes; el empleado debe pedírselo a un administrador.
@@ -165,8 +165,7 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
 3. Pulsa **«Agregar · $X»**. El renglón entra a la orden.
 4. Repite con los demás productos. Cada renglón de la orden tiene **+** (otra igual, tal cual) y **−** (una menos; en 1, lo quita). Para **cambiar** un renglón tócalo en la orden (el botón dice «Guardar · $X»). Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
 5. **¿A nombre de?** (opcional, hasta 40 letras): el nombre del cliente. Sale grande en la comanda para llamarlo en barra. Si el ticket va ligado a un cliente de lealtad, se usa el nombre de ese cliente.
-6. Para cobrar con descuento, propina o efectivo con cambio, pulsa **«Continuar al cobro →»**.
-7. **Cobro rápido** (debajo de «Continuar al cobro»): elige «🥤 Para llevar» o «🍽️ Para aquí» y toca **«💳 Tarjeta»** o **«💵 Exacto»**. Cobra el subtotal al momento, **sin descuento ni propina**, sin pasar a la fase 2. «Exacto» registra que el cliente pagó justo. Aparece el mismo «Cobro completado».
+6. Pulsa **«Continuar al cobro →»**.
 - **Repetir última venta**: con la orden vacía, el botón «↺ Repetir última venta · N artículos» vuelve a cargar lo último que se cobró desde ese equipo (mismos productos y personalizaciones; los que ya no están en el menú se omiten). Se olvida al recargar la página.
 
 **Fase 2 · Ticket final y pago**
@@ -386,7 +385,7 @@ Lista con las cuentas: primero las pendientes, luego las activas. En cada fila: 
 Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columnas** y el pedido avanza de izquierda a derecha con un toque por paso.
 
 ### 10.1 Pantalla
-- Cabecera: «Barra · flujo de pedidos» y el título «Comandas». Botones: «Pantalla completa» y «+ Nueva venta» (lleva al Punto de venta, que con la caja cerrada no deja cobrar).
+- Cabecera: «Barra · flujo de pedidos» y el título «Comandas». No tiene botones: para cobrar se va al Punto de venta desde el menú. Ya no hay «Pantalla completa» ni «+ Nueva venta».
 - Si no hay pedidos activos aparece «La barra está al día» con el botón «Abrir punto de venta».
 - Columnas y sus textos vacíos: **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.»), **Listo** («Sin pedidos listos por entregar.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador.
 - Ya no existe la columna «En preparación». Un ticket viejo que se quedó en ese estado aparece en «Por hacer» y avanza igual.
@@ -423,13 +422,7 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 ### 10.5 Tickets cancelados
 Debajo del tablero, si hay cancelados **de hoy**, aparece «N ticket(s) cancelado(s) hoy» que se despliega con el folio, la hora y el total tachado (y «Borrar» para administradores). Un cancelado de un día anterior ya no sale en Comandas; se ve en Administración de pedidos (etiqueta «Cancelado») y en Reportes (etiqueta «Anulado»).
 
-### 10.6 Pantalla completa
-«Pantalla completa» pone solo el tablero a pantalla completa, pensado para una tablet fija en la barra.
-- En ese modo **no se ven** el menú, la cabecera ni los avisos emergentes; solo el tablero.
-- Se sale con la tecla **Esc** o con el gesto del navegador.
-- Depende de que el navegador permita pantalla completa; en algunos dispositivos (por ejemplo el iPhone) puede no funcionar.
-
-### 10.7 Qué se ve de días anteriores
+### 10.6 Qué se ve de días anteriores
 Comandas carga los últimos ~9 días de ventas más todos los pedidos abiertos de cualquier fecha. La columna Entregado solo muestra lo entregado de **hoy**.
 
 ---

@@ -101,7 +101,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={cx("min-h-dvh lg:grid", navHidden ? "lg:grid-cols-[1fr]" : "lg:grid-cols-[250px_1fr]")}>
+    <div
+      className={cx(
+        "min-h-dvh lg:grid",
+        // `nav-hidden` deja que los módulos aprovechen el ancho extra (el
+        // catálogo del punto de venta pasa a 4 columnas).
+        navHidden ? "nav-hidden lg:grid-cols-[1fr]" : "lg:grid-cols-[250px_1fr]",
+      )}
+    >
       {/* ------------------------------ Sidebar ------------------------------- */}
       <aside
         className={cx(
