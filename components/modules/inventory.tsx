@@ -412,11 +412,24 @@ export function InventoryModule() {
       }
     }
 
+    // Listas desplegables para capturar sin escribir: categoría (solo las
+    // de la lista) y proveedor (sugiere los conocidos, acepta uno nuevo).
+    // Se extienden 100 renglones abajo para productos nuevos.
+    const lastRow = rows.length + 100;
     const blob = buildXlsx({
       name: "Inventario",
       rows,
       merges,
       freezeRows: 2,
+      autoFilter: `A2:${lastCol}${rows.length}`,
+      validations: [
+        {
+          range: `A3:A${lastRow}`,
+          list: Object.values(INGREDIENT_KINDS).map((k) => k.label.toUpperCase()),
+          strict: true,
+        },
+        { range: `D3:D${lastRow}`, list: knownSuppliers(state.ingredients) },
+      ],
       widths: [15, 34, 18, 18, 24, 18, 12, 14, 44, 14, 14, 16, 12],
     });
     const url = URL.createObjectURL(blob);

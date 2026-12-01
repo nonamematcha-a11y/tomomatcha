@@ -11,7 +11,8 @@
  *
  * Cubre lo que el inventario necesita y nada más: relleno, fuente (familia,
  * tamaño, negrita, color), borde fino, alineación, ajuste de texto, celdas
- * combinadas, anchos de columna, alto de renglón y paneles fijos.
+ * combinadas, anchos de columna, alto de renglón, paneles fijos, filtros en
+ * el encabezado y listas desplegables.
  * ========================================================================== */
 
 export interface XlsxStyle {
@@ -41,6 +42,13 @@ export interface XlsxSheet {
   merges?: string[];
   /** Renglones fijos arriba al desplazarse. */
   freezeRows?: number;
+  /** Rango con flechas de filtro en el encabezado, p. ej. "A2:M60". */
+  autoFilter?: string;
+  /**
+   * Listas desplegables. `strict` rechaza lo que no esté en la lista; sin él,
+   * la lista sugiere pero se puede escribir otro valor (un proveedor nuevo).
+   */
+  validations?: { range: string; list: string[]; strict?: boolean }[];
 }
 
 const esc = (t: string) =>
@@ -153,8 +161,24 @@ function sheetXml(sheet: XlsxSheet, styles: Styles): string {
   const merges = sheet.merges?.length
     ? `<mergeCells count="${sheet.merges.length}">${sheet.merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>`
     : "";
+  const filter = sheet.autoFilter ? `<autoFilter ref="${sheet.autoFilter}"/>` : "";
+  // Excel admite hasta 255 caracteres en una lista escrita en la regla.
+  const lists = (sheet.validations ?? [])
+    .map((v) => {
+      const items: string[] = [];
+      for (const item of v.list.map((x) => x.replace(/[,"]/g, " ").trim()).filter(Boolean)) {
+        if ([...items, item].join(",").length > 250) break;
+        items.push(item);
+      }
+      if (!items.length) return "";
+      return `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="${
+        v.strict ? 1 : 0
+      }" sqref="${v.range}"><formula1>${esc(`"${items.join(",")}"`)}</formula1></dataValidation>`;
+    })
+    .filter(Boolean);
+  const validations = lists.length ? `<dataValidations count="${lists.length}">${lists.join("")}</dataValidations>` : "";
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${pane}${cols}<sheetData>${rows}</sheetData>${merges}</worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${pane}${cols}<sheetData>${rows}</sheetData>${filter}${merges}${validations}</worksheet>`;
 }
 
 /* ---------------------------------- Zip ---------------------------------- */
@@ -256,7 +280,16 @@ export function buildXlsx(sheet: XlsxSheet): Blob {
       text: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${esc(
         sheet.name.slice(0, 31),
-      )}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      )}" sheetId="1" r:id="rId1"/></sheets>${
+        sheet.autoFilter
+          ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">${esc(
+              `'${sheet.name.slice(0, 31).replace(/'/g, "''")}'!${sheet.autoFilter
+                .split(":")
+                .map((c) => c.replace(/^([A-Z]+)(\d+)$/, "$$$1$$$2"))
+                .join(":")}`,
+            )}</definedName></definedNames>`
+          : ""
+      }</workbook>`,
     },
     {
       name: "xl/_rels/workbook.xml.rels",
