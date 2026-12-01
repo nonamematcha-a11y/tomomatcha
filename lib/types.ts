@@ -62,11 +62,27 @@ export interface Ingredient {
 export type IngredientSection = "materia_prima" | "preparaciones" | "postres" | "merch";
 export type IngredientKind = "liquido" | "insumo" | "empaque" | "produccion" | "reposteria" | "venta";
 
-export const INGREDIENT_SECTIONS: { id: IngredientSection; label: string; emoji: string }[] = [
-  { id: "materia_prima", label: "Materia prima", emoji: "📦" },
-  { id: "preparaciones", label: "Preparaciones", emoji: "🫙" },
-  { id: "postres", label: "Postres", emoji: "🍰" },
-  { id: "merch", label: "Merch", emoji: "🧢" },
+/**
+ * Cada sección lleva un color de la paleta de la marca (01/12, pedido de
+ * Alejandro): franja de la lista, botón de filtro y encabezado del conteo.
+ *   bar   · fondo sólido (franja y botón activo)
+ *   soft  · botón inactivo
+ */
+export const INGREDIENT_SECTIONS: {
+  id: IngredientSection;
+  label: string;
+  emoji: string;
+  bar: string;
+  soft: string;
+}[] = [
+  // Naranja 01
+  { id: "materia_prima", label: "Materia prima", emoji: "📦", bar: "bg-[#CF4E2E] text-white", soft: "bg-[#CF4E2E]/10 text-[#A02C2A] hover:bg-[#CF4E2E]/20" },
+  // Tomo verde
+  { id: "preparaciones", label: "Preparaciones", emoji: "🫙", bar: "bg-[#5A7D61] text-white", soft: "bg-[#5A7D61]/10 text-[#5A7D61] hover:bg-[#5A7D61]/20" },
+  // Ladrillo 01
+  { id: "postres", label: "Postres", emoji: "🍰", bar: "bg-[#7C413C] text-white", soft: "bg-[#7C413C]/10 text-[#7C413C] hover:bg-[#7C413C]/20" },
+  // Tiger
+  { id: "merch", label: "Merch", emoji: "🧢", bar: "bg-[#EAB832] text-[#231C16]", soft: "bg-[#EAB832]/20 text-[#7A5A0A] hover:bg-[#EAB832]/30" },
 ];
 
 export const INGREDIENT_KINDS: Record<IngredientKind, { label: string; chip: string }> = {
