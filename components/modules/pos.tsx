@@ -1379,9 +1379,9 @@ export function PosModule() {
                       type="button"
                       onClick={() => (custom ? openProduct(p) : quickAdd(p))}
                       aria-label={custom ? `Personalizar ${p.name}` : `Agregar ${p.name}`}
-                      className="focus-ring flex flex-1 flex-col gap-3 rounded-xl2 text-left"
+                      className="focus-ring flex flex-1 flex-col gap-2 rounded-xl2 text-left sm:gap-3"
                     >
-                      <span className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl2 bg-gradient-to-br from-matcha-mist to-cream text-5xl">
+                      <span className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl2 bg-gradient-to-br from-matcha-mist to-cream text-4xl sm:aspect-[4/3] sm:text-5xl">
                         <MediaImage
                           objectKey={p.imageKey}
                           alt=""
@@ -1412,7 +1412,7 @@ export function PosModule() {
                       <span className="min-h-[2.5rem] text-sm font-extrabold leading-5 text-ink line-clamp-2">
                         {p.name}
                       </span>
-                      <span className="-mt-2 block h-4 truncate text-xs leading-4 text-muted">
+                      <span className="-mt-1 block h-4 truncate text-xs leading-4 text-muted sm:-mt-2">
                         {p.desc}
                       </span>
                     </button>
