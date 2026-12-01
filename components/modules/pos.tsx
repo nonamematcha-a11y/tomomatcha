@@ -372,17 +372,6 @@ export function PosModule() {
     });
   };
 
-  const bumpLine = (key: string, delta: number) => {
-    setCart((c) =>
-      c.flatMap((l) => {
-        if (l.key !== key) return [l];
-        const qty = l.qty + delta;
-        if (qty <= 0) return [];
-        return [{ ...l, qty: Math.min(99, qty) }];
-      }),
-    );
-  };
-
   const repeatLast = () => {
     const stillSold = lastCart.filter((l) =>
       state.products.some((p) => p.id === l.productId && p.active),
@@ -613,27 +602,8 @@ export function PosModule() {
               key={line.key}
               className="group relative flex gap-3 rounded-2xl border border-line bg-white p-3 transition hover:border-matcha/60 hover:shadow-card"
             >
-              {/* Cantidad a la mano: + duplica la bebida tal cual, − la baja. */}
-              <span className="flex shrink-0 flex-col items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => bumpLine(line.key, 1)}
-                  aria-label={`Uno más de ${product.name}`}
-                  className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-sm font-extrabold text-ink transition hover:border-matcha hover:text-matcha-deep"
-                >
-                  +
-                </button>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-paper">
-                  {line.qty}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => bumpLine(line.key, -1)}
-                  aria-label={`Uno menos de ${product.name}`}
-                  className="focus-ring flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-sm font-extrabold text-ink transition hover:border-danger hover:text-danger"
-                >
-                  −
-                </button>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-full bg-ink text-xs font-extrabold text-paper">
+                {line.qty}
               </span>
               <button
                 type="button"
