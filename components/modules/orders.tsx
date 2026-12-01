@@ -99,20 +99,19 @@ function OrderCard({ order }: { order: Order }) {
         )}
       </div>
 
-      <p className="mt-1.5">
+      {/* El nombre va primero y resaltado: es lo que se grita en barra al entregar. */}
+      {order.customerName ? (
+        <p className="mt-2 break-words rounded-xl bg-[#EAB832] px-3 py-2 text-xl font-extrabold uppercase leading-tight tracking-wide text-ink">
+          {order.customerName}
+        </p>
+      ) : null}
+
+      <p className="mt-2">
         <Badge tone={order.serviceMode === "llevar" ? "ink" : "matcha"}>
           {SERVICE_META[order.serviceMode].emoji}{" "}
           {SERVICE_META[order.serviceMode].label}
         </Badge>
       </p>
-
-      {/* El nombre va grande: es lo que se grita en barra al entregar. */}
-      {order.customerName ? (
-        <p className="mt-2 break-words text-lg font-extrabold leading-tight text-ink">
-          <span aria-hidden>🙋 </span>
-          {order.customerName}
-        </p>
-      ) : null}
 
       <div className="mt-3 space-y-2.5">
         {order.items.map((item, idx) => {

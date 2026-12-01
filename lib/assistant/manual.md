@@ -399,8 +399,8 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 - A la derecha: «hace N min» mientras no esté entregado. **Menos de 10 minutos** se ve normal, **desde 10** en naranja y **desde 20** cambia a una etiqueta roja «⚠ N min» y el borde de la tarjeta se vuelve rojo y más grueso. Al entregarse muestra «✔ HH:MM».
 - **Colores tipo semáforo**: cada tarjeta lleva el borde del color de su columna, el fondo de la página no cambia. **Por hacer** en naranja, **Listo** en amarillo y **Entregado** en verde tenue (la tarjeta se ve un poco más apagada porque ya no pide atención). El rojo solo aparece en pedidos de 20 minutos o más.
 - El contador corre desde que se cobró; **no se reinicia** al cambiar de estado. Se recalcula con cada actualización de pantalla (cada ~15 segundos), no cada segundo.
-- Etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
-- Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale **grande** con 🙋, para llamarlo al entregar.
+- Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale primero, **grande, en mayúsculas y resaltado en amarillo**, para llamarlo al entregar.
+- Debajo, la etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
 - Renglones: cantidad × producto con su importe a la derecha y, debajo, el desglose con los precios del momento del cobro (producto, leche «sin costo» o «+$X», cada extra «+$X» y «$precio × N» si hay más de uno). Luego «Sin azúcar» o «N% dulzor» y «Caliente» o «Frío». Las notas del cajero salen en cursiva con 📝.
 - Pie: total; si hubo propina, «incluye $X de propina»; el método de pago.
 
