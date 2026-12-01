@@ -42,12 +42,12 @@ Convenciones:
 ## 2. CÓMO ES LA PANTALLA
 
 ### Computadora y tablet en horizontal
-- Menú lateral oscuro a la izquierda con los módulos a los que tu perfil tiene acceso. El módulo abierto va resaltado en verde. Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
+- Menú lateral oscuro a la izquierda, agrupado para que no se vea cargado. Arriba, sueltos, los de todos los días: **Inicio**, **Punto de venta**, **Comandas** y **Corte de caja**. Después dos submenús que se abren y cierran tocando su nombre (▶): **Almacén** (Inventario, Preparados, Productos) y **Administración** (Reportes, Pedidos). Al pie, separado, **Ajustes**. Un submenú se abre solo cuando estás en una de sus pantallas, y el navegador recuerda cuáles dejaste abiertos. Si un submenú está cerrado y algo adentro pide atención, el número verde sale junto a su nombre. Solo ves los módulos a los que tu perfil tiene acceso (el empleado no ve Administración). El módulo abierto va resaltado en verde. Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
 - Arriba: la fecha del negocio, una insignia con tu perfil («Admin» o «Empleado») y tu foto de perfil, desde donde se cierra la sesión.
 - Junto a algunos módulos aparece un número verde: significa que algo pide atención (comandas en curso, insumos por resurtir, lotes por vencer o cuentas nuevas pendientes de activar en Ajustes).
 
 ### Celular (pantalla chica)
-- Barra inferior con lo más usado: Inicio, Venta y Comandas, y el botón «Más», que abre la lista de todos los módulos.
+- Barra inferior con lo más usado: Inicio, Venta y Comandas, y el botón «Más», que abre el menú completo agrupado en «Día a día», «Almacén», «Administración» y «Sistema».
 - **El perfil Empleado en celular ve únicamente «Venta» y «Comandas» en la barra inferior y no tiene el botón «Más».** Para entrar a Inventario o Productos, el empleado debe usar una pantalla grande (computadora o tablet horizontal), donde sí aparece el menú lateral.
 - En el punto de venta, cuando hay productos en el ticket, aparece una barra oscura «🧾 Ticket · N artículos» con el total; al tocarla se abre el ticket completo con el botón de cobrar.
 

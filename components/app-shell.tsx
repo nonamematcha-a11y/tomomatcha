@@ -25,7 +25,7 @@ const NAV: NavItem[] = [
   { href: "/inicio", label: "Inicio", short: "Inicio", icon: "inicio", employee: false },
   { href: "/pos", label: "Punto de venta", short: "Venta", icon: "pos", employee: true },
   { href: "/comandas", label: "Comandas", short: "Comandas", icon: "comandas", employee: true },
-  { href: "/inventario", label: "Inventario", short: "Insumos", icon: "inventario", employee: true },
+  { href: "/inventario", label: "Inventario", short: "Inventario", icon: "inventario", employee: true },
   { href: "/preparados", label: "Productos preparados", short: "Preparados", icon: "preparados", employee: false },
   { href: "/productos", label: "Productos", short: "Productos", icon: "productos", employee: true },
   { href: "/reportes", label: "Reportes", short: "Reportes", icon: "reportes", employee: false },
@@ -45,6 +45,28 @@ const NAV: NavItem[] = [
   { href: "/corte", label: "Corte de caja", short: "Corte", icon: "corte", employee: true },
   { href: "/ajustes", label: "Ajustes", short: "Ajustes", icon: "ajustes", employee: true },
 ];
+
+/*
+ * Menú agrupado (01/12, pedido de Alejandro: diez opciones seguidas cargaban
+ * demasiado). Lo de todos los días queda suelto arriba; lo demás vive en dos
+ * submenús que se abren y cierran. Un submenú se abre solo si la pantalla
+ * actual está dentro, y si está cerrado muestra la suma de sus avisos para
+ * que nada se pierda. Ajustes va aparte, al pie.
+ */
+interface NavGroup {
+  id: string;
+  label: string;
+  icon: IconName;
+  hrefs: string[];
+}
+
+const NAV_TOP = ["/inicio", "/pos", "/comandas", "/corte"];
+const NAV_GROUPS: NavGroup[] = [
+  { id: "almacen", label: "Almacén", icon: "inventario", hrefs: ["/inventario", "/preparados", "/productos"] },
+  { id: "admin", label: "Administración", icon: "reportes", hrefs: ["/reportes", "/pedidos", "/clientes"] },
+];
+const NAV_BOTTOM = ["/ajustes"];
+const navItem = (href: string) => NAV.find((n) => n.href === href);
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, tz, busy } = useStore();
@@ -73,6 +95,25 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  // Submenús abiertos; se recuerdan por navegador.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      setOpenGroups(JSON.parse(window.localStorage.getItem("tm-nav-groups") ?? "{}"));
+    } catch {
+      /* sin almacenamiento: los submenús arrancan cerrados */
+    }
+  }, []);
+  const toggleGroup = (id: string, open: boolean) => {
+    const next = { ...openGroups, [id]: open };
+    setOpenGroups(next);
+    try {
+      window.localStorage.setItem("tm-nav-groups", JSON.stringify(next));
+    } catch {
+      /* sin almacenamiento: solo dura en esta vista */
+    }
+  };
+
   const isEmployee = state.role === "empleado";
   const pendingStaff = state.staff.filter((s) => !s.active).length;
   // Lotes que caducan hoy o mañana y todavía nadie ha revisado.
@@ -95,6 +136,37 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (item.href === "/preparados" && expiringSoon > 0) return String(expiringSoon);
     if (item.href === "/ajustes" && pendingStaff > 0) return String(pendingStaff);
     return null;
+  };
+
+  const renderLink = (item: NavItem, nested = false) => {
+    const Icon = Icons[item.icon];
+    const active = pathname.startsWith(item.href);
+    if (isEmployee && !item.employee) return null;
+    const badge = badgeFor(item);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cx(
+          "focus-ring group flex items-center gap-3 rounded-xl px-3 font-semibold transition",
+          nested ? "py-2 text-[13px]" : "py-2.5 text-sm",
+          active ? "bg-matcha-deep text-white shadow-pop" : "text-paper/75 hover:bg-white/8 hover:text-paper",
+        )}
+      >
+        {nested ? null : (
+          <Icon
+            className={cx("shrink-0", active ? "text-matcha-light" : "text-paper/50 group-hover:text-paper/80")}
+          />
+        )}
+        <span className="flex-1">{nested ? item.short : item.label}</span>
+        {badge ? (
+          <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+            {badge}
+          </span>
+        ) : null}
+      </Link>
+    );
   };
 
   const mobilePrimary = NAV.filter((n) =>
@@ -141,43 +213,61 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="scrollbar-slim mt-4 flex-1 space-y-0.5 overflow-y-auto px-3"
           aria-label="Navegación principal"
         >
-          {NAV.map((item) => {
-            const Icon = Icons[item.icon];
-            const active = pathname.startsWith(item.href);
-            const locked = isEmployee && !item.employee;
-            const badge = badgeFor(item);
+          {NAV_TOP.map((href) => {
+            const item = navItem(href);
+            return item ? renderLink(item) : null;
+          })}
 
-            if (locked) return null;
-
+          {NAV_GROUPS.map((group) => {
+            const items = group.hrefs
+              .map(navItem)
+              .filter((i): i is NavItem => !!i && (!isEmployee || i.employee));
+            if (!items.length) return null;
+            const Icon = Icons[group.icon];
+            const containsActive = items.some((i) => pathname.startsWith(i.href));
+            const open = containsActive || !!openGroups[group.id];
+            const total = items.reduce((sum, i) => sum + Number(badgeFor(i) ?? 0), 0);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "focus-ring group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
-                  active
-                    ? "bg-matcha-deep text-white shadow-pop"
-                    : "text-paper/75 hover:bg-white/8 hover:text-paper",
-                )}
-              >
-                <Icon
+              <div key={group.id} className="pt-1">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => toggleGroup(group.id, !open)}
+                  disabled={containsActive}
                   className={cx(
-                    "shrink-0",
-                    active
-                      ? "text-matcha-light"
-                      : "text-paper/50 group-hover:text-paper/80",
+                    "focus-ring group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition",
+                    containsActive ? "cursor-default text-paper" : "text-paper/75 hover:bg-white/8 hover:text-paper",
                   )}
-                />
-                <span className="flex-1">{item.label}</span>
-                {badge ? (
-                  <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
-                    {badge}
+                >
+                  <Icon className="shrink-0 text-paper/50 group-hover:text-paper/80" />
+                  <span className="flex-1">{group.label}</span>
+                  {!open && total > 0 ? (
+                    <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+                      {total}
+                    </span>
+                  ) : null}
+                  <span
+                    aria-hidden
+                    className={cx("text-[10px] text-paper/40 transition-transform", open && "rotate-90")}
+                  >
+                    ▶
                   </span>
+                </button>
+                {open ? (
+                  <div className="ml-5 space-y-0.5 border-l border-white/10 pl-2">
+                    {items.map((item) => renderLink(item, true))}
+                  </div>
                 ) : null}
-              </Link>
+              </div>
             );
           })}
+
+          <div className="mt-2 border-t border-white/10 pt-2">
+            {NAV_BOTTOM.map((href) => {
+              const item = navItem(href);
+              return item ? renderLink(item) : null;
+            })}
+          </div>
         </nav>
 
         <div className="border-t border-white/10 px-6 py-5 text-xs text-paper/50">
@@ -310,21 +400,44 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Modal
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
-        title="Todos los módulos"
+        title="Menú"
       >
-        <div className="grid grid-cols-2 gap-2">
-          {NAV.filter((item) => !isEmployee || item.employee).map((item) => {
-            const Icon = Icons[item.icon];
+        <div className="space-y-4">
+          {[
+            { id: "dia", label: "Día a día", hrefs: NAV_TOP },
+            ...NAV_GROUPS,
+            { id: "ajustes", label: "Sistema", hrefs: NAV_BOTTOM },
+          ].map((group) => {
+            const items = group.hrefs
+              .map(navItem)
+              .filter((i): i is NavItem => !!i && (!isEmployee || i.employee));
+            if (!items.length) return null;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMoreOpen(false)}
-                className="focus-ring flex items-center gap-3 rounded-xl2 border border-line bg-white px-4 py-3.5 text-sm font-bold text-ink hover:border-matcha"
-              >
-                <Icon className="text-matcha-deep" />
-                <span className="flex-1">{item.label}</span>
-              </Link>
+              <section key={group.id}>
+                <p className="eyebrow mb-2">{group.label}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {items.map((item) => {
+                    const Icon = Icons[item.icon];
+                    const badge = badgeFor(item);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className="focus-ring flex items-center gap-3 rounded-xl2 border border-line bg-white px-4 py-3.5 text-sm font-bold text-ink hover:border-matcha"
+                      >
+                        <Icon className="text-matcha-deep" />
+                        <span className="flex-1">{item.short}</span>
+                        {badge ? (
+                          <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+                            {badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>
