@@ -529,8 +529,8 @@ export function InventoryModule() {
                       className={cx(
                         "focus-ring rounded-xl px-3.5 py-2 text-xs font-extrabold transition",
                         section === sec.id
-                          ? "bg-[#CF4E2E] text-white"
-                          : "bg-[#CF4E2E]/10 text-[#A02C2A] hover:bg-[#CF4E2E]/20",
+                          ? "bg-matcha-deep text-white"
+                          : "bg-matcha-deep/10 text-matcha-deep hover:bg-matcha-deep/20",
                       )}
                     >
                       {sec.emoji ? `${sec.emoji} ` : ""}
@@ -546,7 +546,7 @@ export function InventoryModule() {
                     .filter((group) => group.items.length)
                     .map((group) => (
                 <section key={group.id} className="overflow-hidden rounded-[24px] border border-line bg-white shadow-card">
-                  <p className="bg-[#CF4E2E] px-5 py-2 text-center text-xs font-extrabold uppercase tracking-[0.18em] text-white">
+                  <p className="bg-matcha-deep px-5 py-2 text-center text-xs font-extrabold uppercase tracking-[0.18em] text-white">
                     {group.emoji} {group.label} · {group.items.length}
                   </p>
                   <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 border-b border-line bg-cream/50 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted md:grid">
@@ -1038,7 +1038,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
           return (
             <li key={ing.id} className="space-y-2">
               {newSection ? (
-                <p className="rounded-xl bg-[#CF4E2E] px-3 py-1.5 text-center text-[11px] font-extrabold uppercase tracking-[0.16em] text-white">
+                <p className="rounded-xl bg-matcha-deep px-3 py-1.5 text-center text-[11px] font-extrabold uppercase tracking-[0.16em] text-white">
                   {INGREDIENT_SECTIONS.find((x) => x.id === ing.section)?.label}
                 </p>
               ) : null}
