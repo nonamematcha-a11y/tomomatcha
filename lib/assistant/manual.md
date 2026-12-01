@@ -296,46 +296,43 @@ Abajo, «Cortes anteriores» lista los 12 más recientes: día, número de ticke
 
 ## 8. REPORTES [Solo administradores]
 
-Dos partes: un **panel rápido** de los últimos días y, debajo, el **Histórico de ventas** completo. No dependen de los módulos encendidos o apagados.
+Una sola pantalla que responde «¿cómo me fue en…?». Todo lo que se ve responde al periodo elegido arriba. Los días se cuentan en la zona horaria del negocio, igual que el corte de caja, así que las cifras cuadran con el corte.
 
-### 8.1 Panel rápido
-- Selector **«Hoy»** / **«7 días»** (viene en «7 días»). Afecta a las cinco tarjetas, a «Métodos de pago» y a «Horas pico». **No** afecta a «Ventas por día» ni a «Top productos». Para 15 días, 30 días o fechas a la medida usa el Histórico de abajo.
-- Se calcula solo con las ventas que la aplicación tiene cargadas (aproximadamente los últimos 9 días). Para periodos más largos usa el Histórico.
-- Tarjetas: **Ingresos** (con propina, ya con descuentos), **Tickets** (sin cancelados), **Ticket promedio** (Ingresos ÷ Tickets, en pesos enteros), **Piezas**, **Propina** (incluida en Ingresos; es dinero del equipo, no margen).
-- **Ventas por día · últimos 7 días**: barras con el total de cada día.
-- **Top productos**: los 8 primeros por unidades, sobre todo lo cargado; «Ver todos» despliega la lista completa y el selector de arriba filtra por categoría. Su importe es a precio de lista, sin descuentos del ticket ni propina; por eso puede no coincidir con Ingresos. «(fuera del menú)» marca productos que ya se borraron.
-- **Métodos de pago**: gráfica de dona con el porcentaje de Efectivo, Tarjeta y Mercado Pago (Mercado Pago aparece siempre en Reportes aunque esté apagado en Ajustes).
-- **Horas pico**: cuántos tickets por hora, de las 7:00 a las 22:59 (los tickets de 23:00 a 6:59 no aparecen en esa gráfica).
-- Si no hay ninguna venta en lo cargado: «Sin ventas en los últimos días» (el histórico de abajo sigue disponible).
+### 8.1 Elegir el periodo
+- Botones: **Hoy** (viene seleccionado), **Ayer**, **7 días**, **Este mes**, **Mes pasado**, **Este año** y **📅 Otras fechas**.
+- «Otras fechas» abre **Desde** y **Hasta** para cualquier rango, desde la primera venta. Debajo dice cuántos días abarca.
+- Rangos de más de 62 días se muestran por mes; los demás, por día.
 
-### 8.2 Histórico de ventas
-Consulta todas las ventas desde la primera que se cobró, sin límite de días. Los días se cuentan en la zona horaria del negocio (la misma del corte), así que las cifras cuadran con el corte.
+### 8.2 Lo vendido (tarjeta oscura de arriba)
+- «Vendiste [periodo]» y el total grande: lo cobrado, ya con descuentos y con propina.
+- Comparación con el periodo anterior del mismo tamaño: «▲ N% más que…» (verde) o «▼ N% menos que…» (naranja). Hoy se compara con ayer, 7 días con los 7 anteriores, Este mes con el mes pasado a la misma fecha, Mes pasado con el mes anterior, Este año con el año pasado a la misma fecha, y Otras fechas con el mismo número de días justo antes.
+- Tres cifras: **ventas** (tickets cobrados, sin cancelados), **por venta, en promedio** (total ÷ ventas) y **productos** (piezas).
+- Línea chica, solo si aplica: cuánta propina incluye, cuánto se dejó de cobrar en descuentos y cuántos tickets se cancelaron. Los cancelados nunca suman dinero.
 
-**Filtros:**
-- Atajos: «7 días», «15 días», «30 días», «Este mes», «Este año», «Todo». Viene en «30 días».
-- «Desde» y «Hasta»: fechas a la medida (aparece la insignia «Rango a la medida»). Vaciar una la deja abierta.
-- «Agrupar por»: Día, Semana, Mes o Año. Las semanas son de lunes a domingo.
-- «Método de pago»: Todos, Efectivo, Tarjeta o Mercado Pago (filtra todo).
-- Casilla «Mostrar tickets anulados en la lista»: solo afecta a la lista de tickets; los resúmenes siempre cuentan las anulaciones por separado y nunca les suman dinero.
+### 8.3 ¿Qué día se vendió más? / ¿A qué hora se vendió?
+- Con un solo día (Hoy, Ayer o una fecha suelta) se ven barras por hora, de 7 am a 10 pm, y la hora más fuerte.
+- Con varios días se ven barras por día (o por mes en rangos largos) y «El mejor fue…». **Tocar una barra** abre ese día (o ese mes).
+- Si el rango cae en los últimos 9 días, abajo sale además «¿A qué hora se vende más?». Para fechas más viejas las horas no se muestran.
 
-**Seis tarjetas de resumen** (sobre todo el rango elegido, no solo la página que se ve): Ingresos (con propina), Tickets (dice cuántos anulados), Ticket promedio, Piezas, Propinas y Descuentos («Lo que no se cobró»: lo que el consumo costaba a precio de lista menos lo que se cobró).
+### 8.4 ¿Cómo te pagaron?
+Barra con el reparto y, por método, el monto y el % de lo vendido. Efectivo y Tarjeta siempre; Mercado Pago solo si hubo. Tarjeta y Mercado Pago se registran, no se cobran desde la app.
 
-**Tabla «Ventas por [día/semana/mes/año]»**: columnas Periodo, Tickets, Piezas, Propina y Total. Solo aparecen periodos con tickets. Al **tocar un periodo** se abre su detalle: el año enseña sus meses, el mes sus días, la semana sus días.
+### 8.5 ¿Qué se vendió más?
+Los 5 primeros por unidades, con cuánto vendieron y su % de las piezas; «Ver los N» muestra hasta 15. Botones por categoría para filtrar. «(fuera del menú)» marca productos que ya se borraron, y sus ventas siguen contando. El importe es a precio de lista, sin descuentos ni propina, por eso no siempre suma igual al total.
 
-**Top productos** del rango (hasta 15) y **Métodos de pago** del rango.
+### 8.6 Ver cada venta
+Tarjeta «🧾 Ver cada venta» con cuántos tickets hubo; «Abrir» la despliega. Filtros: Todos, Efectivo, Tarjeta y la casilla «Mostrar cancelados» (marcada de inicio). Cada fila trae folio, fecha y hora, método y qué se llevó; los cancelados llevan la etiqueta «Cancelado» y el monto tachado. Al tocar una venta se ven sus renglones, método, para aquí o para llevar, descuento, propina y quién cobró. 50 por página con «← Más recientes» y «Más antiguas →». No muestra leche, dulzor, extras ni notas.
 
-**Tickets**: lista con los más recientes primero, 50 por página («Anteriores» / «Siguientes»). Cada fila: folio, fecha y hora, piezas y método, cliente y quién cobró si aplica; los anulados llevan la insignia «Anulado» y el importe tachado. Al abrir un ticket se ven sus renglones y una línea con consumo, descuento, propina y «Para aquí/Para llevar». El detalle **no** muestra leche, dulzor, temperatura, extras ni notas.
+### 8.7 Descargar para Excel
+Botón arriba a la derecha (dice «Preparando…» mientras trabaja). Descarga todos los tickets del periodo, incluidos los cancelados, hasta 5 000 (los más recientes si hay más; el aviso lo dice). El archivo se llama `ventas-[desde]-a-[hasta].csv`, abre bien en Excel y trae: Folio, Fecha, Hora, Estado, Pago, Servicio, Piezas, Subtotal, Descuento, Propina, Total, Cliente, Cobró y Productos.
 
-### 8.3 Descargar CSV
-Botón **«Descargar CSV»** (dice «Preparando…» mientras trabaja). Descarga los tickets del rango y método elegidos, **hasta 5 000, los más recientes** (si el rango tiene más, se descargan los 5 000 más recientes y el aviso lo dice). No depende de la página que se ve ni de «Agrupar por». El archivo se llama `ventas-[desde]-a-[hasta].csv`, se abre bien en Excel con acentos, y trae 14 columnas: Folio, Fecha, Hora, Estado, Pago, Servicio, Piezas, Subtotal, Descuento, Propina, Total, Cliente, Cobró y Productos. Los anulados salen solo si la casilla «Mostrar tickets anulados en la lista» está marcada, y la columna Estado dice `cancelado`.
-
-### 8.4 Errores del histórico
-- «No se pudo consultar el histórico. Revisa la conexión.»: internet.
+### 8.8 Errores
+- «No se pudieron leer las ventas. Revisa la conexión.»: internet.
 - «La fecha inicial es posterior a la final. Revisa el rango.»: corrige las fechas.
-- «El histórico de ventas todavía no está disponible: falta una actualización de la base de datos. Pídesela a quien instaló la aplicación.»: es técnico.
+- «El histórico de ventas todavía no está disponible: falta una actualización de la base de datos…»: es técnico.
 
-### 8.5 Lo que Reportes no hace
-No modifica ni cancela tickets (eso es Administración de pedidos), no exporta a PDF ni a Excel nativo (solo CSV de tickets), no compara periodos, no filtra por producto, categoría o cajero, y no separa las propinas por método de pago.
+### 8.9 Lo que Reportes no hace
+No modifica ni cancela tickets (eso es Administración de pedidos), no exporta a PDF, no filtra por producto o cajero y no separa las propinas por método de pago.
 
 ---
 

@@ -121,7 +121,7 @@ function buildSections(ctx: ManualContext): Section[] {
             ...(lealtadVisible
               ? ["Clientes — el programa de lealtad: puntos, visitas y tarjeta digital."]
               : []),
-            "Reportes — ingresos, productos más vendidos, métodos de pago y horas pico.",
+            "Reportes — cuánto vendiste en cualquier periodo, comparado con el anterior, y qué se vendió más.",
             "Administración de pedidos — corregir o eliminar tickets capturados por error.",
             "Corte de caja — cerrar el turno y cuadrar el efectivo.",
             "Ajustes — datos del negocio, módulos encendidos y quién puede entrar.",
@@ -589,35 +589,24 @@ function buildSections(ctx: ManualContext): Section[] {
       title: "Reportes",
       audience: "admin",
       summary:
-        "Ingresos, ticket promedio, productos más vendidos, métodos de pago, horas pico y el histórico completo de ventas.",
+        "Cuánto vendiste en el periodo que elijas, comparado con el anterior, cuándo, cómo te pagaron y qué se vendió más.",
       blocks: [
         {
           kind: "lista",
-          title: "Qué encuentras aquí",
+          title: "Cómo se usa",
           items: [
-            "Ingresos, número de tickets, ticket promedio, piezas vendidas y propina del periodo.",
-            "Ventas por día de los últimos 7 días.",
-            "Los productos más vendidos, con los que ya salieron del menú marcados como «fuera del menú»: sus ventas siguen contando, así que los totales cuadran.",
-            "Reparto por método de pago, para conciliar tarjeta y pagos digitales.",
-            "Horas pico, para decidir horarios y personal.",
-          ],
-        },
-        {
-          kind: "lista",
-          title: "Histórico completo, abajo del panel",
-          items: [
-            "Todas las ventas desde la primera que se cobró, no sólo las de esta semana.",
-            "Agrupadas por día, semana, mes o año: elige el rango con los atajos (7 días, 30 días, este mes, este año, todo) o escribe las fechas a mano.",
-            "Toca un periodo de la tabla para abrirlo: el año enseña sus meses, el mes sus días.",
-            "Filtra por método de pago, y decide si quieres ver los tickets anulados en la lista.",
-            "Abre cualquier ticket para ver qué se llevó el cliente, el descuento y la propina.",
-            "«Descargar CSV» guarda los tickets del rango en un archivo que abre Excel (hasta 5 000 por archivo).",
+            "Arriba eliges el periodo: Hoy, Ayer, 7 días, Este mes, Mes pasado, Este año u Otras fechas. Todo lo de abajo cambia con él.",
+            "La tarjeta oscura dice cuánto vendiste y si fue más o menos que el periodo anterior, con ventas, promedio por venta y productos.",
+            "«¿Qué día se vendió más?» enseña las barras por día; toca una para abrir ese día. Con un solo día verás las horas.",
+            "«¿Cómo te pagaron?» separa efectivo y tarjeta. «¿Qué se vendió más?» trae el top con filtro por categoría.",
+            "«Ver cada venta» abre la lista de tickets; toca uno para ver qué se llevó.",
+            "«Descargar para Excel» guarda los tickets del periodo en un archivo (hasta 5 000).",
           ],
         },
         {
           kind: "aviso",
           tone: "matcha",
-          text: "El panel de arriba usa las ventas ya cargadas en la aplicación, por eso responde al instante. El histórico se consulta al momento y los días se cuentan en la zona horaria del negocio: es el mismo criterio del corte de caja, así que las cifras cuadran. Los tickets anulados se cuentan, pero nunca suman dinero.",
+          text: "Los días se cuentan en la zona horaria del negocio, igual que el corte de caja, así que las cifras cuadran. Los tickets cancelados se cuentan aparte y nunca suman dinero.",
         },
       ],
     },
