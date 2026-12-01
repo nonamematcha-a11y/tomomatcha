@@ -376,9 +376,9 @@ function buildSections(ctx: ManualContext): Section[] {
           title: "Igual que el Excel de inventario",
           items: [
             "La lista va por secciones: Materia prima, Preparaciones, Postres y Merch, con la etiqueta de categoría de color de cada insumo.",
-            "Cada insumo guarda dónde se compra. «Compra sugerida» abre la lista de compras separada por proveedor, para copiarla a WhatsApp o registrar lo que llegó.",
-            "Lo marcado «Revisar» se cargó aproximado: cuéntalo y la marca se quita.",
-            "«Descargar para Excel» sale con las mismas columnas del Excel de siempre.",
+            "Cada insumo guarda dónde se compra. «Compra sugerida» abre la lista de compras agrupada por proveedor, para copiarla a WhatsApp o registrar la recepción.",
+            "Lo marcado «Por verificar» se cargó con una cantidad aproximada; al registrar un conteo se elimina la marca.",
+            "«Exportar a Excel» genera el archivo con las mismas columnas del Excel de inventario.",
           ],
         },
         {

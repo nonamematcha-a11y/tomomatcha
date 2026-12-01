@@ -52,15 +52,15 @@ const LEVEL_META: Record<
   { label: string; tone: "danger" | "amber" | "matcha"; bar: string }
 > = {
   critico: { label: "Crítico", tone: "danger", bar: "bg-danger" },
-  resurtir: { label: "Resurtir", tone: "amber", bar: "bg-amber" },
-  ok: { label: "En orden", tone: "matcha", bar: "bg-matcha" },
+  resurtir: { label: "Reabastecer", tone: "amber", bar: "bg-amber" },
+  ok: { label: "Suficiente", tone: "matcha", bar: "bg-matcha" },
 };
 
 const FILTERS: { id: StockFilter; label: string }[] = [
   { id: "todos", label: "Todos" },
-  { id: "alerta", label: "En alerta" },
-  { id: "ok", label: "Correctos" },
-  { id: "revisar", label: "Revisar" },
+  { id: "alerta", label: "Bajo mínimo" },
+  { id: "ok", label: "Suficientes" },
+  { id: "revisar", label: "Por verificar" },
 ];
 
 /** Etiqueta de color de la columna CATEGORIA del Excel de TomoMatcha. */
@@ -111,9 +111,9 @@ function projectionFor(ing: Ingredient, used: number | undefined): Projection {
 
 function daysText(days: number | null): string {
   if (days === null) return "Sin consumo registrado";
-  if (days < 1) return "Se acaba hoy";
+  if (days < 1) return "Se agota hoy";
   const n = Math.floor(days);
-  return `Alcanza ≈ ${n} día${n === 1 ? "" : "s"}`;
+  return `Duración estimada: ${n} día${n === 1 ? "" : "s"}`;
 }
 
 function csvCell(value: string | number): string {
@@ -301,9 +301,9 @@ export function InventoryModule() {
       "FECHA DE SALIDA",
       "MÍNIMO",
       "ESTADO",
-      "REVISAR",
+      "POR VERIFICAR",
       "COMPRAR (1 SEMANA)",
-      "ALCANZA (DÍAS)",
+      "DURACIÓN ESTIMADA (DÍAS)",
       "COSTO POR UNIDAD",
       "VALOR",
     ];
@@ -372,7 +372,7 @@ export function InventoryModule() {
         <EmptyState
           emoji="📦"
           title="Todavía no hay insumos"
-          desc="Registra matcha, leches, vasos y bakery para que cada venta descuente sola. Si prefieres empezar rápido, carga el catálogo sugerido desde Ajustes."
+          desc="Da de alta matcha, leches, empaques y repostería para que cada venta descuente su consumo. También puedes cargar el catálogo sugerido desde Ajustes."
           action={
             isAdmin ? (
               <Button variant="matcha" onClick={() => setForm({ ...EMPTY_FORM })}>
@@ -387,14 +387,14 @@ export function InventoryModule() {
           <section className="overflow-hidden rounded-[28px] border border-line bg-white shadow-card">
             <div className="grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x [&>*]:min-w-0">
               <div className="border-b border-line p-5 lg:border-b-0">
-                <p className="eyebrow">Vale lo que hay</p>
+                <p className="eyebrow">Valor del inventario</p>
                 <p className="display mt-1 text-3xl tabular-nums text-ink">
                   {money(inventoryValue, currency)}
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   {withoutCost
                     ? `${withoutCost} insumo${withoutCost === 1 ? "" : "s"} sin costo`
-                    : "Con el costo de las compras"}
+                    : "Valuado a costo de compra"}
                 </p>
               </div>
               <button
@@ -405,7 +405,7 @@ export function InventoryModule() {
                 }}
                 className="focus-ring border-b border-l border-line p-5 text-left transition hover:bg-cream/60 lg:border-b-0 lg:border-l-0"
               >
-                <p className="eyebrow">Por resurtir</p>
+                <p className="eyebrow">Bajo mínimo</p>
                 <p
                   className={cx(
                     "display mt-1 text-3xl tabular-nums",
@@ -415,16 +415,16 @@ export function InventoryModule() {
                   {lowStock.length}
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  {lowStock.length ? "En el mínimo o debajo" : "Nada debajo del mínimo"}
+                  {lowStock.length ? "En el mínimo o por debajo" : "Ningún insumo bajo el mínimo"}
                 </p>
               </button>
               <div className="p-5">
-                <p className="eyebrow">Se acaba primero</p>
+                <p className="eyebrow">Próximo a agotarse</p>
                 <p className="display mt-1 truncate text-xl leading-8 text-ink">
                   {firstOut ? firstOut.ing.name : "Sin datos"}
                 </p>
                 <p className={cx("mt-1 text-xs", firstOut && firstOut.days < 3 ? "font-bold text-danger" : "text-muted")}>
-                  {firstOut ? daysText(firstOut.days) : "Se calcula con las ventas"}
+                  {firstOut ? daysText(firstOut.days) : "Requiere historial de consumo"}
                 </p>
               </div>
               <button
@@ -435,19 +435,19 @@ export function InventoryModule() {
                 <p className="eyebrow">Compra sugerida</p>
                 <p className="display mt-1 text-3xl tabular-nums text-ink">{toBuy.length}</p>
                 <p className="mt-1 text-xs text-muted">
-                  {toBuy.length ? "Ver la lista por proveedor ›" : "No hace falta comprar"}
+                  {toBuy.length ? "Ver lista por proveedor ›" : "Sin compras pendientes"}
                 </p>
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-line bg-cream/50 px-5 py-3">
               <Button variant="matcha" onClick={() => setCounting(true)}>
-                🧮 Contar inventario
+                🧮 Conteo físico
               </Button>
               <Button variant="ghost" onClick={() => setPurchase(null)}>
                 📥 Registrar compra
               </Button>
               <Button variant="ghost" onClick={exportCsv}>
-                Descargar para Excel
+                Exportar a Excel
               </Button>
             </div>
           </section>
@@ -551,9 +551,9 @@ export function InventoryModule() {
                   </p>
                   <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 border-b border-line bg-cream/50 px-5 py-2.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted md:grid">
                     <span>Insumo</span>
-                    <span>Nivel</span>
-                    <span className="text-right">Existencia</span>
-                    <span className="text-right">Alcanza</span>
+                    <span className="text-center">Nivel</span>
+                    <span className="text-center">Existencia</span>
+                    <span className="text-center" title="Días que cubre la existencia al ritmo de consumo de los últimos 14 días">Duración estimada</span>
                     <span className="w-6" />
                   </div>
                   <ul className="divide-y divide-line">
@@ -574,7 +574,7 @@ export function InventoryModule() {
                                 <span aria-hidden className={cx("h-2 w-2 shrink-0 rounded-full", meta.bar)} />
                                 <span className="truncate text-sm font-extrabold text-ink">{ing.name}</span>
                                 <KindChip ing={ing} />
-                                {ing.reviewNote ? <Badge tone="amber">Revisar</Badge> : null}
+                                {ing.reviewNote ? <Badge tone="amber">Por verificar</Badge> : null}
                               </span>
                               <span className="mt-0.5 block truncate pl-4 text-xs text-muted">
                                 {ing.stock <= 0 && ing.min <= 0 ? "Sin existencia" : meta.label} · mínimo {unitLabel(ing.min, ing.unit)}
@@ -584,7 +584,8 @@ export function InventoryModule() {
                             </span>
 
                             {/* Barra con la marca del mínimo: se ve de reojo qué tan cerca está. */}
-                            <span className="relative order-last col-span-2 block h-2 rounded-full bg-cream md:order-none md:col-span-1" aria-hidden>
+                            <span className="order-last col-span-2 flex justify-center md:order-none md:col-span-1" aria-hidden>
+                            <span className="relative block h-2 w-full rounded-full bg-cream md:max-w-[220px]">
                               <span
                                 className={cx("absolute inset-y-0 left-0 rounded-full", meta.bar)}
                                 style={{ width: `${Math.min(Math.max(ing.stock, 0) / scale, 1) * 100}%` }}
@@ -596,8 +597,9 @@ export function InventoryModule() {
                                 />
                               ) : null}
                             </span>
+                            </span>
 
-                            <span className="text-right">
+                            <span className="text-right md:text-center">
                               <span className={cx("display text-lg tabular-nums", ing.stock < 0 ? "text-danger" : "text-ink")}>
                                 {Math.round(ing.stock * 100) / 100}
                               </span>
@@ -606,11 +608,17 @@ export function InventoryModule() {
 
                             <span
                               className={cx(
-                                "hidden text-right text-xs font-bold md:block",
+                                "hidden text-center text-xs font-bold md:block",
                                 short ? "text-danger" : "text-muted",
                               )}
                             >
-                              {proj ? (proj.days === null ? "—" : proj.days < 1 ? "Hoy" : `${Math.floor(proj.days)} días`) : "…"}
+                              {proj
+                                ? proj.days === null
+                                  ? <span className="font-normal">Sin consumo</span>
+                                  : proj.days < 1
+                                    ? "Se agota hoy"
+                                    : `${Math.floor(proj.days)} días`
+                                : "…"}
                             </span>
                             <span aria-hidden className="hidden w-6 text-right text-muted md:block">›</span>
                           </button>
@@ -681,13 +689,13 @@ export function InventoryModule() {
         ) : null}
       </Modal>
 
-      <Modal open={counting} onClose={() => setCounting(false)} title="Contar inventario" wide>
+      <Modal open={counting} onClose={() => setCounting(false)} title="Conteo físico" wide>
         {counting ? <CountSheet onClose={() => setCounting(false)} /> : null}
       </Modal>
 
       <Modal open={purchase !== false} onClose={() => setPurchase(false)} title="Registrar compra" wide>
         {purchase !== false ? (
-          <PurchaseSheet preselect={purchase} onClose={() => setPurchase(false)} />
+          <PurchaseSheet preselect={purchase} projections={projections} onClose={() => setPurchase(false)} />
         ) : null}
       </Modal>
 
@@ -799,14 +807,14 @@ function IngredientSheet({
           {ing.supplier ? ` · se compra en ${ing.supplier}` : ""}
         </span>
         {ing.isPackaging ? <Badge tone="neutral">Solo para llevar</Badge> : null}
-        {ing.stock < 0 ? <Badge tone="danger">Se vendió más de lo registrado · cuenta</Badge> : null}
+        {ing.stock < 0 ? <Badge tone="danger">Existencia negativa · realizar conteo</Badge> : null}
       </div>
 
       {ing.reviewNote ? (
         <div className="rounded-2xl border border-amber/40 bg-amber/5 px-4 py-3 text-sm text-ink">
-          <p className="font-extrabold">⚠ Revisar esta cifra</p>
+          <p className="font-extrabold">⚠ Cantidad por verificar</p>
           <p className="mt-0.5 text-xs leading-5 text-muted">
-            {ing.reviewNote}. Cuéntalo con «🧮 Contar» y la marca se quita.
+            {ing.reviewNote}. Al registrar un conteo se elimina esta marca.
           </p>
         </div>
       ) : null}
@@ -814,21 +822,21 @@ function IngredientSheet({
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {cell("Existencia", unitLabel(Math.round(ing.stock * 100) / 100, ing.unit), `Mínimo ${unitLabel(ing.min, ing.unit)}`)}
         {cell(
-          "Alcanza",
-          projection ? (projection.days === null ? "—" : projection.days < 1 ? "Hoy" : `${Math.floor(projection.days)} días`) : "…",
+          "Duración estimada",
+          projection ? (projection.days === null ? "—" : projection.days < 1 ? "Se agota hoy" : `${Math.floor(projection.days)} días`) : "…",
           projection
             ? projection.measured
-              ? `Gasta ${unitLabel(Math.round(projection.daily * 10) / 10, ing.unit)} al día`
+              ? `Consumo de ${unitLabel(Math.round(projection.daily * 10) / 10, ing.unit)} por día`
               : projection.daily > 0
-                ? "Estimado con el uso semanal"
+                ? "Con base en el consumo semanal estimado"
                 : "Sin consumo registrado"
             : undefined,
         )}
-        {cell("Costo", costLabel(ing.unitCost, ing.unit, currency), ing.unitCost > 0 ? `Vale ${money(Math.max(ing.stock, 0) * ing.unitCost, currency)}` : "Se calcula al registrar compras")}
+        {cell("Costo", costLabel(ing.unitCost, ing.unit, currency), ing.unitCost > 0 ? `Valor: ${money(Math.max(ing.stock, 0) * ing.unitCost, currency)}` : "Se obtiene al registrar compras")}
         {cell(
-          "Comprar",
-          projection && projection.suggested > 0 ? unitLabel(projection.suggested, ing.unit) : "Nada",
-          "Para una semana",
+          "Compra sugerida",
+          projection && projection.suggested > 0 ? unitLabel(projection.suggested, ing.unit) : "—",
+          "Mínimo más una semana",
         )}
       </div>
 
@@ -836,7 +844,7 @@ function IngredientSheet({
       <div className="rounded-2xl border border-line p-4">
         <div className="flex flex-wrap gap-2">
           <Button variant="matcha" size="sm" onClick={onPurchase}>
-            📥 Llegó mercancía
+            📥 Registrar compra
           </Button>
           <Button
             variant={mode === "contar" ? "primary" : "ghost"}
@@ -846,7 +854,7 @@ function IngredientSheet({
               setValue(String(Math.round(Math.max(ing.stock, 0) * 100) / 100));
             }}
           >
-            🧮 Contar
+            🧮 Conteo
           </Button>
           <Button
             variant={mode === "merma" ? "primary" : "ghost"}
@@ -862,7 +870,7 @@ function IngredientSheet({
         {mode ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-ink">
-              {mode === "contar" ? "Hay en total" : "Se tiró o echó a perder"}
+              {mode === "contar" ? "Existencia contada" : "Cantidad de merma"}
             </span>
             <Input
               autoFocus
@@ -892,8 +900,8 @@ function IngredientSheet({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-matcha-mist px-4 py-3">
         <p className="text-sm text-ink">
           {uses.length
-            ? `Lo usan ${uses.length} producto${uses.length === 1 ? "" : "s"}`
-            : "Ningún producto lo consume todavía"}
+            ? `Se utiliza en ${uses.length} producto${uses.length === 1 ? "" : "s"}`
+            : "Sin productos asociados"}
         </p>
         {isAdmin ? (
           <button type="button" onClick={onRecipe} className="focus-ring text-xs font-extrabold text-matcha-deep hover:underline">
@@ -972,7 +980,7 @@ const UNIT_ICON: Record<Unit, string> = { g: "⚖️", ml: "🥛", pza: "📦" }
 
 /**
  * Conteo de todo el almacén. Por insumo: lo que dice el sistema y un campo.
- * Si coincide, «✓ Igual» lo marca de un toque. Lo vacío no se toca; la
+ * Si coincide, «✓ Coincide» lo marca de un toque. Lo vacío no se toca; la
  * diferencia sale al momento.
  */
 function CountSheet({ onClose }: { onClose: () => void }) {
@@ -998,7 +1006,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
     if (!lines.length) return;
     const done = await submit(() => countStock(lines), {
       title: "Conteo guardado",
-      detail: (n) => (n ? `${n} insumo${n === 1 ? "" : "s"} ajustado${n === 1 ? "" : "s"}` : "Todo cuadraba"),
+      detail: (n) => (n ? `${n} insumo${n === 1 ? "" : "s"} ajustado${n === 1 ? "" : "s"}` : "Sin diferencias"),
     });
     if (done !== null) onClose();
   };
@@ -1007,7 +1015,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
     <div className="space-y-4">
       <div className="-mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-matcha-mist px-4 py-3">
         <p className="text-sm text-ink">
-          <strong>Cuenta lo que hay y escríbelo.</strong> Si cuadra, toca «✓ Igual».
+          <strong>Captura la existencia física de cada insumo.</strong> Si coincide con el sistema, selecciona «✓ Coincide».
         </p>
         <button
           type="button"
@@ -1018,7 +1026,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
             onlyAlert ? "bg-ink text-paper" : "border border-line bg-white text-ink",
           )}
         >
-          Solo los que faltan o por revisar
+          Solo bajo mínimo o por verificar
         </button>
       </div>
 
@@ -1043,10 +1051,10 @@ function CountSheet({ onClose }: { onClose: () => void }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
                   <span className="truncate text-sm font-extrabold text-ink">{ing.name}</span>
-                  {ing.reviewNote ? <Badge tone="amber">Revisar</Badge> : null}
+                  {ing.reviewNote ? <Badge tone="amber">Por verificar</Badge> : null}
                 </span>
                 <span className="block text-xs text-muted">
-                  Dice el sistema: <strong className="text-ink">{shown(ing.stock)} {ing.unit}</strong>
+                  En sistema: <strong className="text-ink">{shown(ing.stock)} {ing.unit}</strong>
                   {ing.reviewNote ? <span className="block truncate text-amber">{ing.reviewNote}</span> : null}
                 </span>
               </span>
@@ -1057,7 +1065,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
                     onClick={() => setValues((s) => ({ ...s, [ing.id]: shown(ing.stock) }))}
                     className="focus-ring h-12 rounded-2xl border border-line bg-cream px-3 text-xs font-extrabold text-ink hover:border-matcha"
                   >
-                    ✓ Igual
+                    ✓ Coincide
                   </button>
                 ) : (
                   <span
@@ -1066,12 +1074,12 @@ function CountSheet({ onClose }: { onClose: () => void }) {
                       diff === 0 ? "text-matcha-deep" : diff > 0 ? "text-matcha-deep" : "text-danger",
                     )}
                   >
-                    {diff === 0 ? "Cuadra ✓" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`}
+                    {diff === 0 ? "Coincide" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}`}
                   </span>
                 )}
                 <QtyField
                   label={`Hay de ${ing.name}`}
-                  placeholder="¿Cuánto?"
+                  placeholder="Conteo"
                   value={v}
                   unit={ing.unit}
                   onChange={(text) => setValues((s) => ({ ...s, [ing.id]: text }))}
@@ -1103,10 +1111,14 @@ function CountSheet({ onClose }: { onClose: () => void }) {
 
 /* ---------------------------------- Compra ---------------------------------- */
 
-/** Con qué abre «Registrar compra»: los insumos ya elegidos y su proveedor. */
+/**
+ * Con qué abre «Registrar compra»: los insumos ya elegidos, su proveedor y,
+ * desde la lista de compras, la cantidad sugerida como punto de partida.
+ */
 interface PurchasePreset {
   ids: string[];
   supplier: string;
+  qty?: Record<string, number>;
 }
 
 interface PurchaseDraft {
@@ -1116,28 +1128,66 @@ interface PurchaseDraft {
 }
 
 /**
- * Lo que llegó del proveedor. Primero se tocan los insumos que llegaron; cada
- * uno aparece con dos preguntas: «¿Cuánto llegó?» y «¿Cuánto pagaste?». El
- * proveedor va al final y es opcional.
+ * Registro de compra con formato de nota de recepción (rediseño del 01/12,
+ * a pedido de Alejandro: la versión de botones y preguntas no convencía).
+ *
+ *   1. Proveedor. Elegirlo carga de una vez todos los insumos que se le
+ *      compran, con los que están bajo mínimo primero; se captura solo lo que
+ *      llegó y los renglones sin cantidad no se registran.
+ *   2. Detalle en tabla: insumo, existencia actual, cantidad recibida,
+ *      importe y el costo unitario que resulta.
+ *   3. Totales y un solo botón.
+ *
+ * Cualquier otro insumo se agrega con el buscador al pie de la tabla.
  */
-function PurchaseSheet({ preselect, onClose }: { preselect: PurchasePreset | null; onClose: () => void }) {
+function PurchaseSheet({
+  preselect,
+  projections,
+  onClose,
+}: {
+  preselect: PurchasePreset | null;
+  projections: Map<string, Projection | null>;
+  onClose: () => void;
+}) {
   const { state, submit, busy, currency } = useStore();
   const [supplier, setSupplier] = useState(preselect?.supplier ?? "");
   const [search, setSearch] = useState("");
   const [rows, setRows] = useState<PurchaseDraft[]>(
-    (preselect?.ids ?? []).map((ingredientId) => ({ ingredientId, qty: "", total: "" })),
+    (preselect?.ids ?? []).map((ingredientId) => {
+      const q = preselect?.qty?.[ingredientId];
+      return { ingredientId, qty: q ? String(Math.ceil(q * 100) / 100) : "", total: "" };
+    }),
   );
   const suppliers = knownSuppliers(state.ingredients);
+  const byId = new Map(state.ingredients.map((i) => [i.id, i]));
   const picked = new Set(rows.map((r) => r.ingredientId));
   const q = search.trim().toLowerCase();
-  const options = [...state.ingredients]
-    .filter((i) => !picked.has(i.id) && (!q || i.name.toLowerCase().includes(q)))
-    .sort((a, b) => Number(b.stock <= b.min) - Number(a.stock <= a.min) || a.name.localeCompare(b.name, "es"));
+  const results = q
+    ? state.ingredients
+        .filter((i) => !picked.has(i.id) && i.name.toLowerCase().includes(q))
+        .sort((a, b) => a.name.localeCompare(b.name, "es"))
+        .slice(0, 6)
+    : [];
   const valid = rows.filter((r) => Number(r.qty) > 0);
-  const totalPaid = valid.reduce((s, r) => s + (Number(r.total) || 0), 0);
+  const totalPaid = valid.reduce((sum, r) => sum + (Number(r.total) || 0), 0);
+  const anyQty = rows.some((r) => r.qty.trim() !== "");
 
   const update = (id: string, patch: Partial<PurchaseDraft>) =>
     setRows((rs) => rs.map((r) => (r.ingredientId === id ? { ...r, ...patch } : r)));
+
+  const pickSupplier = (name: string) => {
+    setSupplier(name);
+    // Si todavía no se capturó nada, la tabla se llena con lo de ese proveedor.
+    if (anyQty) return;
+    const list = state.ingredients
+      .filter((i) => i.supplier === name)
+      .sort(
+        (x, y) =>
+          Number(y.stock <= y.min && y.min > 0) - Number(x.stock <= x.min && x.min > 0) ||
+          x.name.localeCompare(y.name, "es"),
+      );
+    setRows(list.map((i) => ({ ingredientId: i.id, qty: "", total: "" })));
+  };
 
   const save = async () => {
     if (!valid.length) return;
@@ -1161,134 +1211,173 @@ function PurchaseSheet({ preselect, onClose }: { preselect: PurchasePreset | nul
 
   return (
     <div className="space-y-5">
-      {/* 1 · Qué llegó */}
-      <section>
-        <p className="text-sm font-extrabold text-ink">1. ¿Qué llegó? Tócalo</p>
-        <Input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar…"
-          aria-label="Buscar insumo"
-          className="mt-2 rounded-full"
-        />
-        <div className="mt-2 flex max-h-36 flex-wrap gap-2 overflow-y-auto">
-          {options.map((i) => (
+      {/* --------------------------------- Proveedor --------------------------------- */}
+      <section className="rounded-2xl border border-line bg-white p-4">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Proveedor</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {suppliers.map((name) => (
             <button
-              key={i.id}
+              key={name}
               type="button"
-              onClick={() => {
-                setRows((rs) => [...rs, { ingredientId: i.id, qty: "", total: "" }]);
-                setSearch("");
-                // El primero que se toca propone su proveedor de siempre.
-                if (!supplier.trim() && i.supplier) setSupplier(i.supplier);
-              }}
+              aria-pressed={supplier === name}
+              onClick={() => pickSupplier(name)}
               className={cx(
-                "focus-ring inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-bold transition hover:border-matcha hover:bg-matcha-mist",
-                i.stock <= i.min ? "border-amber/50 bg-amber/5 text-ink" : "border-line bg-white text-ink",
+                "focus-ring rounded-full px-3.5 py-1.5 text-xs font-extrabold transition",
+                supplier === name ? "bg-ink text-paper" : "border border-line bg-white text-ink hover:border-matcha",
               )}
             >
-              <span aria-hidden>{UNIT_ICON[i.unit]}</span>
-              {i.name}
-              <span aria-hidden className="text-matcha-deep">+</span>
+              {name}
             </button>
           ))}
-          {!options.length ? <p className="text-xs text-muted">No hay más insumos con ese nombre.</p> : null}
         </div>
+        <Input
+          value={supplier}
+          maxLength={80}
+          list="proveedores-compra"
+          onChange={(e) => setSupplier(e.target.value)}
+          placeholder="Otro proveedor (opcional)"
+          aria-label="Proveedor"
+          className="mt-3 rounded-full sm:max-w-xs"
+        />
+        <datalist id="proveedores-compra">
+          {suppliers.map((x) => (
+            <option key={x} value={x} />
+          ))}
+        </datalist>
       </section>
 
-      {/* 2 · Cuánto y cuánto costó */}
-      {rows.length ? (
-        <section>
-          <p className="text-sm font-extrabold text-ink">2. ¿Cuánto llegó y cuánto pagaste?</p>
-          <ul className="mt-2 space-y-2">
-            {rows.map((r) => {
-              const ing = state.ingredients.find((i) => i.id === r.ingredientId);
-              if (!ing) return null;
-              const unitCost = Number(r.qty) > 0 && r.total.trim() !== "" ? Number(r.total) / Number(r.qty) : null;
-              return (
-                <li key={r.ingredientId} className="rounded-2xl border border-line bg-white p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-extrabold text-ink">
-                      <span aria-hidden>{UNIT_ICON[ing.unit]} </span>
-                      {ing.name}
+      {/* ---------------------------------- Detalle ---------------------------------- */}
+      <section className="overflow-hidden rounded-2xl border border-line bg-white">
+        <div className="flex items-center justify-between gap-2 border-b border-line bg-cream/60 px-4 py-2.5">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Detalle de la recepción</p>
+          {rows.length ? (
+            <p className="text-[11px] text-muted">Los renglones sin cantidad no se registran</p>
+          ) : null}
+        </div>
+
+        {rows.length ? (
+          <>
+            <div className="hidden grid-cols-[minmax(0,1fr)_128px_128px_84px_32px] items-center gap-3 border-b border-line px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted md:grid">
+              <span>Insumo</span>
+              <span className="text-center">Cantidad recibida</span>
+              <span className="text-center">Importe</span>
+              <span className="text-right">Costo unit.</span>
+              <span />
+            </div>
+            <ul className="max-h-[46vh] divide-y divide-line overflow-y-auto">
+              {rows.map((r) => {
+                const ing = byId.get(r.ingredientId);
+                if (!ing) return null;
+                const unitCost =
+                  Number(r.qty) > 0 && r.total.trim() !== "" ? Number(r.total) / Number(r.qty) : null;
+                const suggested = projections.get(ing.id)?.suggested ?? 0;
+                const low = ing.min > 0 && ing.stock <= ing.min;
+                return (
+                  <li
+                    key={r.ingredientId}
+                    className={cx(
+                      "grid grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_128px_128px_84px_32px]",
+                      Number(r.qty) > 0 && "bg-matcha-mist/40",
+                    )}
+                  >
+                    <span className="col-span-2 min-w-0 md:col-span-1">
+                      <span className="block truncate text-sm font-extrabold text-ink" title={ing.name}>
+                        {ing.name}
+                      </span>
+                      <span className={cx("block text-[11px] leading-4", low ? "font-bold text-amber" : "text-muted")}>
+                        Existencia {unitLabel(Math.round(Math.max(ing.stock, 0) * 100) / 100, ing.unit)}
+                        {low ? " · bajo mínimo" : ""}
+                        {suggested > 0 ? ` · sugerido ${unitLabel(Math.ceil(suggested * 100) / 100, ing.unit)}` : ""}
+                      </span>
+                    </span>
+                    <QtyField
+                      label={`Cantidad recibida de ${ing.name}`}
+                      placeholder="0"
+                      value={r.qty}
+                      unit={ing.unit}
+                      onChange={(t) => update(r.ingredientId, { qty: t })}
+                    />
+                    <QtyField
+                      label={`Importe de ${ing.name}`}
+                      placeholder="0.00"
+                      value={r.total}
+                      prefix="$"
+                      onChange={(t) => update(r.ingredientId, { total: t })}
+                    />
+                    <span className="text-xs tabular-nums text-muted md:text-right">
+                      {unitCost !== null ? (
+                        <strong className="text-ink">{costLabel(unitCost, ing.unit, currency)}</strong>
+                      ) : (
+                        "—"
+                      )}
                     </span>
                     <button
                       type="button"
                       aria-label={`Quitar ${ing.name}`}
                       onClick={() => setRows((rs) => rs.filter((x) => x.ingredientId !== r.ingredientId))}
-                      className="focus-ring flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink"
+                      className="focus-ring flex h-8 w-8 items-center justify-center justify-self-end rounded-full text-muted hover:bg-cream hover:text-danger"
                     >
                       ×
                     </button>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-end gap-4">
-                    <label className="grid gap-1">
-                      <span className="text-[11px] font-bold text-muted">Llegó</span>
-                      <QtyField
-                        label={`Cuánto llegó de ${ing.name}`}
-                        value={r.qty}
-                        unit={ing.unit}
-                        autoFocus
-                        onChange={(t) => update(r.ingredientId, { qty: t })}
-                      />
-                    </label>
-                    <label className="grid gap-1">
-                      <span className="text-[11px] font-bold text-muted">Pagaste (opcional)</span>
-                      <QtyField
-                        label={`Cuánto pagaste por ${ing.name}`}
-                        value={r.total}
-                        prefix="$"
-                        onChange={(t) => update(r.ingredientId, { total: t })}
-                      />
-                    </label>
-                    {unitCost !== null ? (
-                      <p className="pb-3 text-xs text-muted">
-                        Sale a <strong className="text-ink">{costLabel(unitCost, ing.unit, currency)}</strong>
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : (
-        <p className="rounded-2xl border border-dashed border-line px-4 py-5 text-center text-sm text-muted">
-          Toca arriba los insumos que llegaron.
-        </p>
-      )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <p className="px-4 py-6 text-center text-sm text-muted">
+            Selecciona un proveedor para cargar sus insumos o agrega insumos con el buscador.
+          </p>
+        )}
 
-      {rows.length ? (
-        <label className="block">
-          <span className="text-xs font-bold text-muted">¿De qué proveedor? (opcional)</span>
+        <div className="relative border-t border-line px-4 py-3">
           <Input
-            value={supplier}
-            maxLength={80}
-            list="proveedores-compra"
-            onChange={(e) => setSupplier(e.target.value)}
-            placeholder="Ej. Costco"
-            className="mt-1 rounded-full"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="+ Agregar insumo…"
+            aria-label="Agregar insumo a la compra"
+            className="rounded-full"
           />
-          <datalist id="proveedores-compra">
-            {suppliers.map((x) => (
-              <option key={x} value={x} />
-            ))}
-          </datalist>
-        </label>
-      ) : null}
+          {results.length ? (
+            <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line">
+              {results.map((i) => (
+                <li key={i.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRows((rs) => [...rs, { ingredientId: i.id, qty: "", total: "" }]);
+                      setSearch("");
+                      if (!supplier.trim() && i.supplier) setSupplier(i.supplier);
+                    }}
+                    className="focus-ring flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-cream/60"
+                  >
+                    <span className="truncate font-bold text-ink">{i.name}</span>
+                    <span className="shrink-0 text-xs text-muted">
+                      {i.supplier ?? "Sin proveedor"} · {unitLabel(Math.round(Math.max(i.stock, 0) * 100) / 100, i.unit)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : q ? (
+            <p className="mt-2 text-xs text-muted">Sin coincidencias.</p>
+          ) : null}
+        </div>
+      </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="text-sm text-ink">
-          {valid.length ? (
-            <>
-              <strong>{valid.length}</strong> insumo{valid.length === 1 ? "" : "s"}
-              {totalPaid ? <> · <strong>{money(totalPaid, currency)}</strong></> : null}
-            </>
-          ) : (
-            "Escribe cuánto llegó"
-          )}
-        </p>
+      {/* ---------------------------------- Totales ---------------------------------- */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-paper">
+        <div className="flex gap-6">
+          <span>
+            <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-paper/60">Insumos recibidos</span>
+            <span className="display text-2xl tabular-nums">{valid.length}</span>
+          </span>
+          <span>
+            <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-paper/60">Importe total</span>
+            <span className="display text-2xl tabular-nums">{money(totalPaid, currency)}</span>
+          </span>
+        </div>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={onClose}>
             Cancelar
@@ -1330,19 +1419,19 @@ function ShoppingSheet({
   const qtyText = (n: number, unit: Unit) => unitLabel(Math.ceil(n * 100) / 100, unit);
 
   const copy = async (name: string, list: typeof items) => {
-    const text = [`Compra ${name || "sin proveedor"}:`, ...list.map((x) => `- ${x.ing.name}: ${qtyText(x.qty, x.ing.unit)}`)].join("\n");
+    const text = [`Pedido ${name || "sin proveedor"}:`, ...list.map((x) => `- ${x.ing.name}: ${qtyText(x.qty, x.ing.unit)}`)].join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      notify("Lista copiada", "Pégala en WhatsApp o en tus notas.");
+      notify("Lista copiada", "Lista disponible para pegar en WhatsApp o correo.");
     } catch {
-      notify("No se pudo copiar", "Tu navegador no dejó usar el portapapeles.", "warn");
+      notify("No se pudo copiar", "El navegador no permitió acceder al portapapeles.", "warn");
     }
   };
 
   if (!items.length) {
     return (
       <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-        No hace falta comprar nada. Aquí salen los insumos que están en su mínimo o debajo, o que no alcanzan para una semana.
+        No hay compras sugeridas. Aquí aparecen los insumos en su mínimo o por debajo, o cuya existencia no cubre una semana.
       </p>
     );
   }
@@ -1350,7 +1439,7 @@ function ShoppingSheet({
   return (
     <div className="space-y-4">
       <p className="-mt-2 rounded-2xl bg-matcha-mist px-4 py-3 text-sm text-ink">
-        Lo que hace falta para llegar al mínimo y cubrir una semana, separado por dónde se compra.
+        Cantidades sugeridas para cubrir el mínimo y una semana de consumo, agrupadas por proveedor.
       </p>
       {ordered.map(([name, list]) => (
         <section key={name || "sin"} className="overflow-hidden rounded-2xl border border-line bg-white">
@@ -1365,9 +1454,15 @@ function ShoppingSheet({
               <Button
                 variant="matcha"
                 size="sm"
-                onClick={() => onReceive({ ids: list.map((x) => x.ing.id), supplier: name })}
+                onClick={() =>
+                  onReceive({
+                    ids: list.map((x) => x.ing.id),
+                    supplier: name,
+                    qty: Object.fromEntries(list.map((x) => [x.ing.id, x.qty])),
+                  })
+                }
               >
-                Ya llegó
+                Registrar recepción
               </Button>
             </span>
           </div>
@@ -1377,7 +1472,7 @@ function ShoppingSheet({
                 <span className="min-w-0">
                   <span className="block truncate font-bold text-ink">{ing.name}</span>
                   <span className="block text-xs text-muted">
-                    Hay {unitLabel(Math.round(Math.max(ing.stock, 0) * 100) / 100, ing.unit)} · mínimo {unitLabel(ing.min, ing.unit)}
+                    Existencia {unitLabel(Math.round(Math.max(ing.stock, 0) * 100) / 100, ing.unit)} · mínimo {unitLabel(ing.min, ing.unit)}
                   </span>
                 </span>
                 <span className="shrink-0 text-right font-extrabold tabular-nums text-ink">{qtyText(qty, ing.unit)}</span>
@@ -1428,8 +1523,8 @@ function CostsPanel({ onOpenIngredient }: { onOpenIngredient: (id: string) => vo
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Margen promedio" value={avg === null ? "—" : `${Math.round(avg)}%`} hint={`De ${priced.length} producto${priced.length === 1 ? "" : "s"} con costo completo`} tone="matcha" />
-        <Stat label="Sin receta" value={rows.filter((r) => !r.hasRecipe).length} hint="No descuentan inventario ni tienen costo" />
-        <Stat label="Insumos sin costo" value={noCost.length} hint={noCost.length ? "Registra una compra con lo que pagaste" : "Todos tienen costo"} tone={noCost.length ? "amber" : "neutral"} />
+        <Stat label="Sin receta" value={rows.filter((r) => !r.hasRecipe).length} hint="Sin descuento de inventario ni costo" />
+        <Stat label="Insumos sin costo" value={noCost.length} hint={noCost.length ? "Se obtiene al registrar compras con importe" : "Todos los insumos tienen costo"} tone={noCost.length ? "amber" : "neutral"} />
       </div>
 
       {noCost.length ? (
@@ -1551,7 +1646,7 @@ function IngredientForm({
       {form ? (
         <div className="space-y-5">
           <label className="block">
-            <span className="text-sm font-extrabold text-ink">¿Cómo se llama?</span>
+            <span className="text-sm font-extrabold text-ink">Nombre</span>
             <Input
               autoFocus
               value={form.name}
@@ -1563,7 +1658,7 @@ function IngredientForm({
           </label>
 
           <div>
-            <p className="text-sm font-extrabold text-ink">¿En qué sección va?</p>
+            <p className="text-sm font-extrabold text-ink">Sección</p>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {INGREDIENT_SECTIONS.map((sec) => (
                 <button
@@ -1607,7 +1702,7 @@ function IngredientForm({
           </div>
 
           <label className="block">
-            <span className="text-sm font-extrabold text-ink">¿Dónde se compra?</span>
+            <span className="text-sm font-extrabold text-ink">Proveedor habitual</span>
             <Input
               value={form.supplier ?? ""}
               maxLength={80}
@@ -1624,7 +1719,7 @@ function IngredientForm({
           </label>
 
           <div>
-            <p className="text-sm font-extrabold text-ink">¿Cómo lo mides?</p>
+            <p className="text-sm font-extrabold text-ink">Unidad de medida</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {units.map((u) => (
                 <button
@@ -1648,7 +1743,7 @@ function IngredientForm({
 
           {!form.id ? (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-sm font-extrabold text-ink">¿Cuánto tienes ahora?</span>
+              <span className="text-sm font-extrabold text-ink">Existencia inicial</span>
               <QtyField
                 label="Existencia inicial"
                 value={str(form.stock)}
@@ -1659,7 +1754,7 @@ function IngredientForm({
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm font-extrabold text-ink">Avísame cuando queden menos de</span>
+            <span className="text-sm font-extrabold text-ink">Mínimo para alerta de reabastecimiento</span>
             <QtyField
               label="Mínimo para avisar"
               value={str(form.min)}
@@ -1679,8 +1774,8 @@ function IngredientForm({
           >
             <span aria-hidden className="text-2xl">🥤</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold text-ink">Es vaso, tapa o desechable</span>
-              <span className="block text-xs text-muted">Solo se gasta en pedidos para llevar</span>
+              <span className="block text-sm font-extrabold text-ink">Empaque para llevar</span>
+              <span className="block text-xs text-muted">Solo se descuenta en pedidos para llevar</span>
             </span>
             <span
               aria-hidden
@@ -1700,7 +1795,7 @@ function IngredientForm({
               onClick={() => setMore((v) => !v)}
               className="focus-ring flex w-full items-center justify-between px-4 py-3 text-sm font-bold text-ink"
             >
-              Más opciones
+              Opciones avanzadas
               <span aria-hidden className="text-muted">{more ? "−" : "+"}</span>
             </button>
             {more ? (
@@ -1708,7 +1803,7 @@ function IngredientForm({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-sm text-ink">
                     Costo por {perBig ? (form.unit === "g" ? "kilo" : "litro") : "pieza"}
-                    <span className="block text-[11px] text-muted">Las compras lo actualizan solas</span>
+                    <span className="block text-[11px] text-muted">Se actualiza con cada compra</span>
                   </span>
                   <QtyField
                     label="Costo"
@@ -1723,8 +1818,8 @@ function IngredientForm({
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-sm text-ink">
-                    Cuando está lleno hay
-                    <span className="block text-[11px] text-muted">Sirve para sugerir cuánto comprar</span>
+                    Nivel objetivo
+                    <span className="block text-[11px] text-muted">Base para calcular la compra sugerida</span>
                   </span>
                   <QtyField
                     label="Nivel objetivo"
@@ -1735,8 +1830,8 @@ function IngredientForm({
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-sm text-ink">
-                    Se gasta a la semana
-                    <span className="block text-[11px] text-muted">Mientras no haya ventas registradas</span>
+                    Consumo semanal estimado
+                    <span className="block text-[11px] text-muted">Se usa mientras no haya historial de ventas</span>
                   </span>
                   <QtyField
                     label="Uso semanal"
@@ -1941,10 +2036,10 @@ function IngredientUsagePanel({
             </span>
             <span className="block text-xs text-muted">
               {isRemoved
-                ? "Se quitará: ya no descontará este insumo"
+                ? "Se eliminará de la receta de este producto"
                 : n > 0
-                  ? `Cada uno descuenta ${unitLabel(n, ingredient.unit)}${costOf(n) ? ` · cuesta ${costOf(n)}` : ""}`
-                  : "Escribe una cantidad"}
+                  ? `Descuenta ${unitLabel(n, ingredient.unit)} por unidad${costOf(n) ? ` · costo ${costOf(n)}` : ""}`
+                  : "Captura una cantidad"}
             </span>
           </span>
           {isRemoved ? (
@@ -2005,16 +2100,16 @@ function IngredientUsagePanel({
       {/* La pregunta, en grande, para que se entienda qué es esta pantalla. */}
       <div className="-mt-2 rounded-2xl bg-matcha-mist px-4 py-3.5">
         <p className="display text-lg leading-snug text-ink">
-          ¿Cuánto {ingredient.name.toLowerCase()} lleva cada producto?
+          Consumo de {ingredient.name.toLowerCase()} por producto
         </p>
         <p className="mt-1 text-xs leading-5 text-muted">
-          Cada vez que se vende uno, se descuenta esa cantidad del inventario.
+          En cada venta se descuenta del inventario la cantidad indicada.
           {ingredient.isPackaging ? " Como es empaque, solo en pedidos para llevar." : ""}
         </p>
       </div>
 
       <section>
-        <p className="eyebrow">Productos que lo usan · {direct.length + added.length}</p>
+        <p className="eyebrow">Productos que lo utilizan · {direct.length + added.length}</p>
         {direct.length || added.length ? (
           <ul className="mt-2 space-y-2">
             {direct.map(({ product, qty }) => card(product.id, product, qty, { removable: true }))}
@@ -2032,7 +2127,7 @@ function IngredientUsagePanel({
                       }
                       className="min-w-0 flex-1"
                     >
-                      <option value="">¿Qué producto?</option>
+                      <option value="">Seleccionar producto</option>
                       {product ? <option value={product.id}>{product.name}</option> : null}
                       {available.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -2073,8 +2168,8 @@ function IngredientUsagePanel({
         ) : (
           <p className="mt-2 rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
             {asMilk && viaMilk.length
-              ? "Ningún producto lo lleva fijo. Se gasta cuando el cliente elige esta leche (abajo)."
-              : "Todavía ningún producto lo usa. Agrégalo a uno para que se descuente al venderlo."}
+              ? "Ningún producto lo incluye de forma fija. Se descuenta cuando el cliente elige esta leche (ver abajo)."
+              : "Ningún producto utiliza este insumo. Asígnalo a un producto para descontarlo en cada venta."}
           </p>
         )}
         {available.length ? (
@@ -2084,7 +2179,7 @@ function IngredientUsagePanel({
             className="mt-2"
             onClick={() => setAdded((list) => [...list, { productId: "", qty: "" }])}
           >
-            + Agregar a otro producto
+            + Asignar a otro producto
           </Button>
         ) : null}
       </section>
