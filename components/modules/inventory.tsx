@@ -1128,17 +1128,18 @@ interface PurchaseDraft {
 }
 
 /**
- * Registro de compra con formato de nota de recepción (rediseño del 01/12,
- * a pedido de Alejandro: la versión de botones y preguntas no convencía).
+ * Registro de compra en tres pasos, en el orden en que se piensa una compra
+ * (ajuste del 01/12, a pedido de Alejandro):
  *
- *   1. Proveedor. Elegirlo carga de una vez todos los insumos que se le
- *      compran, con los que están bajo mínimo primero; se captura solo lo que
- *      llegó y los renglones sin cantidad no se registran.
- *   2. Detalle en tabla: insumo, existencia actual, cantidad recibida,
- *      importe y el costo unitario que resulta.
- *   3. Totales y un solo botón.
+ *   1. Producto: qué llegó. Se marcan los insumos con un toque; los que están
+ *      bajo mínimo salen primero y hay buscador.
+ *   2. Proveedor: se llena solo con el proveedor habitual del primer producto
+ *      marcado y se puede cambiar.
+ *   3. Detalles: por producto, cantidad recibida e importe; el costo unitario
+ *      se calcula solo. Los renglones sin cantidad no se registran.
  *
- * Cualquier otro insumo se agrega con el buscador al pie de la tabla.
+ * Desde la lista de compras llega con los productos, el proveedor y las
+ * cantidades sugeridas ya escritas.
  */
 function PurchaseSheet({
   preselect,
@@ -1162,31 +1163,25 @@ function PurchaseSheet({
   const byId = new Map(state.ingredients.map((i) => [i.id, i]));
   const picked = new Set(rows.map((r) => r.ingredientId));
   const q = search.trim().toLowerCase();
-  const results = q
-    ? state.ingredients
-        .filter((i) => !picked.has(i.id) && i.name.toLowerCase().includes(q))
-        .sort((a, b) => a.name.localeCompare(b.name, "es"))
-        .slice(0, 6)
-    : [];
+  const isLow = (i: Ingredient) => i.min > 0 && i.stock <= i.min;
+  const catalog = state.ingredients
+    .filter((i) => !q || i.name.toLowerCase().includes(q))
+    .sort((x, y) => Number(isLow(y)) - Number(isLow(x)) || x.name.localeCompare(y.name, "es"));
   const valid = rows.filter((r) => Number(r.qty) > 0);
   const totalPaid = valid.reduce((sum, r) => sum + (Number(r.total) || 0), 0);
-  const anyQty = rows.some((r) => r.qty.trim() !== "");
+  const firstWithSupplier = rows.map((r) => byId.get(r.ingredientId)).find((i) => i?.supplier);
 
   const update = (id: string, patch: Partial<PurchaseDraft>) =>
     setRows((rs) => rs.map((r) => (r.ingredientId === id ? { ...r, ...patch } : r)));
 
-  const pickSupplier = (name: string) => {
-    setSupplier(name);
-    // Si todavía no se capturó nada, la tabla se llena con lo de ese proveedor.
-    if (anyQty) return;
-    const list = state.ingredients
-      .filter((i) => i.supplier === name)
-      .sort(
-        (x, y) =>
-          Number(y.stock <= y.min && y.min > 0) - Number(x.stock <= x.min && x.min > 0) ||
-          x.name.localeCompare(y.name, "es"),
-      );
-    setRows(list.map((i) => ({ ingredientId: i.id, qty: "", total: "" })));
+  const toggle = (ing: Ingredient) => {
+    if (picked.has(ing.id)) {
+      setRows((rs) => rs.filter((r) => r.ingredientId !== ing.id));
+      return;
+    }
+    setRows((rs) => [...rs, { ingredientId: ing.id, qty: "", total: "" }]);
+    // El proveedor habitual del primer producto marcado llena el paso 2.
+    if (!supplier.trim() && ing.supplier) setSupplier(ing.supplier);
   };
 
   const save = async () => {
@@ -1203,75 +1198,139 @@ function PurchaseSheet({
         ),
       {
         title: "Compra registrada",
-        detail: (n) => `${n} insumo${n === 1 ? "" : "s"}${totalPaid ? ` · ${money(totalPaid, currency)}` : ""}`,
+        detail: (n) => `${n} producto${n === 1 ? "" : "s"}${totalPaid ? ` · ${money(totalPaid, currency)}` : ""}`,
       },
     );
     if (done !== null) onClose();
   };
 
+  const stepTitle = (n: number, title: string, aside?: ReactNode) => (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream/60 px-4 py-2.5">
+      <p className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-ink">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-matcha-deep text-[10px] text-white">{n}</span>
+        {title}
+      </p>
+      {aside}
+    </div>
+  );
+
   return (
-    <div className="space-y-5">
-      {/* --------------------------------- Proveedor --------------------------------- */}
-      <section className="rounded-2xl border border-line bg-white p-4">
-        <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Proveedor</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {suppliers.map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={supplier === name}
-              onClick={() => pickSupplier(name)}
-              className={cx(
-                "focus-ring rounded-full px-3.5 py-1.5 text-xs font-extrabold transition",
-                supplier === name ? "bg-ink text-paper" : "border border-line bg-white text-ink hover:border-matcha",
-              )}
-            >
-              {name}
-            </button>
-          ))}
+    <div className="space-y-4">
+      {/* --------------------------------- 1 · Producto --------------------------------- */}
+      <section className="overflow-hidden rounded-2xl border border-line bg-white">
+        {stepTitle(
+          1,
+          "Producto",
+          <p className="text-[11px] text-muted">
+            {rows.length ? `${rows.length} seleccionado${rows.length === 1 ? "" : "s"}` : "Selecciona lo que se recibió"}
+          </p>,
+        )}
+        <div className="p-4">
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar producto…"
+            aria-label="Buscar producto"
+            className="rounded-full"
+          />
+          <div className="mt-3 flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+            {catalog.map((i) => {
+              const on = picked.has(i.id);
+              return (
+                <button
+                  key={i.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(i)}
+                  className={cx(
+                    "focus-ring inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition",
+                    on
+                      ? "bg-ink text-paper"
+                      : isLow(i)
+                        ? "border border-amber/50 bg-amber/5 text-ink hover:border-amber"
+                        : "border border-line bg-white text-ink hover:border-matcha",
+                  )}
+                >
+                  {on ? <span aria-hidden>✓</span> : null}
+                  {i.name}
+                </button>
+              );
+            })}
+            {!catalog.length ? <p className="text-xs text-muted">Sin coincidencias.</p> : null}
+          </div>
+          <p className="mt-2 text-[11px] text-muted">Con borde naranja: productos bajo mínimo.</p>
         </div>
-        <Input
-          value={supplier}
-          maxLength={80}
-          list="proveedores-compra"
-          onChange={(e) => setSupplier(e.target.value)}
-          placeholder="Otro proveedor (opcional)"
-          aria-label="Proveedor"
-          className="mt-3 rounded-full sm:max-w-xs"
-        />
-        <datalist id="proveedores-compra">
-          {suppliers.map((x) => (
-            <option key={x} value={x} />
-          ))}
-        </datalist>
       </section>
 
-      {/* ---------------------------------- Detalle ---------------------------------- */}
+      {/* -------------------------------- 2 · Proveedor -------------------------------- */}
       <section className="overflow-hidden rounded-2xl border border-line bg-white">
-        <div className="flex items-center justify-between gap-2 border-b border-line bg-cream/60 px-4 py-2.5">
-          <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Detalle de la recepción</p>
-          {rows.length ? (
-            <p className="text-[11px] text-muted">Los renglones sin cantidad no se registran</p>
-          ) : null}
+        {stepTitle(
+          2,
+          "Proveedor",
+          firstWithSupplier && supplier === firstWithSupplier.supplier ? (
+            <p className="text-[11px] text-muted">Proveedor habitual de {firstWithSupplier.name}</p>
+          ) : null,
+        )}
+        <div className="p-4">
+          <div className="flex flex-wrap gap-2">
+            {suppliers.map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={supplier === name}
+                onClick={() => setSupplier(supplier === name ? "" : name)}
+                className={cx(
+                  "focus-ring rounded-full px-3.5 py-1.5 text-xs font-extrabold transition",
+                  supplier === name ? "bg-ink text-paper" : "border border-line bg-white text-ink hover:border-matcha",
+                )}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <Input
+            value={supplier}
+            maxLength={80}
+            list="proveedores-compra"
+            onChange={(e) => setSupplier(e.target.value)}
+            placeholder="Otro proveedor (opcional)"
+            aria-label="Proveedor"
+            className="mt-3 rounded-full sm:max-w-xs"
+          />
+          <datalist id="proveedores-compra">
+            {suppliers.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
         </div>
+      </section>
+
+      {/* --------------------------------- 3 · Detalles --------------------------------- */}
+      <section className="overflow-hidden rounded-2xl border border-line bg-white">
+        {stepTitle(
+          3,
+          "Detalles",
+          rows.length ? <p className="text-[11px] text-muted">Los renglones sin cantidad no se registran</p> : null,
+        )}
 
         {rows.length ? (
           <>
             <div className="hidden grid-cols-[minmax(0,1fr)_128px_128px_84px_32px] items-center gap-3 border-b border-line px-4 py-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-muted md:grid">
-              <span>Insumo</span>
+              <span>Producto</span>
               <span className="text-center">Cantidad recibida</span>
               <span className="text-center">Importe</span>
               <span className="text-right">Costo unit.</span>
               <span />
             </div>
-            <ul className="max-h-[46vh] divide-y divide-line overflow-y-auto">
+            <ul className="max-h-[40vh] divide-y divide-line overflow-y-auto">
               {rows.map((r) => {
                 const ing = byId.get(r.ingredientId);
                 if (!ing) return null;
                 const unitCost =
                   Number(r.qty) > 0 && r.total.trim() !== "" ? Number(r.total) / Number(r.qty) : null;
                 const suggested = projections.get(ing.id)?.suggested ?? 0;
-                const low = ing.min > 0 && ing.stock <= ing.min;
+                const low = isLow(ing);
                 return (
                   <li
                     key={r.ingredientId}
@@ -1325,52 +1384,15 @@ function PurchaseSheet({
             </ul>
           </>
         ) : (
-          <p className="px-4 py-6 text-center text-sm text-muted">
-            Selecciona un proveedor para cargar sus insumos o agrega insumos con el buscador.
-          </p>
+          <p className="px-4 py-6 text-center text-sm text-muted">Selecciona al menos un producto en el paso 1.</p>
         )}
-
-        <div className="relative border-t border-line px-4 py-3">
-          <Input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="+ Agregar insumo…"
-            aria-label="Agregar insumo a la compra"
-            className="rounded-full"
-          />
-          {results.length ? (
-            <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line">
-              {results.map((i) => (
-                <li key={i.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRows((rs) => [...rs, { ingredientId: i.id, qty: "", total: "" }]);
-                      setSearch("");
-                      if (!supplier.trim() && i.supplier) setSupplier(i.supplier);
-                    }}
-                    className="focus-ring flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-cream/60"
-                  >
-                    <span className="truncate font-bold text-ink">{i.name}</span>
-                    <span className="shrink-0 text-xs text-muted">
-                      {i.supplier ?? "Sin proveedor"} · {unitLabel(Math.round(Math.max(i.stock, 0) * 100) / 100, i.unit)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : q ? (
-            <p className="mt-2 text-xs text-muted">Sin coincidencias.</p>
-          ) : null}
-        </div>
       </section>
 
       {/* ---------------------------------- Totales ---------------------------------- */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-paper">
         <div className="flex gap-6">
           <span>
-            <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-paper/60">Insumos recibidos</span>
+            <span className="block text-[10px] font-extrabold uppercase tracking-[0.14em] text-paper/60">Productos recibidos</span>
             <span className="display text-2xl tabular-nums">{valid.length}</span>
           </span>
           <span>

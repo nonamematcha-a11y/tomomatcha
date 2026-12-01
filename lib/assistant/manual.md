@@ -562,12 +562,12 @@ Se abre al tocar un insumo. De arriba abajo:
 - Cada diferencia queda en el historial como «Ajuste · Conteo físico».
 
 ### 12.5 Registrar una compra
-«📥 Registrar compra» (o el mismo botón en la ficha de un insumo) abre una nota de recepción:
-1. **Proveedor**: botones con los proveedores ya registrados y un campo «Otro proveedor (opcional)». Al elegir uno, si todavía no se capturó ninguna cantidad, la tabla se llena con **todos los insumos de ese proveedor** (los que están bajo mínimo primero).
-2. **Detalle de la recepción**: una tabla con **Insumo** (debajo, la existencia actual, «bajo mínimo» si aplica y la cantidad sugerida), **Cantidad recibida** (con su unidad), **Importe** (lo pagado, opcional), **Costo unit.** (se calcula solo, por kilo, litro o pieza) y una × para quitar el renglón. Los renglones con cantidad se marcan en verde. **Los renglones sin cantidad no se registran.**
-3. Al pie de la tabla, **«+ Agregar insumo…»**: buscador para sumar cualquier otro insumo (muestra su proveedor y existencia). Si no había proveedor, toma el del insumo agregado.
-4. Franja de totales: **Insumos recibidos** e **Importe total**, con «Cancelar» y **«Registrar compra»**. Aviso «Compra registrada».
-- Desde la Lista de compras (12.10), «Registrar recepción» abre esta pantalla con el proveedor, sus insumos y **las cantidades sugeridas ya escritas**; se corrigen si llegó otra cantidad.
+«📥 Registrar compra» (o el mismo botón en la ficha de un insumo) va en tres pasos numerados:
+1. **Producto**: buscador «Buscar producto…» y botones con todos los insumos; los que están bajo mínimo salen primero con borde naranja. Un toque lo marca (✓, fondo oscuro) y otro lo desmarca. Arriba dice cuántos van seleccionados.
+2. **Proveedor**: se llena solo con el **proveedor habitual del primer producto marcado** («Proveedor habitual de [producto]»). Se cambia con los botones de proveedores o escribiendo en «Otro proveedor (opcional)».
+3. **Detalles**: una tabla con los productos marcados: **Producto** (debajo, la existencia actual, «bajo mínimo» si aplica y la cantidad sugerida), **Cantidad recibida** (con su unidad), **Importe** (lo pagado, opcional), **Costo unit.** (se calcula solo, por kilo, litro o pieza) y una × para quitarlo. Los renglones con cantidad se marcan en verde. **Los renglones sin cantidad no se registran.**
+- Abajo, la franja de totales: **Productos recibidos** e **Importe total**, con «Cancelar» y **«Registrar compra»**. Aviso «Compra registrada».
+- Desde la Lista de compras (12.10), «Registrar recepción» abre esta pantalla con los productos, el proveedor y **las cantidades sugeridas ya escritas**; se corrigen si llegó otra cantidad.
 - **Costo**: con importe, el costo por unidad del insumo se recalcula como **promedio ponderado**: lo que ya había vale lo que costó y lo que llega vale lo que se pagó. Sin importe, la existencia sube pero el costo no cambia.
 - Una compra **suma**; un conteo **reemplaza**.
 
@@ -929,7 +929,7 @@ Solo administradores: Inicio, tarjeta «Venta de hoy» (incluye propina), o Cort
 
 **¿Dónde veo cuánto tengo de un insumo?** En Inventario (empleados y administradores).
 
-**¿Cómo registro que llegó mercancía?** Inventario → «📥 Registrar compra»: elige el proveedor, captura la cantidad recibida y el importe de cada insumo y pulsa «Registrar compra». También desde la ficha del insumo o desde la Lista de compras con «Registrar recepción».
+**¿Cómo registro que llegó mercancía?** Inventario → «📥 Registrar compra»: marca los productos que llegaron, confirma el proveedor, captura la cantidad recibida y el importe de cada uno y pulsa «Registrar compra». También desde la ficha del insumo o desde la Lista de compras con «Registrar recepción».
 
 **¿Cómo registro que tiré algo?** Inventario → abre el insumo → «🗑️ Merma» y captura la cantidad.
 
