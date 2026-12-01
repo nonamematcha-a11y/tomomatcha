@@ -1423,9 +1423,9 @@ export function PosModule() {
                       <span className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => quickAdd(p)}
-                          aria-label={custom ? `Agregar ${p.name} con lo normal` : `Agregar ${p.name}`}
-                          title={custom ? "Agregar con lo normal" : "Agregar"}
+                          onClick={() => (custom ? openProduct(p) : quickAdd(p))}
+                          aria-label={custom ? `Personalizar ${p.name}` : `Agregar ${p.name}`}
+                          title={custom ? "Personalizar" : "Agregar"}
                           className="focus-ring flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-extrabold text-paper transition hover:bg-matcha-deep"
                         >
                           +

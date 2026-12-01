@@ -156,7 +156,7 @@ Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está e
 1. **Busca o filtra** el producto y **tócalo**.
    - Si el producto se puede personalizar (lleva un **punto naranja** en la esquina de arriba de la foto), se abre su ventana para elegir leche, dulzor, temperatura, extras y notas.
    - Si no se personaliza, entra directo a la orden.
-   - El botón **+** junto al precio agrega cualquier producto al momento con lo normal (la primera leche disponible, 50 % de dulzor, caliente, sin extras), sin abrir la ventana. Si ya hay un renglón igual, sube su cantidad.
+   - El botón **+** junto al precio hace lo mismo que tocar la tarjeta: en un producto personalizable (punto naranja) abre su ventana de opciones; en uno sin opciones lo agrega al momento y, si ya hay un renglón igual, sube su cantidad.
 2. En la ventana de personalización, según lo que permita ese producto (solo aparece lo personalizable):
    - **Cantidad**: botones − y + (de 1 a 99).
    - **Leche**: una opción por cada leche disponible; las que tienen cargo extra lo muestran («Avena +$10»). Por omisión viene la primera leche disponible.
@@ -165,7 +165,7 @@ Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está e
    - **Extras**: casillas con su precio («+$15»).
    - **Notas para barra**: texto libre de hasta 200 caracteres («Ej. sin popote, nombre para el vaso…»). Se ve en la comanda de la barra.
 3. Pulsa **«Agregar · $X»**. El renglón entra a la orden.
-4. Repite con los demás productos. Cada renglón de la orden muestra su cantidad en un círculo negro (sin botones + ni −). Para **cambiar la cantidad** o cualquier otra cosa, tócalo en la orden: se abre su ventana con la cantidad (− y +) y el botón «Guardar · $X». Tocar otra vez el **+** del producto en el catálogo también sube la cantidad si el renglón es igual. Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
+4. Repite con los demás productos. Cada renglón de la orden muestra su cantidad en un círculo negro (sin botones + ni −). Para **cambiar la cantidad** o cualquier otra cosa, tócalo en la orden: se abre su ventana con la cantidad (− y +) y el botón «Guardar · $X». En productos sin opciones, tocar otra vez su **+** en el catálogo también sube la cantidad. Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
 5. **¿A nombre de?** (opcional, hasta 40 letras): el nombre del cliente. Sale grande en la comanda para llamarlo en barra. Si el ticket va ligado a un cliente de lealtad, se usa el nombre de ese cliente.
 6. Pulsa **«Continuar al cobro →»**.
 - **Repetir última venta**: con la orden vacía, el botón «↺ Repetir última venta · N artículos» vuelve a cargar lo último que se cobró desde ese equipo (mismos productos y personalizaciones; los que ya no están en el menú se omiten). Se olvida al recargar la página.
