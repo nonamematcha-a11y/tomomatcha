@@ -48,7 +48,7 @@ const MODULES: {
     key: "resenasGoogle",
     emoji: "⭐",
     name: "Reseñas de Google",
-    desc: "Muestra el QR para dejar reseña y la calificación del negocio en Inicio y Clientes.",
+    desc: "Muestra en Inicio la calificación del negocio y el QR para dejar reseña.",
   },
   {
     key: "mercadoPago",
@@ -218,7 +218,7 @@ export function SettingsModule() {
           <div className="mt-2 grid gap-4">
             <Field
               label="Enlace para dejar reseña"
-              hint="Perfil de empresa de Google → Pedir reseñas → copiar enlace. Con esto se genera el QR de barra."
+              hint="Perfil de empresa de Google → Pedir reseñas → copiar enlace (o search.google.com/local/writereview?placeid=…). Con esto se genera el QR que aparece en Inicio."
             >
               <Input
                 type="url"

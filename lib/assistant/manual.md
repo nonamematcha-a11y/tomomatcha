@@ -124,7 +124,7 @@ Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está e
 7. **Últimos 7 días**: total de la semana y una barra por día; la de hoy en negro con la etiqueta «Hoy». Botón «Reportes».
 8. **Top productos**: hasta 5 por unidades, con las ventas cargadas en la aplicación (aproximadamente 9 días). Los borrados del menú dicen «(fuera del menú)».
 9. **Últimos cierres**: los 4 cortes más recientes con fecha, tickets, venta y si cuadró («Cuadró» o la diferencia con signo).
-10. **Reseñas de Google** si el módulo está encendido; si no, una tarjeta con el enlace «Abrir manual» que lleva a Ajustes.
+10. **Reseñas de Google** si el módulo está encendido: la calificación, cuántas reseñas hay y, si hay enlace en Ajustes, el **QR para dejar reseña** (para imprimir y poner en barra) con el botón «Abrir página de reseñas»; si el módulo está apagado, una tarjeta con el enlace «Abrir manual» que lleva a Ajustes.
 
 ### 4.2 Reglas que explican los números
 - Los tickets cancelados **nunca** cuentan como venta.
@@ -346,7 +346,7 @@ Botones y secciones, de arriba abajo. Si hay cuentas esperando, arriba aparece �
 - **Sucursal**: nombre de la sucursal (hasta 120 caracteres, obligatorio).
 - **Zona horaria**: define el día operativo, de lo que depende el corte de caja. Opciones: America/Mexico_City, America/Tijuana, America/Monterrey, America/Cancun, America/Hermosillo, America/Bogota, America/Lima, America/Santiago, America/Argentina/Buenos_Aires y Europe/Madrid.
 - **Fondo de caja**: informativo en el corte (de 0 a 1 000 000). Vacío se guarda como 0.
-- **Reseñas de Google**: «Enlace para dejar reseña» (debe empezar con http:// o https://), «Calificación actual» (de 0 a 5, opcional) y «Número de reseñas» (opcional). Se capturan a mano.
+- **Reseñas de Google**: «Enlace para dejar reseña» (debe empezar con http:// o https://), «Calificación actual» (de 0 a 5, opcional) y «Número de reseñas» (opcional). Se capturan a mano. El enlace sale del Perfil de empresa de Google → «Pedir reseñas», o con el identificador del lugar: `https://search.google.com/local/writereview?placeid=…`. Con él se genera el QR de Inicio.
 - Botón **«Guardar ajustes»**: valida todos los campos a la vez; si uno falla no se guarda ninguno. Aviso «Ajustes guardados».
 
 Lo que **no** se puede cambiar desde la pantalla: el nombre del negocio y la moneda.
@@ -359,7 +359,7 @@ Botón «Subir logo» / «Cambiar logo» y «Quitar» (sin confirmación). Máxi
 ### 9.3 Módulos (interruptores)
 Se aplican al instante al tocarlos (no hay botón de guardar) y **cambian el comportamiento real** del sistema, no solo lo que se ve. Aviso: «Módulo actualizado».
 - **Inventario de insumos**: apagado, las ventas dejan de descontar existencias; el módulo Inventario muestra «Inventario está desactivado»; Inicio oculta las alertas de insumos; el POS deja de recordar el empaque.
-- **Reseñas de Google**: muestra u oculta la tarjeta de calificación en Inicio.
+- **Reseñas de Google**: muestra u oculta la tarjeta de calificación y el QR de reseñas en Inicio.
 - **Pagos con Mercado Pago**: hoy no cambia la caja, que solo ofrece Efectivo y Tarjeta. Se conserva para las ventas viejas registradas con ese método.
 - (El módulo «Lealtad y clientes» existe pero está oculto en la versión actual; ver sección 15.)
 
@@ -758,7 +758,7 @@ Reordenar productos (solo categorías se reordenan), duplicar un producto, cambi
 - El Punto de venta **no** muestra selector de cliente y **no se otorgan puntos** al cobrar.
 - Ajustes no muestra el interruptor «Lealtad y clientes» ni los campos de puntos.
 - La tarjeta pública con QR (`/tarjeta/…`) muestra «Esta página no existe».
-- **Tampoco se puede ver el QR de reseñas de Google**: ese QR estaba dentro de Clientes. Hoy el enlace, la calificación y el número de reseñas que se capturan en Ajustes solo alimentan la tarjeta «Reseñas de Google» de Inicio (calificación y contador).
+- El **QR de reseñas de Google**, que antes solo estaba en Clientes, ahora sale en la tarjeta «Reseñas de Google» de Inicio.
 - Si alguien pregunta por puntos, tarjeta digital o QR de reseñas, la respuesta es que **hoy no está disponible** y que reactivarlo depende de quien administra el desarrollo del sistema.
 
 **Cuando esté visible** (solo si el CONTEXTO EN VIVO lo dice), funciona así:
@@ -835,7 +835,7 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 
 **Comunicación y reseñas**
 - Enviar mensajes de WhatsApp o correo, notificaciones fuera de la aplicación.
-- Traer las reseñas de Google automáticamente (se capturan a mano; y hoy el QR de reseñas no es accesible, ver sección 15).
+- Traer las reseñas de Google automáticamente (la calificación y el número de reseñas se capturan a mano en Ajustes).
 - Programa de lealtad y tarjeta digital (existen pero están ocultos hoy).
 
 ---

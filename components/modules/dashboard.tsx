@@ -26,7 +26,7 @@ import { money, shortDate, time, weekday } from "@/lib/format";
 import { STATUS_META, daysUntil, expiryLevel } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Icons } from "@/components/icons";
-import { AccessGate, Badge, Card, cx } from "@/components/ui";
+import { AccessGate, Badge, Card, QrCode, cx } from "@/components/ui";
 
 /** Hora (0-23) de un instante en la zona del negocio. */
 function hourIn(iso: string, tz: string): number {
@@ -639,13 +639,38 @@ export function DashboardModule() {
                   : "Pide reseñas en barra con el enlace de tu negocio."
                 : "Pega el enlace de reseñas de tu negocio en Ajustes y se generará el QR para imprimir en barra."}
             </p>
-            {state.settings.googleReviewUrl && SHOW_LEALTAD_UI ? (
-              <Link
-                href="/clientes"
-                className="focus-ring mt-4 inline-block rounded-full border border-paper/25 px-4 py-2 text-xs font-extrabold text-paper hover:border-matcha-light"
-              >
-                Ver el QR de reseñas
-              </Link>
+            {/* El QR vive aquí: Clientes está oculto por ahora y era el único lugar. */}
+            {state.settings.googleReviewUrl ? (
+              <div className="mt-4 flex items-center gap-4">
+                <div className="shrink-0 rounded-xl bg-white p-2">
+                  <QrCode
+                    value={state.settings.googleReviewUrl}
+                    className="h-24 w-24"
+                    alt="Código QR para dejar una reseña en Google"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs leading-5 text-paper/70">
+                    Imprímelo y ponlo en barra: al escanearlo, el cliente llega directo a dejar su reseña.
+                  </p>
+                  <a
+                    href={state.settings.googleReviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="focus-ring inline-block rounded-full border border-paper/25 px-4 py-2 text-xs font-extrabold text-paper hover:border-matcha-light"
+                  >
+                    Abrir página de reseñas
+                  </a>
+                  {SHOW_LEALTAD_UI ? (
+                    <Link
+                      href="/clientes"
+                      className="focus-ring ml-2 inline-block text-xs font-extrabold text-matcha-light hover:underline"
+                    >
+                      Ver en Clientes
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
             ) : null}
           </Card>
         ) : (
