@@ -523,17 +523,17 @@ function Hero({
       className="relative overflow-hidden rounded-[28px] px-5 py-6 text-paper shadow-lift sm:px-8 sm:py-7"
       style={{
         background:
-          "radial-gradient(110% 130% at 100% 0%, rgba(90,125,97,0.55), transparent 55%), radial-gradient(80% 120% at 0% 100%, rgba(136,171,139,0.16), transparent 60%), #231c16",
+          "radial-gradient(120% 140% at 100% 0%, rgba(136,171,139,0.55), transparent 60%), radial-gradient(90% 120% at 0% 100%, rgba(57,61,52,0.25), transparent 60%), #5a7d61",
       }}
     >
-      <p className="text-sm font-bold text-paper/70">Vendiste {label}</p>
+      <p className="text-sm font-bold text-paper/80">Vendiste {label}</p>
       <p className="display mt-1 text-5xl leading-none sm:text-6xl">{money(sold, currency)}</p>
       {comparison ? (
         <span
           className={cx(
             "mt-3 inline-flex rounded-full px-3 py-1 text-xs font-extrabold",
-            comparison.tone === "up" && "bg-matcha-light text-ink",
-            comparison.tone === "down" && "bg-amber text-paper",
+            comparison.tone === "up" && "bg-paper text-matcha-deep",
+            comparison.tone === "down" && "bg-paper text-amber",
             comparison.tone === "same" && "bg-paper/15 text-paper",
           )}
         >
@@ -541,14 +541,14 @@ function Hero({
         </span>
       ) : null}
 
-      <div className="mt-6 grid grid-cols-3 gap-3 border-t border-paper/15 pt-5">
+      <div className="mt-6 grid grid-cols-3 gap-3 border-t border-paper/25 pt-5">
         <HeroFigure value={String(tickets)} label={tickets === 1 ? "venta" : "ventas"} />
         <HeroFigure value={money(Math.round(avg), currency)} label="por venta, en promedio" />
         <HeroFigure value={String(t?.units ?? 0)} label="productos" />
       </div>
 
       {extras.length ? (
-        <p className="mt-4 text-xs text-paper/60">{extras.join(" · ")}</p>
+        <p className="mt-4 text-xs text-paper/75">{extras.join(" · ")}</p>
       ) : null}
     </section>
   );
@@ -558,7 +558,7 @@ function HeroFigure({ value, label }: { value: string; label: string }) {
   return (
     <div className="min-w-0">
       <p className="display truncate text-2xl sm:text-3xl">{value}</p>
-      <p className="mt-0.5 text-xs text-paper/60">{label}</p>
+      <p className="mt-0.5 text-xs text-paper/75">{label}</p>
     </div>
   );
 }
