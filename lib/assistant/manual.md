@@ -613,11 +613,26 @@ La ventana «Nuevo insumo» va en preguntas:
 - La existencia guarda hasta 3 decimales; la pantalla muestra 2.
 - Apagar Inventario en Ajustes hace que las ventas no descuenten y que las cancelaciones no devuelvan nada de esas ventas.
 - Los movimientos no se pueden editar ni borrar; para corregir, se cuenta.
-- No hay importación de inventario desde Excel (el inventario inicial de TomoMatcha se cargó una vez a mano el 01/12), ni órdenes de compra que se envíen a proveedores, ni catálogo de proveedores con datos de contacto (el proveedor es un texto).
+- El inventario se puede importar desde Excel con vista previa (12.11); no hay sincronización automática con un Excel o Google Sheets, ni órdenes de compra que se envíen a proveedores, ni catálogo de proveedores con datos de contacto (el proveedor es un texto).
 - Cantidades que en el Excel venían en texto («1 bote y medio», «tupper lleno», «por terminarse», «Completos») se cargaron en piezas (botes, tuppers) con un número aproximado y la marca «Por verificar». Algunos insumos se cuentan en su presentación y lo dice el nombre: «Hielo (bolsas)», «Agua potable (garrafones)», «Servilletas (paquetes)». Oatly y Kirkland están en mililitros porque las recetas descuentan mililitros.
 - Con **empaque**: un pedido «Para aquí» no descuenta vasos ni tapas; uno «Para llevar» sí.
 - **Leche**: el descuento sale de la leche que el cliente elige en la caja. Si esa leche no tiene insumo ligado, no descuenta nada.
 - Postres y merch están como insumos por pieza. Para que se descuenten al venderse, el producto del menú necesita una receta de 1 pieza de ese insumo.
+
+### 12.11 Importar desde Excel [Solo administradores]
+Sirve para editar el inventario en Excel y pasar los cambios al sistema. El sistema sigue siendo el que manda (cada venta descuenta sola y el Excel no lo sabe), por eso no se sincroniza en automático: se sube el archivo, se revisa y se aplica.
+1. Descarga el inventario con **«Exportar a Excel»**, edítalo en Excel y guárdalo como **.xlsx**. También sirve la plantilla original de Valeria si conserva las columnas PRODUCTO y CANTIDAD.
+2. En Inventario pulsa **«📤 Importar desde Excel»** y elige el archivo.
+3. Se abre **«Importar desde Excel»** con cuatro cifras (Productos leídos, Sin cambios, Con cambios, Nuevos) y la lista de cambios, cada uno con su casilla: «Cantidad: 1 pza → 3 pza», «Proveedor: Mr Ice → Sam's», «Mínimo…», «Categoría…», «Sección…». Los productos que no existen salen con la etiqueta **Nuevo** («Alta en gramos con 300 g · sección · categoría · proveedor»).
+4. Desmarca lo que no quieras y pulsa **«Aplicar cambios»**. Aviso «Inventario actualizado desde Excel» con cuántas cantidades se ajustaron, cuántos insumos se actualizaron y cuántos se dieron de alta.
+Qué se lee:
+- **CANTIDAD** se toma como **conteo físico**: reemplaza la existencia del sistema, queda en el historial como «Ajuste · Conteo físico» y quita la marca «Por verificar». Se entienden números con unidad («1400 g», «2.5 kg», «4 litros», «1kg + 200g»). En piezas basta el número. **En gramos o mililitros la unidad es obligatoria** (un «5» solo podría ser 5 ml o 5 botellas). Lo que trae palabras («bote lleno», «1kg cerrado + 400g») no se adivina.
+- **MÍNIMO**, **PROVEEDOR** y **CATEGORIA** se comparan solo si la columna existe. La **sección** sale de la franja (MATERIA PRIMA, PREPARACIONES, POSTRES, MERCH) bajo la que está el renglón; un producto nuevo escrito al final queda en la última sección.
+- Los productos se emparejan por nombre (sin importar mayúsculas ni acentos). Cambiar el nombre en el Excel crea uno nuevo en vez de renombrar.
+- Lo que ya no está en el archivo **no se elimina**. Las columnas del sistema (estado, comprar, duración, costo, valor) y las fechas se ignoran.
+- **Avisos** (recuadro naranja): renglón y producto con el motivo: «No se entendió la cantidad; se conserva la del sistema», «Falta la unidad (g o kg)…», «Categoría no reconocida…», «Producto repetido en el archivo; se tomó el primero».
+- Errores al subir: «No se pudo leer el archivo» con «No se encontró el encabezado con las columnas PRODUCTO y CANTIDAD» o «El archivo no es un Excel (.xlsx) válido». Un .csv o .xls no sirve: hay que guardarlo como .xlsx.
+- Si entre que se descargó y se subió hubo ventas, la cantidad del Excel igual reemplaza la del sistema; por eso conviene escribir lo que se contó en ese momento y revisar la vista previa.
 
 ### 12.10 Lista de compras
 Se abre tocando **«Compra sugerida»** en el resumen. Junta lo que conviene comprar (lo que está en su mínimo o debajo, o no alcanza para una semana) **separado por proveedor**: 🛒 Costco, 🛒 Multi E, etc.; lo que no tiene proveedor va al final en «Sin proveedor».

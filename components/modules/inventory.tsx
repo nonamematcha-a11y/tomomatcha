@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   adjustStock,
+  applyInventoryImport,
   countStock,
   deleteIngredient,
   ingredientHistory,
@@ -15,6 +16,8 @@ import {
 import { saveProduct } from "@/lib/actions-admin";
 import { useDerived, useStore } from "@/lib/store";
 import { buildXlsx, colName, type XlsxSheet, type XlsxStyle } from "@/lib/xlsx-lite";
+import { readFirstSheet } from "@/lib/xlsx-read";
+import { analyzeImport, type ImportAnalysis, type ImportChange } from "@/lib/inventory-import";
 import { dayKeyLabel, money, shortDate, time, unitLabel, weekday } from "@/lib/format";
 import {
   INGREDIENT_KINDS,
@@ -188,6 +191,9 @@ export function InventoryModule() {
   const [filter, setFilter] = useState<StockFilter>("todos");
   const [section, setSection] = useState<SectionFilter>("todas");
   const [shopping, setShopping] = useState(false);
+  const [imported, setImported] = useState<ImportAnalysis | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { notify } = useStore();
   const [tab, setTab] = useState<Tab>("existencias");
   const [form, setForm] = useState<IngredientInput | null>(null);
   const [recipeFor, setRecipeFor] = useState<Ingredient | null>(null);
@@ -519,6 +525,34 @@ export function InventoryModule() {
               <Button variant="ghost" onClick={exportXlsx}>
                 Exportar a Excel
               </Button>
+              {isAdmin ? (
+                <>
+                  <Button variant="ghost" onClick={() => fileRef.current?.click()}>
+                    📤 Importar desde Excel
+                  </Button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      try {
+                        const rows = await readFirstSheet(file);
+                        setImported(analyzeImport(rows, state.ingredients));
+                      } catch (err) {
+                        notify(
+                          "No se pudo leer el archivo",
+                          err instanceof Error ? err.message : "Verifica que sea el Excel de inventario (.xlsx).",
+                          "warn",
+                        );
+                      }
+                    }}
+                  />
+                </>
+              ) : null}
             </div>
           </section>
 
@@ -781,6 +815,10 @@ export function InventoryModule() {
             }}
           />
         ) : null}
+      </Modal>
+
+      <Modal open={!!imported} onClose={() => setImported(null)} title="Importar desde Excel" wide>
+        {imported ? <ImportSheet analysis={imported} onClose={() => setImported(null)} /> : null}
       </Modal>
 
       <IngredientForm form={form} setForm={setForm} />
@@ -1484,6 +1522,173 @@ function PurchaseSheet({
     </div>
   );
 }
+
+/* --------------------------- Importar desde Excel --------------------------- */
+
+/**
+ * Vista previa de lo que cambiaría el Excel subido. Nada se guarda hasta
+ * «Aplicar cambios»; cada producto se puede desmarcar. Las cantidades entran
+ * como conteo físico, así que quedan en el historial de cada insumo.
+ */
+function ImportSheet({ analysis, onClose }: { analysis: ImportAnalysis; onClose: () => void }) {
+  const { submit, busy } = useStore();
+  const [off, setOff] = useState<Record<string, boolean>>({});
+  const chosen = analysis.changes.filter((c) => !off[c.key]);
+  const created = analysis.changes.filter((c) => !c.ingredientId).length;
+  const sectionLabel = (id: string) => INGREDIENT_SECTIONS.find((x) => x.id === id)?.label ?? id;
+
+  const lines = (c: ImportChange): string[] => {
+    const out: string[] = [];
+    if (c.stock) out.push(`Cantidad: ${unitLabel(c.stock.from, c.unit)} → ${unitLabel(c.stock.to, c.unit)}`);
+    if (c.min) out.push(`Mínimo: ${unitLabel(c.min.from, c.unit)} → ${unitLabel(c.min.to, c.unit)}`);
+    if (c.supplier) out.push(`Proveedor: ${c.supplier.from ?? "sin proveedor"} → ${c.supplier.to ?? "sin proveedor"}`);
+    if (c.kind) out.push(`Categoría: ${INGREDIENT_KINDS[c.kind.from].label} → ${INGREDIENT_KINDS[c.kind.to].label}`);
+    if (c.section) out.push(`Sección: ${sectionLabel(c.section.from)} → ${sectionLabel(c.section.to)}`);
+    return out;
+  };
+
+  const apply = async () => {
+    const updates: Parameters<typeof applyInventoryImport>[0]["updates"] = [];
+    const creates: Parameters<typeof applyInventoryImport>[0]["creates"] = [];
+    const counts: { ingredientId: string; counted: number }[] = [];
+    for (const c of chosen) {
+      if (c.ingredientId) {
+        if (c.min || c.supplier || c.kind || c.section) {
+          updates.push({
+            id: c.ingredientId,
+            ...(c.min ? { min: c.min.to } : {}),
+            ...(c.supplier ? { supplier: c.supplier.to } : {}),
+            ...(c.kind ? { kind: c.kind.to } : {}),
+            ...(c.section ? { section: c.section.to } : {}),
+          });
+        }
+        if (c.stock) counts.push({ ingredientId: c.ingredientId, counted: c.stock.to });
+      } else {
+        creates.push({
+          name: c.name,
+          unit: c.unit,
+          stock: c.stock?.to ?? 0,
+          min: c.min?.to ?? 0,
+          supplier: c.supplier?.to ?? null,
+          kind: c.kind?.to ?? "insumo",
+          section: c.section?.to ?? "materia_prima",
+        });
+      }
+    }
+    const done = await submit(() => applyInventoryImport({ updates, creates, counts }), {
+      title: "Inventario actualizado desde Excel",
+      detail: (r) =>
+        [
+          r.counted ? `${r.counted} cantidad${r.counted === 1 ? "" : "es"} ajustada${r.counted === 1 ? "" : "s"}` : "",
+          r.updated ? `${r.updated} insumo${r.updated === 1 ? "" : "s"} actualizado${r.updated === 1 ? "" : "s"}` : "",
+          r.created ? `${r.created} nuevo${r.created === 1 ? "" : "s"}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Sin cambios",
+    });
+    if (done !== null) onClose();
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="-mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          ["Productos leídos", analysis.read],
+          ["Sin cambios", analysis.unchanged],
+          ["Con cambios", analysis.changes.length - created],
+          ["Nuevos", created],
+        ].map(([label, n]) => (
+          <div key={label} className="rounded-2xl bg-cream/70 px-4 py-3">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">{label}</p>
+            <p className="display mt-1 text-2xl tabular-nums text-ink">{n}</p>
+          </div>
+        ))}
+      </div>
+
+      <p className="rounded-2xl bg-matcha-mist px-4 py-3 text-sm text-ink">
+        Revisa los cambios antes de aplicarlos. Las cantidades se registran como <strong>conteo físico</strong> y
+        reemplazan la existencia del sistema; los productos que ya no están en el archivo no se eliminan.
+      </p>
+
+      {analysis.changes.length ? (
+        <ul className="max-h-[42vh] divide-y divide-line overflow-y-auto rounded-2xl border border-line bg-white">
+          {analysis.changes.map((c) => {
+            const on = !off[c.key];
+            return (
+              <li key={c.key}>
+                <label className={cx("flex cursor-pointer items-start gap-3 px-4 py-3", !on && "opacity-50")}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() => setOff((o) => ({ ...o, [c.key]: on }))}
+                    className="focus-ring mt-1 h-4 w-4 rounded border-line accent-matcha-deep"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-sm font-extrabold text-ink">{c.name}</span>
+                      {!c.ingredientId ? <Badge tone="matcha">Nuevo</Badge> : null}
+                      <span className="text-[11px] text-muted">renglón {c.row}</span>
+                    </span>
+                    {!c.ingredientId ? (
+                      <span className="block text-xs text-muted">
+                        Alta en {UNIT_LABEL_LONG[c.unit]} con {unitLabel(c.stock?.to ?? 0, c.unit)}
+                        {c.section ? ` · ${sectionLabel(c.section.to)}` : ""}
+                        {c.kind ? ` · ${INGREDIENT_KINDS[c.kind.to].label}` : ""}
+                        {c.supplier?.to ? ` · ${c.supplier.to}` : ""}
+                      </span>
+                    ) : (
+                      lines(c).map((l) => (
+                        <span key={l} className="block text-xs text-muted">
+                          {l}
+                        </span>
+                      ))
+                    )}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+          El archivo coincide con el sistema. No hay cambios que aplicar.
+        </p>
+      )}
+
+      {analysis.problems.length ? (
+        <div className="rounded-2xl border border-amber/40 bg-amber/5 px-4 py-3">
+          <p className="text-sm font-extrabold text-ink">
+            ⚠ {analysis.problems.length} aviso{analysis.problems.length === 1 ? "" : "s"}
+          </p>
+          <ul className="mt-1.5 max-h-36 space-y-1 overflow-y-auto text-xs text-muted">
+            {analysis.problems.map((pr, i) => (
+              <li key={`${pr.row}:${i}`}>
+                <strong className="text-ink">Renglón {pr.row} · {pr.name}</strong>
+                {pr.text ? ` («${pr.text}»)` : ""}: {pr.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <p className="text-sm text-ink">
+          <strong>{chosen.length}</strong> de {analysis.changes.length} cambios seleccionados
+        </p>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="matcha" disabled={busy || !chosen.length} onClick={() => void apply()}>
+            Aplicar cambios
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const UNIT_LABEL_LONG: Record<Unit, string> = { g: "gramos", ml: "mililitros", pza: "piezas" };
 
 /* ------------------------------ Lista de compras ------------------------------ */
 

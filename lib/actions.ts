@@ -1015,3 +1015,117 @@ export async function ingredientHistory(
     }));
   });
 }
+
+/* ---------------------------------------------------------------------------
+ * Importar inventario desde Excel
+ * ---------------------------------------------------------------------------
+ * Lo que la pantalla ya comparó y la persona confirmó. Tres partes, en este
+ * orden: datos del insumo (mínimo, proveedor, categoría, sección), insumos
+ * nuevos y, al final, las cantidades, que entran con `count_stock` como un
+ * conteo físico (movimiento «ajuste», quita la marca «Por verificar»). Nada
+ * se borra. Solo administración, porque cambia datos del catálogo.
+ */
+export interface InventoryImportInput {
+  updates: {
+    id: string;
+    min?: number;
+    supplier?: string | null;
+    kind?: IngredientKind;
+    section?: IngredientSection;
+  }[];
+  creates: {
+    name: string;
+    unit: "g" | "ml" | "pza";
+    stock: number;
+    min: number;
+    supplier: string | null;
+    kind: IngredientKind;
+    section: IngredientSection;
+  }[];
+  counts: CountLine[];
+}
+
+export async function applyInventoryImport(
+  input: InventoryImportInput,
+): Promise<ActionResult<{ updated: number; created: number; counted: number }>> {
+  return run(requireAdmin, async (staff) => {
+    const updates = Array.isArray(input?.updates) ? input.updates : [];
+    const creates = Array.isArray(input?.creates) ? input.creates : [];
+    const counts = Array.isArray(input?.counts) ? input.counts : [];
+    if (updates.length + creates.length + counts.length === 0) {
+      throw new ValidationError("No hay cambios que aplicar.");
+    }
+    if (updates.length > 500 || creates.length > 200 || counts.length > 500) {
+      throw new ValidationError("El archivo trae demasiados renglones.");
+    }
+    const supabase = db();
+
+    // Se valida todo antes de escribir nada.
+    const patches = updates.map((u) => {
+      const patch: {
+        min_stock?: number;
+        supplier?: string | null;
+        kind?: IngredientKind;
+        section?: IngredientSection;
+      } = {};
+      if (u.min !== undefined) patch.min_stock = reqNumber(u.min, "El mínimo", { min: 0, max: 1_000_000 });
+      if (u.supplier !== undefined) patch.supplier = optText(u.supplier, 80);
+      if (u.kind !== undefined) patch.kind = oneOf(u.kind, INGREDIENT_KIND_IDS, "La categoría");
+      if (u.section !== undefined) patch.section = oneOf(u.section, INGREDIENT_SECTION_IDS, "La sección");
+      return { id: reqId(u.id, "El insumo"), patch };
+    });
+    const rows = creates.map((c) => ({
+      name: reqText(c.name, "El nombre del insumo", 120),
+      unit: oneOf(c.unit, ["g", "ml", "pza"] as const, "La unidad"),
+      stock: reqNumber(c.stock, "La existencia", { min: 0, max: 1_000_000 }),
+      min_stock: reqNumber(c.min, "El mínimo", { min: 0, max: 1_000_000 }),
+      weekly_use: 0,
+      supplier: optText(c.supplier, 80),
+      kind: oneOf(c.kind, INGREDIENT_KIND_IDS, "La categoría"),
+      section: oneOf(c.section, INGREDIENT_SECTION_IDS, "La sección"),
+      is_packaging: false,
+    }));
+    const lines = counts.map((l) => ({
+      ingredientId: reqId(l.ingredientId, "El insumo"),
+      counted: reqNumber(l.counted, "El conteo", { min: 0, max: 1_000_000 }),
+    }));
+
+    let updated = 0;
+    for (const { id, patch } of patches) {
+      if (!Object.keys(patch).length) continue;
+      const { error } = await supabase.from("ingredients").update(patch).eq("id", id);
+      if (error) throw new Error(error.message);
+      updated++;
+    }
+
+    let created = 0;
+    for (const row of rows) {
+      const { data, error } = await supabase.from("ingredients").insert(row).select("id").single();
+      if (error) throw new Error(error.message);
+      created++;
+      if (row.stock > 0 && data) {
+        const { error: mErr } = await supabase.from("inventory_movements").insert({
+          ingredient_id: data.id,
+          delta: row.stock,
+          stock_after: row.stock,
+          reason: "entrada",
+          staff_id: staff.id,
+          note: "Alta desde Excel",
+        });
+        if (mErr) throw new Error(mErr.message);
+      }
+    }
+
+    let counted = 0;
+    if (lines.length) {
+      const { data, error } = await supabase.rpc("count_stock", {
+        p_counts: lines,
+        p_staff_id: staff.id,
+      });
+      if (error) throw new Error(error.message);
+      counted = Array.isArray(data) ? data.length : 0;
+    }
+
+    return { updated, created, counted };
+  });
+}
