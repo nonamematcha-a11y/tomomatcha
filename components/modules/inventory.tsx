@@ -14,6 +14,7 @@ import {
 } from "@/lib/actions";
 import { saveProduct } from "@/lib/actions-admin";
 import { useDerived, useStore } from "@/lib/store";
+import { buildXlsx, colName, type XlsxSheet, type XlsxStyle } from "@/lib/xlsx-lite";
 import { dayKeyLabel, money, shortDate, time, unitLabel, weekday } from "@/lib/format";
 import {
   INGREDIENT_KINDS,
@@ -80,6 +81,16 @@ function knownSuppliers(ingredients: Ingredient[]): string[] {
   );
 }
 
+/** Colores de las etiquetas CATEGORIA tal como están en el Excel de Valeria. */
+const XLSX_KIND: Record<keyof typeof INGREDIENT_KINDS, { fill: string; color: string }> = {
+  liquido: { fill: "E6D5F7", color: "6F42A6" },
+  insumo: { fill: "FBD3B8", color: "B04A12" },
+  empaque: { fill: "CFE2F3", color: "1F5A96" },
+  produccion: { fill: "D9EAD3", color: "38761D" },
+  reposteria: { fill: "F4CCCC", color: "990000" },
+  venta: { fill: "C9D3E8", color: "3C4A6B" },
+};
+
 const SECTION_ORDER = new Map(INGREDIENT_SECTIONS.map((s, i) => [s.id, i]));
 
 function ratioFor(ing: Ingredient): number {
@@ -116,10 +127,6 @@ function daysText(days: number | null): string {
   return `Duración estimada: ${n} día${n === 1 ? "" : "s"}`;
 }
 
-function csvCell(value: string | number): string {
-  const text = String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
 
 const EMPTY_FORM: IngredientInput = {
   name: "",
@@ -285,20 +292,25 @@ export function InventoryModule() {
     });
 
   /*
-   * El archivo sale con el formato del Excel de inventario de TomoMatcha: las
-   * mismas columnas en el mismo orden (CATEGORIA, PRODUCTO, CANTIDAD,
-   * PROVEEDOR y las dos fechas) y un renglón por sección. Lo que el sistema
-   * sabe de más (mínimo, estado, cuánto comprar, costo) va después, para que
-   * quien sólo quiere su hoja de siempre pueda ignorarlo.
+   * El archivo sale como un Excel de verdad (.xlsx) con la plantilla de
+   * inventario de TomoMatcha: título amarillo, encabezado crema, franja roja
+   * por sección, la categoría con su color y en amarillo el producto y la
+   * cantidad de lo que está bajo mínimo, igual que lo marcaba Valeria a mano.
+   * Las columnas A–F son las suyas; de la G en adelante, bajo «DATOS DEL
+   * SISTEMA», lo que el sistema agrega.
    */
-  const exportCsv = () => {
-    const header = [
+  const exportXlsx = () => {
+    const FONT = "Roboto Mono";
+    const base: XlsxStyle = { font: FONT, size: 10, align: "center", border: true, color: "231C16" };
+    const head = [
       "CATEGORIA",
       "PRODUCTO",
       "CANTIDAD",
       "PROVEEDOR",
       "FECHA DE PREPARACION/ ENTREGA",
       "FECHA DE SALIDA",
+    ];
+    const sys = [
       "MÍNIMO",
       "ESTADO",
       "POR VERIFICAR",
@@ -307,6 +319,10 @@ export function InventoryModule() {
       "COSTO POR UNIDAD",
       "VALOR",
     ];
+    const width = head.length + sys.length;
+    const lastCol = colName(width - 1);
+    const kindOrder = Object.keys(INGREDIENT_KINDS);
+
     // Las fechas salen del lote más reciente de Preparados con el mismo nombre.
     const norm = (t: string) => t.trim().toLowerCase();
     const lots = new Map<string, { producedOn: string; expiresOn: string }>();
@@ -315,38 +331,92 @@ export function InventoryModule() {
       .sort((x, y) => x.producedOn.localeCompare(y.producedOn))) {
       lots.set(norm(lot.name), { producedOn: lot.producedOn, expiresOn: lot.expiresOn });
     }
-    const rows: (string | number)[][] = [["INVENTARIO"], header];
+    const longDate = (key: string) => dayKeyLabel(key, { weekday: "long", day: "numeric", month: "long" });
+
+    const rows: XlsxSheet["rows"] = [
+      {
+        height: 22,
+        cells: [
+          { v: "INVENTARIO", s: { ...base, fill: "F1C232", bold: true, size: 11 } },
+          ...Array.from({ length: head.length - 1 }, () => ({ v: null, s: { ...base, fill: "F1C232" } })),
+          { v: "DATOS DEL SISTEMA", s: { ...base, fill: "D9D9D9", bold: true } },
+          ...Array.from({ length: sys.length - 1 }, () => ({ v: null, s: { ...base, fill: "D9D9D9" } })),
+        ],
+      },
+      {
+        height: 32,
+        cells: [
+          ...head.map((h) => ({ v: h, s: { ...base, fill: "FFE599", wrap: true } })),
+          ...sys.map((h) => ({ v: h, s: { ...base, fill: "EFEFEF", wrap: true } })),
+        ],
+      },
+    ];
+    const merges = [`A1:${colName(head.length - 1)}1`, `${colName(head.length)}1:${lastCol}1`];
+
     for (const sec of INGREDIENT_SECTIONS) {
       const list = state.ingredients
         .filter((i) => i.section === sec.id)
-        .sort((x, y) => x.kind.localeCompare(y.kind) || x.name.localeCompare(y.name, "es"));
+        .sort(
+          (x, y) =>
+            kindOrder.indexOf(x.kind) - kindOrder.indexOf(y.kind) || x.name.localeCompare(y.name, "es"),
+        );
       if (!list.length) continue;
-      rows.push([sec.label.toUpperCase()]);
+      const r = rows.length + 1;
+      rows.push({
+        height: 18,
+        cells: Array.from({ length: width }, (_, i) => ({
+          v: i === 0 ? sec.label.toUpperCase() : null,
+          s: { ...base, fill: "E06666", color: "FFFFFF", bold: true },
+        })),
+      });
+      // Combinada sobre las columnas de la plantilla, para que el nombre quede
+      // centrado ahí; las del sistema solo llevan el color.
+      merges.push(`A${r}:${colName(head.length - 1)}${r}`, `${colName(head.length)}${r}:${lastCol}${r}`);
+
       for (const ing of list) {
         const p = projectionFor(ing, usage?.[ing.id]);
         const lot = lots.get(norm(ing.name));
-        rows.push([
-          INGREDIENT_KINDS[ing.kind].label.toUpperCase(),
-          ing.name,
-          unitLabel(ing.stock, ing.unit),
-          ing.supplier ?? "",
-          lot ? dayKeyLabel(lot.producedOn) : "",
-          lot ? dayKeyLabel(lot.expiresOn) : "",
-          ing.min ? unitLabel(ing.min, ing.unit) : "",
-          LEVEL_META[stockLevel(ing)].label,
-          ing.reviewNote ?? "",
-          p.suggested > 0 ? unitLabel(p.suggested, ing.unit) : "",
-          p.days === null ? "" : Math.floor(p.days),
-          ing.unitCost > 0 ? costLabel(ing.unitCost, ing.unit, currency) : "",
-          ing.unitCost > 0 ? Math.round(Math.max(ing.stock, 0) * ing.unitCost * 100) / 100 : "",
-        ]);
+        const kind = XLSX_KIND[ing.kind];
+        const low = ing.min > 0 && ing.stock <= ing.min;
+        const mark: XlsxStyle = low ? { ...base, fill: "FFFF00" } : base;
+        const stock = Math.round(ing.stock * 1000) / 1000;
+        rows.push({
+          cells: [
+            { v: INGREDIENT_KINDS[ing.kind].label.toUpperCase(), s: { ...base, fill: kind.fill, color: kind.color } },
+            { v: ing.name, s: mark },
+            { v: ing.unit === "pza" ? stock : `${stock} ${ing.unit}`, s: mark },
+            { v: ing.supplier ?? "", s: ing.supplier === "TM" ? { ...base, color: "6AA84F" } : base },
+            { v: lot ? longDate(lot.producedOn) : "", s: { ...base, color: "6AA84F" } },
+            { v: lot ? longDate(lot.expiresOn) : "", s: { ...base, color: "CC0000" } },
+            { v: ing.min ? unitLabel(ing.min, ing.unit) : "", s: base },
+            {
+              v: ing.stock <= 0 && ing.min <= 0 ? "Sin existencia" : LEVEL_META[stockLevel(ing)].label,
+              s: low ? { ...base, color: "CC0000", bold: true } : base,
+            },
+            { v: ing.reviewNote ?? "", s: { ...base, align: "left", wrap: true, size: 9 } },
+            { v: p.suggested > 0 ? unitLabel(p.suggested, ing.unit) : "", s: base },
+            { v: p.days === null ? "" : Math.floor(p.days), s: base },
+            { v: ing.unitCost > 0 ? costLabel(ing.unitCost, ing.unit, currency) : "", s: base },
+            {
+              v: ing.unitCost > 0 ? Math.round(Math.max(ing.stock, 0) * ing.unitCost * 100) / 100 : "",
+              s: base,
+            },
+          ],
+        });
       }
     }
-    const csv = `\uFEFF${rows.map((r) => r.map(csvCell).join(",")).join("\r\n")}`;
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+
+    const blob = buildXlsx({
+      name: "Inventario",
+      rows,
+      merges,
+      freezeRows: 2,
+      widths: [15, 34, 18, 18, 24, 18, 12, 14, 44, 14, 14, 16, 12],
+    });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `inventario-${state.todayKey}.csv`;
+    link.download = `inventario-${state.todayKey}.xlsx`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -446,7 +516,7 @@ export function InventoryModule() {
               <Button variant="ghost" onClick={() => setPurchase(null)}>
                 📥 Registrar compra
               </Button>
-              <Button variant="ghost" onClick={exportCsv}>
+              <Button variant="ghost" onClick={exportXlsx}>
                 Exportar a Excel
               </Button>
             </div>
