@@ -372,10 +372,20 @@ function buildSections(ctx: ManualContext): Section[] {
           text: "Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se capturan a mano cada día — cada venta descuenta sola lo que dice la receta del producto. Lo que sí se registra a mano es lo que entra (mercancía recibida), lo que se tira (merma) y el conteo físico de la barra.",
         },
         {
+          kind: "lista",
+          title: "Igual que el Excel de inventario",
+          items: [
+            "La lista va por secciones: Materia prima, Preparaciones, Postres y Merch, con la etiqueta de categoría de color de cada insumo.",
+            "Cada insumo guarda dónde se compra. «Compra sugerida» abre la lista de compras separada por proveedor, para copiarla a WhatsApp o registrar lo que llegó.",
+            "Lo marcado «Revisar» se cargó aproximado: cuéntalo y la marca se quita.",
+            "«Descargar para Excel» sale con las mismas columnas del Excel de siempre.",
+          ],
+        },
+        {
           kind: "pasos",
           title: "Dar de alta un insumo",
           items: [
-            "Pulsa «Nuevo insumo» y escribe su nombre.",
+            "Pulsa «Nuevo insumo», escribe su nombre y elige su sección, su categoría y dónde se compra.",
             "Elige la unidad con la que se mide: gramos, mililitros o piezas.",
             "Opcional: define el nivel objetivo, es decir, cuánto cabe cuando está lleno.",
             "Fija el umbral de alerta. Si hay nivel objetivo, puedes fijarlo como porcentaje («avisar al 25 %») y el mínimo se calcula solo.",

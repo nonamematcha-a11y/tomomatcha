@@ -89,6 +89,12 @@ export type IngredientRow = {
   par_level: number | null;
   /** Costo por unidad (g, ml o pza), promedio ponderado de las compras (`…0017`). */
   unit_cost: number;
+  /** Bloque y categoría del inventario de TomoMatcha (`…0018`). */
+  section: "materia_prima" | "preparaciones" | "postres" | "merch";
+  kind: "liquido" | "insumo" | "empaque" | "produccion" | "reposteria" | "venta";
+  supplier: string | null;
+  /** Lo que decía el Excel cuando la cifra se cargó aproximada; null = contada. */
+  review_note: string | null;
   created_at: string;
   updated_at: string;
 }

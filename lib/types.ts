@@ -43,8 +43,40 @@ export interface Ingredient {
   parLevel: number | null;
   /** Costo por unidad (g, ml o pza), promedio de las compras. 0 = sin costo. */
   unitCost: number;
+  /** Bloque del inventario de TomoMatcha (materia prima, preparaciones…). */
+  section: IngredientSection;
+  /** Etiqueta de la columna CATEGORIA del Excel. */
+  kind: IngredientKind;
+  /** A quién se le compra. La compra sugerida se agrupa por esto. */
+  supplier: string | null;
+  /** Si no es null, la cifra se cargó aproximada y hay que contarla. */
+  reviewNote: string | null;
   active: boolean;
 }
+
+/*
+ * Secciones y categorías del inventario, copiadas del Excel con el que
+ * TomoMatcha llevaba el almacén (01/12). El orden es el del Excel; los colores
+ * son los de sus etiquetas, para que se reconozcan de un vistazo.
+ */
+export type IngredientSection = "materia_prima" | "preparaciones" | "postres" | "merch";
+export type IngredientKind = "liquido" | "insumo" | "empaque" | "produccion" | "reposteria" | "venta";
+
+export const INGREDIENT_SECTIONS: { id: IngredientSection; label: string; emoji: string }[] = [
+  { id: "materia_prima", label: "Materia prima", emoji: "📦" },
+  { id: "preparaciones", label: "Preparaciones", emoji: "🫙" },
+  { id: "postres", label: "Postres", emoji: "🍰" },
+  { id: "merch", label: "Merch", emoji: "🧢" },
+];
+
+export const INGREDIENT_KINDS: Record<IngredientKind, { label: string; chip: string }> = {
+  liquido: { label: "Líquido", chip: "bg-[#E7D9F5] text-[#5B3F86]" },
+  insumo: { label: "Insumo", chip: "bg-[#FAD3BC] text-[#8A3A16]" },
+  empaque: { label: "Empaque", chip: "bg-[#CFE3F7] text-[#22507E]" },
+  produccion: { label: "Producción", chip: "bg-[#D5ECCF] text-[#2E6A2A]" },
+  reposteria: { label: "Repostería", chip: "bg-[#F8D3D3] text-[#8E2424]" },
+  venta: { label: "Venta", chip: "bg-[#D3DAEA] text-[#36425E]" },
+};
 
 /** Un renglón del historial de un insumo. */
 export interface IngredientMovement {

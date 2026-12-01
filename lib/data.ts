@@ -127,6 +127,10 @@ function toIngredient(row: IngredientRow): Ingredient {
     isPackaging: row.is_packaging,
     parLevel: row.par_level === null ? null : num(row.par_level),
     unitCost: num(row.unit_cost ?? 0),
+    section: row.section ?? "materia_prima",
+    kind: row.kind ?? "insumo",
+    supplier: row.supplier ?? null,
+    reviewNote: row.review_note ?? null,
     active: row.active,
   };
 }

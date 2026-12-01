@@ -32,8 +32,15 @@ import {
   type SalesHistoryFilters,
   type ServiceMode,
   PROJECTION_DAYS,
+  INGREDIENT_KINDS,
+  INGREDIENT_SECTIONS,
+  type IngredientKind,
   type IngredientMovement,
+  type IngredientSection,
 } from "./types";
+
+const INGREDIENT_SECTION_IDS = INGREDIENT_SECTIONS.map((s) => s.id) as readonly IngredientSection[];
+const INGREDIENT_KIND_IDS = Object.keys(INGREDIENT_KINDS) as IngredientKind[];
 
 /* ============================================================================
  * Acciones de operación diaria: cobrar, mover comandas, inventario, clientes y
@@ -376,6 +383,9 @@ export async function setStock(
 
     if (current.error || !current.data) throw new Error("El insumo no existe.");
 
+    // Contarlo es justo lo que pedía la marca «Revisar».
+    await supabase.from("ingredients").update({ review_note: null }).eq("id", id).not("review_note", "is", null);
+
     const delta = Math.round((target - num(current.data.stock)) * 1000) / 1000;
     if (delta === 0) return target;
 
@@ -407,6 +417,9 @@ export interface IngredientInput {
   stock?: number;
   /** Costo por unidad capturado a mano (por g, ml o pza). Las compras lo recalculan. */
   unitCost?: number | null;
+  section?: IngredientSection;
+  kind?: IngredientKind;
+  supplier?: string | null;
 }
 
 export async function saveIngredient(
@@ -420,6 +433,9 @@ export async function saveIngredient(
       min_stock: reqNumber(input.min, "El umbral de alerta", { min: 0 }),
       weekly_use: reqNumber(input.weeklyUse ?? 0, "El uso semanal", { min: 0 }),
       is_packaging: !!input.isPackaging,
+      section: oneOf(input.section ?? "materia_prima", INGREDIENT_SECTION_IDS, "La sección"),
+      kind: oneOf(input.kind ?? "insumo", INGREDIENT_KIND_IDS, "La categoría"),
+      supplier: optText(input.supplier, 80),
       par_level:
         input.parLevel === null || input.parLevel === undefined
           ? null
