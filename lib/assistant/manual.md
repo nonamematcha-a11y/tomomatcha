@@ -189,7 +189,7 @@ Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está e
 - Los precios no se pueden editar en la caja. El servidor los vuelve a leer del menú al cobrar (precio del producto, cargo de la leche, precio de los extras). Para cambiar un precio hay que hacerlo en Productos (administrador).
 
 ### 5.4 Para aquí o para llevar (importa para el inventario)
-- **Para llevar** descuenta, además de los ingredientes, el **empaque** (vasos, tapas, popotes, bolsas: los insumos marcados «Es empaque»).
+- **Para llevar** descuenta, además de los ingredientes, el **empaque** (vasos, tapas, popotes, bolsas: los insumos marcados «Es empaque»). En bebidas con frío/caliente, se descuenta el empaque de la temperatura elegida (vaso frío o vaso caliente, según la receta del producto).
 - **Para aquí** no descuenta empaque: se sirve en loza. Con Inventario encendido y empaque registrado, el ticket lo recuerda con una línea: «Se descuentan vasos, tapas y demás empaque.» o «No se descuenta empaque: se sirve en loza.»
 - La caja siempre arranca en «Para llevar» y **vuelve a «Para llevar» después de cada venta**. Es a propósito: si el cajero olvida cambiarlo, el sistema descuenta empaque de más y no de menos, que es el error más barato de corregir en el conteo.
 
@@ -576,7 +576,7 @@ Pestaña «Costos y margen»:
 - Tres cifras: **Margen promedio** (de los productos con receta y todos sus costos), **Sin receta** (productos activos que no descuentan inventario ni tienen costo) e **Insumos sin costo**.
 - Si falta el costo de algún insumo sale «Falta el costo de:» con botones que abren su ficha.
 - Tabla de productos activos: **Producto**, **Precio**, **Cuesta** (suma de su receta por el costo de cada insumo), **Deja** (precio menos costo) y **Margen** (%, con barra; en naranja si es menor a 50%). Ordenada del margen más bajo al más alto; los productos sin receta van al final. Debajo del nombre avisa «Sin receta» o «Falta costo de …».
-- Cómo se calcula: la leche elegida se cuenta con la **leche de la casa** (la primera leche disponible con insumo ligado), incluye el **empaque** (como un pedido para llevar) y **no incluye extras**, que se cobran aparte. No descuenta descuentos ni propinas.
+- Cómo se calcula: la leche elegida se cuenta con la **leche de la casa** (la primera leche disponible con insumo ligado), incluye el **empaque** (como un pedido para llevar; si hay empaque «Solo frío» y «Solo caliente», cuenta la versión más cara) y **no incluye extras**, que se cobran aparte. No descuenta descuentos ni propinas.
 - El costo de un insumo se captura solo al registrar compras con lo pagado, o a mano en «Editar insumo».
 
 ### 12.7 Cuánto lleva cada producto [Solo administradores]
@@ -720,6 +720,8 @@ Formulario «Nuevo producto» / «Editar producto»:
 7. Interruptores **«Activo en el menú»** y **«Marcar como popular»** (la insignia «Popular» es solo visual: no cambia el orden).
 8. **«Personalización permitida»**: **Leche**, **Dulzor**, **Temperatura**, **Extras**. Solo aparece en la caja lo que el producto permita.
 9. **Receta · lo que descuenta cada venta**: filas de insumo + cantidad. La primera opción de la lista es **«Leche elegida por el cliente»** (descuenta la leche que se pida en la caja; enciende «Leche» y no se puede apagar mientras esté en la receta). Botón «+ Agregar renglón».
+   - Si el producto permite **Temperatura**, cada renglón (menos la leche) trae un selector **«Siempre» / «Solo frío» / «Solo caliente»**. Sirve para el empaque: el vaso Jaguar, su tapa y el popote van en «Solo frío»; el vaso y la tapa calientes en «Solo caliente». Al cobrar se descuenta sólo lo que corresponde a lo que se pidió, y al quitar o cambiar un renglón del ticket se devuelve lo mismo. En la ficha del producto, esos renglones muestran la etiqueta «Solo frío» o «Solo caliente».
+   - Si el producto **no** permite Temperatura, el selector no aparece y todos los renglones se usan siempre.
 10. **«Crear producto»** / **«Guardar cambios»**. Avisos «Producto creado» / «Producto actualizado».
 
 Reglas de la receta: máximo 30 renglones; no repetir insumo («La receta repite un insumo. Súmalo en un solo renglón.»); cantidades entre 0.001 y 100 000. Un producto **sin receta se vende, pero no descuenta nada**; la etiqueta «Sin receta» lo avisa (con Inventario encendido).

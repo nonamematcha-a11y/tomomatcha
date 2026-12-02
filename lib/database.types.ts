@@ -162,6 +162,8 @@ export type ProductRecipeItemRow = {
   ingredient_id: string | null;
   is_milk: boolean;
   qty: number;
+  /** `…0019`: «frio» / «caliente» = sólo con esa temperatura; null = siempre. */
+  temperature: "frio" | "caliente" | null;
 }
 
 export type CustomerRow = {

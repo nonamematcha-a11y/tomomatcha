@@ -1803,7 +1803,9 @@ function ShoppingSheet({
  * Cuánto cuesta hacer cada producto según su receta y el costo de sus
  * insumos, y cuánto deja. La leche elegida se calcula con la leche de la casa
  * (la primera disponible); los extras se cobran aparte y no entran. Incluye
- * el empaque, es decir, el costo «para llevar».
+ * el empaque, es decir, el costo «para llevar». Si la receta trae renglones
+ * de «solo frío» y «solo caliente», se toma la versión que cuesta más, para
+ * no presumir un margen que una de las dos no deja.
  */
 function CostsPanel({ onOpenIngredient }: { onOpenIngredient: (id: string) => void }) {
   const { state, currency } = useStore();
@@ -1813,14 +1815,17 @@ function CostsPanel({ onOpenIngredient }: { onOpenIngredient: (id: string) => vo
     .filter((p) => p.active)
     .map((p) => {
       let cost = 0;
+      const byTemp = { frio: 0, caliente: 0 };
       const missing: Ingredient[] = [];
       for (const item of p.recipe) {
         const id = item.ingredientId === "milk" ? houseMilk?.ingredientId ?? null : item.ingredientId;
         const ing = id ? byId.get(id) : undefined;
         if (!ing) continue;
         if (ing.unitCost <= 0) missing.push(ing);
-        cost += item.qty * ing.unitCost;
+        if (item.temperature) byTemp[item.temperature] += item.qty * ing.unitCost;
+        else cost += item.qty * ing.unitCost;
       }
+      cost += Math.max(byTemp.frio, byTemp.caliente);
       const margin = p.price - cost;
       const pct = p.price > 0 ? (margin / p.price) * 100 : 0;
       return { p, cost, margin, pct, missing, hasRecipe: p.recipe.length > 0 };

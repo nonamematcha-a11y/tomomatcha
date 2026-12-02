@@ -54,6 +54,8 @@ export interface RecipeInput {
   /** `"milk"` = la leche que elija el cliente */
   ingredientId: string | "milk";
   qty: number;
+  /** Sólo con esta temperatura (vaso frío o caliente); null = siempre. */
+  temperature?: "frio" | "caliente" | null;
 }
 
 export interface ProductInput {
@@ -74,7 +76,7 @@ export interface ProductInput {
   recipe: RecipeInput[];
 }
 
-function normalizeRecipe(recipe: RecipeInput[]): RecipeInput[] {
+function normalizeRecipe(recipe: RecipeInput[], hasTemperature: boolean): RecipeInput[] {
   if (recipe.length > 30) {
     throw new ValidationError("Una receta no puede pasar de 30 renglones.");
   }
@@ -94,6 +96,13 @@ function normalizeRecipe(recipe: RecipeInput[]): RecipeInput[] {
         min: 0.001,
         max: 100_000,
       }),
+      // La marca sólo tiene sentido si el producto ofrece frío/caliente; sin
+      // esa opción el ticket no guarda temperatura y el renglón se usaría
+      // siempre. La leche nunca se marca (lo exige también la base).
+      temperature:
+        hasTemperature && key !== "milk" && item.temperature
+          ? oneOf(item.temperature, ["frio", "caliente"] as const, "La temperatura del renglón")
+          : null,
     };
   });
 }
@@ -114,6 +123,7 @@ async function writeRecipe(productId: string, recipe: RecipeInput[]) {
       ingredient_id: item.ingredientId === "milk" ? null : item.ingredientId,
       is_milk: item.ingredientId === "milk",
       qty: item.qty,
+      temperature: item.temperature ?? null,
     })),
   );
   if (error) throw new Error(error.message);
@@ -123,7 +133,7 @@ export async function saveProduct(
   input: ProductInput,
 ): Promise<ActionResult<string>> {
   return run(requireAdmin, async () => {
-    const recipe = normalizeRecipe(input.recipe ?? []);
+    const recipe = normalizeRecipe(input.recipe ?? [], !!input.mods?.temperature);
     const usesMilk = recipe.some((r) => r.ingredientId === "milk");
     if (usesMilk && !input.mods?.milk) {
       throw new ValidationError(

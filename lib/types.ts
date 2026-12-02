@@ -122,6 +122,11 @@ export interface RecipeItem {
   /** `"milk"` se resuelve con la leche que elige el cliente en el punto de venta */
   ingredientId: string | "milk";
   qty: number;
+  /**
+   * Sólo se usa cuando la bebida se pide así (`…0019_empaque_temperatura.sql`).
+   * Sin valor se usa siempre. Sirve para el empaque: vaso frío o caliente.
+   */
+  temperature?: Temperature | null;
 }
 
 export interface ModifierSupport {
