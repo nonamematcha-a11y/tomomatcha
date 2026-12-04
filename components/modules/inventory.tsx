@@ -25,6 +25,7 @@ import {
   PROJECTION_DAYS,
   stockLevel,
   type Ingredient,
+  type IngredientKind,
   type IngredientSection,
   type IngredientMovement,
   type StockLevel,
@@ -50,6 +51,11 @@ import {
 
 type StockFilter = "todos" | "alerta" | "ok" | "revisar";
 type SectionFilter = "todas" | IngredientSection;
+type KindFilter = "todas" | IngredientKind;
+
+/** Orden fijo de las categorías dentro de cada sección: líquidos, insumos, empaque… */
+const KIND_ORDER = Object.keys(INGREDIENT_KINDS) as IngredientKind[];
+const kindRank = (k: IngredientKind) => KIND_ORDER.indexOf(k);
 
 const LEVEL_META: Record<
   StockLevel,
@@ -190,6 +196,7 @@ export function InventoryModule() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<StockFilter>("todos");
   const [section, setSection] = useState<SectionFilter>("todas");
+  const [kind, setKind] = useState<KindFilter>("todas");
   const [shopping, setShopping] = useState(false);
   const [imported, setImported] = useState<ImportAnalysis | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -287,9 +294,15 @@ export function InventoryModule() {
         filter === "todos" ||
         (filter === "revisar" ? !!ing.reviewNote : filter === "alerta" ? isAlert : !isAlert);
       const matchesSection = section === "todas" || ing.section === section;
-      return matchesQuery && matchesFilter && matchesSection;
+      const matchesKind = kind === "todas" || ing.kind === kind;
+      return matchesQuery && matchesFilter && matchesSection && matchesKind;
     })
+    // Dentro de cada sección van juntos los de la misma categoría (todos los
+    // líquidos, luego los insumos…, pedido de TomoMatcha 04/12); dentro de la
+    // categoría, primero lo que está bajo mínimo.
     .sort((a, b) => {
+      const byKind = kindRank(a.kind) - kindRank(b.kind);
+      if (byKind) return byKind;
       const aAlert = a.stock <= a.min;
       const bAlert = b.stock <= b.min;
       if (aAlert !== bAlert) return aAlert ? -1 : 1;
@@ -659,6 +672,35 @@ export function InventoryModule() {
                 })}
               </div>
 
+              {/* Tipo de insumo, contado dentro de la sección elegida. */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted">Tipo</span>
+                {(["todas", ...KIND_ORDER] as KindFilter[]).map((k) => {
+                  const inSection = state.ingredients.filter((i) => section === "todas" || i.section === section);
+                  const n = k === "todas" ? inSection.length : inSection.filter((i) => i.kind === k).length;
+                  if (k !== "todas" && !n) return null;
+                  const active = kind === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setKind(k)}
+                      className={cx(
+                        "focus-ring rounded-full px-3 py-1.5 text-[11px] font-extrabold transition",
+                        k === "todas"
+                          ? active
+                            ? "bg-ink text-paper"
+                            : "bg-ink/10 text-ink hover:bg-ink/20"
+                          : cx(INGREDIENT_KINDS[k].chip, active ? "ring-2 ring-ink ring-offset-1" : "opacity-80 hover:opacity-100"),
+                      )}
+                    >
+                      {k === "todas" ? "Todos" : INGREDIENT_KINDS[k].label} · {n}
+                    </button>
+                  );
+                })}
+              </div>
+
               {visible.length ? (
                 <div className="space-y-5">
                   {INGREDIENT_SECTIONS.map((sec) => ({ ...sec, items: visible.filter((i) => i.section === sec.id) }))
@@ -676,13 +718,29 @@ export function InventoryModule() {
                     <span className="w-6" />
                   </div>
                   <ul className="divide-y divide-line">
-                    {group.items.map((ing) => {
+                    {group.items.map((ing, idx) => {
                       const meta = LEVEL_META[stockLevel(ing)];
+                      const newKind = idx === 0 || group.items[idx - 1].kind !== ing.kind;
                       const proj = projections.get(ing.id) ?? null;
                       const short = proj?.days !== null && proj?.days !== undefined && proj.days < 3;
                       const scale = Math.max(ing.parLevel ?? 0, ing.min * 2, ing.stock, 1);
                       return (
                         <li key={ing.id}>
+                          {newKind ? (
+                            <p className="flex items-center gap-2 bg-cream/40 px-5 py-1.5">
+                              <span
+                                className={cx(
+                                  "rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide",
+                                  INGREDIENT_KINDS[ing.kind].chip,
+                                )}
+                              >
+                                {INGREDIENT_KINDS[ing.kind].label}
+                              </span>
+                              <span className="text-[11px] font-bold text-muted">
+                                {group.items.filter((x) => x.kind === ing.kind).length}
+                              </span>
+                            </p>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => setDetailId(ing.id)}
@@ -1115,6 +1173,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
     .sort(
       (a, b) =>
         (SECTION_ORDER.get(a.section) ?? 0) - (SECTION_ORDER.get(b.section) ?? 0) ||
+        kindRank(a.kind) - kindRank(b.kind) ||
         a.name.localeCompare(b.name, "es"),
     );
   const filled = Object.entries(values).filter(([, v]) => v.trim() !== "");
