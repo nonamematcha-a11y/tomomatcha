@@ -85,17 +85,30 @@ interface DraftLine {
   notes: string;
 }
 
-/** Renglón de opciones del modal: etiqueta a la izquierda y botones chicos. */
-function OptionRow({ label, children }: { label: string; children: ReactNode }) {
+/** Grupo del menú de opciones: tarjeta blanca con título y lo elegido a la derecha. */
+function OptionCard({
+  label,
+  value,
+  flush,
+  children,
+}: {
+  label: string;
+  value?: string;
+  flush?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="grid gap-1.5 sm:grid-cols-[92px_minmax(0,1fr)] sm:items-center sm:gap-3">
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">{label}</p>
-      <div className="flex flex-wrap gap-1.5">{children}</div>
-    </div>
+    <section className="overflow-hidden rounded-2xl border border-line bg-white">
+      <div className={cx("flex items-center justify-between gap-3 px-4 pt-3", flush ? "pb-2" : "")}>
+        <p className="eyebrow">{label}</p>
+        {value ? <span className="truncate text-xs font-bold text-muted">{value}</span> : null}
+      </div>
+      <div className={flush ? "border-t border-line" : "px-4 pb-4 pt-2.5"}>{children}</div>
+    </section>
   );
 }
 
-/** Botón tipo píldora: neutro, y en Carbón cuando está elegido. */
+/** Opción tipo píldora: la elegida en Tomo verde con ✓. */
 function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
@@ -103,10 +116,11 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       aria-pressed={on}
       onClick={onClick}
       className={cx(
-        "focus-ring rounded-full border px-3 py-1.5 text-xs font-bold transition",
-        on ? "border-ink bg-ink text-paper" : "border-line bg-white text-ink hover:border-ink/40",
+        "focus-ring rounded-full border-2 px-3 py-1.5 text-xs font-bold transition sm:px-4 sm:py-2 sm:text-sm",
+        on ? "border-matcha-deep bg-matcha-deep text-paper" : "border-line bg-paper text-ink hover:border-matcha",
       )}
     >
+      {on ? "✓ " : ""}
       {children}
     </button>
   );
@@ -1494,164 +1508,150 @@ export function PosModule() {
       <Modal
         open={!!draft && !!draftProduct}
         onClose={() => setDraft(null)}
-        wide
         title={draftProduct ? `${draftProduct.emoji} ${draftProduct.name}` : ""}
       >
         {draft && draftProduct ? (
-          <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_230px]">
-            {/* Rediseño 04/12 (estilo Loyverse): opciones compactas a la
-                izquierda, en renglones con botones chicos, y a la derecha el
-                resumen con el desglose, la nota, la cantidad y «Agregar». En
-                celular el resumen baja y queda fijo abajo. */}
-            <div className="space-y-4">
-              {draftProduct.desc ? <p className="-mt-2 text-sm text-muted">{draftProduct.desc}</p> : null}
+          <div className="space-y-3">
+            {/* Misma estructura y orden que el menú original (cantidad, leche,
+                dulzor, temperatura, extras, notas), rediseñada el 04/12: cada
+                grupo en su tarjeta con lo elegido a la derecha del título,
+                opciones más claras y el botón de agregar fijo abajo. */}
+            <p className="-mt-3 text-sm text-muted">
+              {money(draftProduct.price, currency)}
+              {draftProduct.desc ? ` · ${draftProduct.desc}` : ""}
+            </p>
 
-              {draftProduct.mods.temperature ? (
-                <OptionRow label="Temperatura">
-                  {(["caliente", "frio"] as Temperature[]).map((t) => (
-                    <Pill key={t} on={draft.temperature === t} onClick={() => setDraft({ ...draft, temperature: t })}>
-                      {TEMP_EMOJI[t]} {TEMP_LABEL[t]}
-                    </Pill>
-                  ))}
-                </OptionRow>
-              ) : null}
-
-              {draftProduct.mods.milk ? (
-                <OptionRow label="Leche">
-                  {availableMilks.length ? (
-                    availableMilks.map((m) => (
-                      <Pill key={m.id} on={draft.milkId === m.id} onClick={() => setDraft({ ...draft, milkId: m.id })}>
-                        {m.name}
-                        {m.surcharge > 0 ? <span className="ml-1 opacity-70">+{money(m.surcharge, currency)}</span> : null}
-                      </Pill>
-                    ))
-                  ) : (
-                    <span className="text-xs text-muted">No hay leches activas.</span>
-                  )}
-                </OptionRow>
-              ) : null}
-
-              {draftProduct.mods.sweetness ? (
-                <OptionRow label="Dulzor">
-                  {SWEETNESS_STEPS.map((s) => (
-                    <Pill key={s} on={draft.sweetness === s} onClick={() => setDraft({ ...draft, sweetness: s })}>
-                      {sweetnessLabel(s)}
-                    </Pill>
-                  ))}
-                </OptionRow>
-              ) : null}
-
-              {draftProduct.mods.extras && availableExtras.length ? (
-                <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-muted">Extras</p>
-                  <ul className="mt-1.5 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
-                    {availableExtras.map((e) => {
-                      const on = draft.extraIds.includes(e.id);
-                      return (
-                        <li key={e.id}>
-                          <button
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() =>
-                              setDraft({
-                                ...draft,
-                                extraIds: on ? draft.extraIds.filter((id) => id !== e.id) : [...draft.extraIds, e.id],
-                              })
-                            }
-                            className={cx(
-                              "focus-ring flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition",
-                              on ? "bg-matcha-mist" : "hover:bg-cream/60",
-                            )}
-                          >
-                            <span
-                              aria-hidden
-                              className={cx(
-                                "flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-extrabold",
-                                on ? "border-matcha-deep bg-matcha-deep text-paper" : "border-ink/30 bg-white",
-                              )}
-                            >
-                              {on ? "✓" : ""}
-                            </span>
-                            <span className={cx("min-w-0 flex-1 break-words", on ? "font-bold text-ink" : "text-ink")}>{e.name}</span>
-                            <span className="shrink-0 text-xs font-bold text-muted">+{money(e.price, currency)}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-
-            {/* Resumen */}
-            <aside className="sticky bottom-0 -mx-6 -mb-6 border-t border-line bg-paper px-6 pb-6 pt-3 md:static md:m-0 md:rounded-2xl md:border md:bg-white md:p-4">
-              <dl className="hidden space-y-1 text-xs md:block">
-                <div className="flex justify-between gap-2">
-                  <dt className="min-w-0 truncate text-ink">{draftProduct.name}</dt>
-                  <dd className="text-ink">{money(draftProduct.price, currency)}</dd>
-                </div>
-                {(() => {
-                  const milk = state.milks.find((m) => m.id === draft.milkId);
-                  return milk && milk.surcharge > 0 ? (
-                    <div className="flex justify-between gap-2 text-muted">
-                      <dt className="min-w-0 truncate">{milk.name}</dt>
-                      <dd>+{money(milk.surcharge, currency)}</dd>
-                    </div>
-                  ) : null;
-                })()}
-                {draft.extraIds.map((id) => {
-                  const e = state.extras.find((x) => x.id === id);
-                  return e ? (
-                    <div key={id} className="flex justify-between gap-2 text-muted">
-                      <dt className="min-w-0 truncate">{e.name}</dt>
-                      <dd>+{money(e.price, currency)}</dd>
-                    </div>
-                  ) : null;
-                })}
-                <div className="flex justify-between gap-2 border-t border-line pt-1.5 font-extrabold text-ink">
-                  <dt>Por unidad</dt>
-                  <dd>{money(draftUnit, currency)}</dd>
-                </div>
-              </dl>
-
-              <Input
-                value={draft.notes}
-                onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-                placeholder="Nota para barra (opcional)"
-                aria-label="Nota para barra"
-                maxLength={200}
-                className="mb-3 py-2 text-sm md:mt-3"
-              />
-
-              <div className="flex items-center gap-2 md:flex-col md:items-stretch">
-                <div className="flex items-center justify-between rounded-full border border-line bg-white md:justify-center">
+            <OptionCard label="Cantidad">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted">¿Cuántos?</span>
+                <div className="flex items-center gap-1 rounded-full bg-cream p-1">
                   <button
                     type="button"
                     onClick={() => setDraft({ ...draft, qty: Math.max(1, draft.qty - 1) })}
                     disabled={draft.qty <= 1}
                     aria-label="Restar una unidad"
-                    className="focus-ring h-10 w-10 rounded-full text-lg font-extrabold text-ink disabled:opacity-30"
+                    className="focus-ring h-9 w-9 rounded-full bg-white text-lg font-extrabold text-ink shadow-sm disabled:opacity-35"
                   >
                     −
                   </button>
-                  <span className="w-8 text-center text-base font-extrabold text-ink" aria-label="Cantidad">
-                    {draft.qty}
-                  </span>
+                  <span className="display w-9 text-center text-xl text-ink">{draft.qty}</span>
                   <button
                     type="button"
                     onClick={() => setDraft({ ...draft, qty: Math.min(99, draft.qty + 1) })}
                     disabled={draft.qty >= 99}
                     aria-label="Sumar una unidad"
-                    className="focus-ring h-10 w-10 rounded-full text-lg font-extrabold text-ink disabled:opacity-30"
+                    className="focus-ring h-9 w-9 rounded-full bg-white text-lg font-extrabold text-ink shadow-sm disabled:opacity-35"
                   >
                     +
                   </button>
                 </div>
-                <Button variant="matcha" className="flex-1" onClick={confirmDraft}>
-                  {draft.lineKey ? "Guardar" : "Agregar"} · {money(draftUnit * draft.qty, currency)}
-                </Button>
               </div>
-            </aside>
+            </OptionCard>
+
+            {draftProduct.mods.milk ? (
+              <OptionCard label="Leche" value={state.milks.find((m) => m.id === draft.milkId)?.name}>
+                {availableMilks.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {availableMilks.map((m) => (
+                      <Pill key={m.id} on={draft.milkId === m.id} onClick={() => setDraft({ ...draft, milkId: m.id })}>
+                        {m.name}
+                        {m.surcharge > 0 ? <span className="ml-1 font-semibold opacity-75">+{money(m.surcharge, currency)}</span> : null}
+                      </Pill>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted">No hay leches activas en la carta.</p>
+                )}
+              </OptionCard>
+            ) : null}
+
+            {draftProduct.mods.sweetness ? (
+              <OptionCard label="Dulzor" value={draft.sweetness !== undefined ? sweetnessLabel(draft.sweetness) : undefined}>
+                <div className="flex flex-wrap gap-2">
+                  {SWEETNESS_STEPS.map((s) => (
+                    <Pill key={s} on={draft.sweetness === s} onClick={() => setDraft({ ...draft, sweetness: s })}>
+                      {sweetnessLabel(s)}
+                    </Pill>
+                  ))}
+                </div>
+              </OptionCard>
+            ) : null}
+
+            {draftProduct.mods.temperature ? (
+              <OptionCard label="Temperatura" value={draft.temperature ? TEMP_LABEL[draft.temperature] : undefined}>
+                <div className="flex flex-wrap gap-2">
+                  {(["caliente", "frio"] as Temperature[]).map((t) => (
+                    <Pill key={t} on={draft.temperature === t} onClick={() => setDraft({ ...draft, temperature: t })}>
+                      {TEMP_LABEL[t]} {TEMP_EMOJI[t]}
+                    </Pill>
+                  ))}
+                </div>
+              </OptionCard>
+            ) : null}
+
+            {draftProduct.mods.extras && availableExtras.length ? (
+              <OptionCard
+                label="Extras"
+                value={draft.extraIds.length ? `${draft.extraIds.length} elegido${draft.extraIds.length === 1 ? "" : "s"}` : "Opcional"}
+                flush
+              >
+                <ul className="divide-y divide-line">
+                  {availableExtras.map((e) => {
+                    const on = draft.extraIds.includes(e.id);
+                    return (
+                      <li key={e.id}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            setDraft({
+                              ...draft,
+                              extraIds: on ? draft.extraIds.filter((id) => id !== e.id) : [...draft.extraIds, e.id],
+                            })
+                          }
+                          className={cx(
+                            "focus-ring flex w-full items-center gap-3 px-4 py-3 text-left transition",
+                            on ? "bg-matcha-mist/70" : "hover:bg-cream/50",
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className={cx(
+                              "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 text-[11px] font-extrabold transition",
+                              on ? "border-matcha-deep bg-matcha-deep text-paper" : "border-line bg-white",
+                            )}
+                          >
+                            {on ? "✓" : ""}
+                          </span>
+                          <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink">{e.name}</span>
+                          <span className={cx("shrink-0 text-xs font-extrabold", on ? "text-matcha-deep" : "text-muted")}>
+                            +{money(e.price, currency)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </OptionCard>
+            ) : null}
+
+            <OptionCard label="Notas para barra" value="Opcional">
+              <Input
+                value={draft.notes}
+                onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
+                placeholder="Ej. sin popote, nombre para el vaso…"
+                aria-label="Notas para barra"
+                maxLength={200}
+                className="rounded-full"
+              />
+            </OptionCard>
+
+            <div className="sticky -bottom-6 -mx-6 -mb-6 border-t border-line bg-paper px-6 pb-6 pt-3">
+              <Button variant="matcha" size="lg" className="w-full" onClick={confirmDraft}>
+                {draft.lineKey ? "Guardar" : "Agregar"}
+                {draft.qty > 1 ? ` ${draft.qty}` : ""} · {money(draftUnit * draft.qty, currency)}
+              </Button>
+            </div>
           </div>
         ) : null}
       </Modal>
