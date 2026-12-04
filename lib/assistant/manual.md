@@ -157,13 +157,13 @@ Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está e
    - Si el producto se puede personalizar (lleva un **punto naranja** en la esquina de arriba de la foto), se abre su ventana para elegir leche, dulzor, temperatura, extras y notas.
    - Si no se personaliza, entra directo a la orden.
    - El botón **+** junto al precio hace lo mismo que tocar la tarjeta: en un producto personalizable (punto naranja) abre su ventana de opciones; en uno sin opciones lo agrega al momento y, si ya hay un renglón igual, sube su cantidad.
-2. En la ventana de personalización (debajo del nombre va el precio base), según lo que permita ese producto (solo aparece lo personalizable), en este orden:
-   - **Temperatura**: dos botones grandes, «🔥 Caliente» (se pinta naranja) y «🧊 Frío» (se pinta verde). Por omisión caliente.
-   - **Leche**: una tarjeta por cada leche disponible con «Sin costo» o «+$X» debajo. Por omisión viene la primera leche disponible.
-   - **Dulzor**: barra de cinco partes: «Sin azúcar», 25 %, 50 %, 75 % y 100 %. Por omisión 50 %.
-   - **Extras**: mosaico de dos columnas; cada tarjeta con el nombre, «+$X» y un círculo que se marca con ✓. El título dice cuántos van elegidos («Extras · 1 elegido»).
-   - **Nota para barra**: va plegada como «📝 Agregar nota para barra»; al tocarla aparece el campo (hasta 200 caracteres). Se ve en la comanda de la barra.
-3. Abajo hay una barra fija que no se mueve al bajar: la **cantidad** (− y +, de 1 a 99) y el botón **«Agregar · $X»** con el total ya calculado. El renglón entra a la orden.
+2. La ventana de personalización tiene dos partes (en celular, una abajo de la otra). A la izquierda, según lo que permita ese producto (solo aparece lo personalizable), un renglón por opción con botones chicos; el elegido se pinta en negro:
+   - **Temperatura**: «🔥 Caliente» o «🧊 Frío». Por omisión caliente.
+   - **Leche**: un botón por leche disponible; las que tienen cargo lo muestran («Oatly avena +$15»). Por omisión la primera.
+   - **Dulzor**: «Sin azúcar», 25 %, 50 %, 75 % o 100 %. Por omisión 50 %.
+   - **Extras**: lista con casilla, nombre y «+$X».
+   A la derecha, el **resumen**: el producto con su precio, la leche y los extras con cargo, y «Por unidad»; debajo el campo **«Nota para barra (opcional)»** (hasta 200 caracteres, se ve en la comanda), la **cantidad** (− y +, de 1 a 99) y el botón **«Agregar · $X»**. En celular el resumen se reduce a nota, cantidad y botón, fijos abajo.
+3. Pulsa **«Agregar · $X»**. El renglón entra a la orden.
 4. Repite con los demás productos. Cada renglón de la orden muestra su cantidad en un círculo negro (sin botones + ni −). Para **cambiar la cantidad** o cualquier otra cosa, tócalo en la orden: se abre su ventana con la cantidad (− y +) y el botón «Guardar · $X». En productos sin opciones, tocar otra vez su **+** en el catálogo también sube la cantidad. Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
 5. **¿A nombre de?** (opcional, hasta 40 letras): el nombre del cliente. Sale grande en la comanda para llamarlo en barra. Si el ticket va ligado a un cliente de lealtad, se usa el nombre de ese cliente.
 6. Pulsa **«Continuar al cobro →»**.
