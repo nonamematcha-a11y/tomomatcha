@@ -22,7 +22,7 @@ Convenciones:
 **Cómo se usa en un turno normal:**
 1. Iniciar sesión con el correo.
 2. Punto de venta: armar el ticket, elegir «Para aquí» o «Para llevar», elegir el pago y pulsar «Cobrar».
-3. Comandas: mover el pedido por los estados Por hacer → Listo → Entregado.
+3. Comandas: marcar el pedido como entregado (Por hacer → Entregado).
 4. Al terminar el día, un administrador hace el Corte de caja.
 
 **Dos perfiles:**
@@ -119,7 +119,7 @@ Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está e
 2. **Aviso de carta vacía** (solo si no hay productos), con «Crear productos» y «Cargar catálogo».
 3. **Venta por hora**: barras por hora de hoy, desde las 7 (o la primera venta) hasta la hora actual. La hora actual va marcada y la de más venta va más oscura con la etiqueta «Mejor hora · N:00».
 4. **Cómo se cobró**: barra partida y lista con Efectivo y Tarjeta (y Mercado Pago solo si hubo), con tickets y monto de cada uno, y el enlace a Corte de caja.
-5. **En barra ahora**: los pedidos en curso (Por hacer o Listo) de cualquier día, hasta 5, con folio, nombre del cliente, productos, estado y «hace N min» (en rojo desde 20 minutos). Botón «Ver comandas».
+5. **En barra ahora**: los pedidos en curso (Por hacer) de cualquier día, hasta 5, con folio, nombre del cliente, productos, estado y «hace N min» (en rojo desde 20 minutos). Botón «Ver comandas».
 6. **Avisos**: una sola lista con los preparados que vencen hoy, mañana o ya caducaron (🫙, en rojo) y los insumos en el mínimo o por debajo (📦, en ámbar, «existencia de mínimo»). Hasta 6, cada uno lleva a su pantalla. Si no hay nada dice «Todo en orden».
 7. **Últimos 7 días**: total de la semana y una barra por día; la de hoy en negro con la etiqueta «Hoy». Botón «Reportes».
 8. **Top productos**: hasta 5 por unidades, con las ventas cargadas en la aplicación (aproximadamente 9 días). Los borrados del menú dicen «(fuera del menú)».
@@ -389,15 +389,15 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 ### 10.1 Pantalla
 - Cabecera: «Barra · flujo de pedidos» y el título «Comandas». No tiene botones: para cobrar se va al Punto de venta desde el menú. Ya no hay «Pantalla completa» ni «+ Nueva venta».
 - Si no hay pedidos activos aparece «La barra está al día» con el botón «Abrir punto de venta».
-- Cada columna lleva en su encabezado un punto y el contador de su color, y una línea de color debajo; las columnas se separan con una línea vertical. Columnas y sus textos vacíos: **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.»), **Listo** («Sin pedidos listos por entregar.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador.
+- Cada columna lleva en su encabezado un punto y el contador de su color, y una línea de color debajo; las columnas se separan con una línea vertical. Son **dos columnas** (pedido de TomoMatcha, 04/12; antes había una de «Listo»): **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador. Los tickets viejos que hubieran quedado en «Listo» aparecen en Por hacer.
 - Ya no existe la columna «En preparación». Un ticket viejo que se quedó en ese estado aparece en «Por hacer» y avanza igual.
-- Por hacer y Listo ordenan de la más antigua a la más nueva. **Entregado** va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
+- Por hacer ordena de la más antigua a la más nueva. **Entregado** va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
 - Desde tablet se ven las tres columnas juntas. Solo en celular se desliza de lado.
 
 ### 10.2 La tarjeta de un pedido
 - Arriba: el folio (#12) y la hora en que se cobró.
 - A la derecha: «hace N min» mientras no esté entregado. **Menos de 10 minutos** se ve normal, **desde 10** en naranja y **desde 20** cambia a una etiqueta roja «⚠ N min» y el borde de la tarjeta se vuelve rojo y más grueso. Al entregarse muestra «✔ HH:MM».
-- **Colores tipo semáforo**: cada tarjeta lleva el borde del color de su columna, el fondo de la página no cambia. **Por hacer** en naranja, **Listo** en amarillo y **Entregado** en verde tenue (la tarjeta se ve un poco más apagada porque ya no pide atención). El rojo solo aparece en pedidos de 20 minutos o más.
+- **Colores tipo semáforo**: cada tarjeta lleva el borde del color de su columna, el fondo de la página no cambia. **Por hacer** en naranja y **Entregado** en verde tenue (la tarjeta se ve un poco más apagada porque ya no pide atención). El rojo solo aparece en pedidos de 20 minutos o más.
 - El contador corre desde que se cobró; **no se reinicia** al cambiar de estado. Se recalcula con cada actualización de pantalla (cada ~15 segundos), no cada segundo.
 - Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale primero, **grande, en mayúsculas y resaltado en amarillo**, para llamarlo al entregar.
 - Debajo, la etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
@@ -405,11 +405,10 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 - Pie: total; si hubo propina, «incluye $X de propina»; el método de pago.
 
 ### 10.3 Cómo avanza un pedido
-1. **Por hacer** → botón **«Marcar listo»**.
-2. **Listo** → botón **«Entregar»**.
-3. **Entregado**: termina el flujo. No tiene botones.
+1. **Por hacer** → botón **«Marcar entregado»**.
+2. **Entregado**: termina el flujo.
 
-- En **Listo**, el botón **←** lo regresa a «Por hacer» si te adelantaste. Desde **Entregado no se puede regresar** con los botones.
+- Si te adelantaste, en la tarjeta entregada está el botón **«↩ Regresar a por hacer»**.
 - Cualquier cuenta activa (empleado o administrador) puede mover pedidos. No pide confirmación ni muestra aviso.
 - Mover un pedido **no cambia dinero ni inventario**: los estados son de la barra, no de la caja.
 - Se puede seguir moviendo comandas aunque el corte del día ya esté hecho.
@@ -438,7 +437,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 - Un selector de día: «Últimos días (todo lo cargado)», «Hoy» o cualquiera de los días con ventas dentro de lo cargado. Sin buscador. Para fechas más viejas, el histórico de Reportes.
 - Lista de tickets de la ventana cargada (últimos ~9 días más abiertos de cualquier día), del más nuevo al más antiguo. **Un ticket de hace más de 9 días no se puede cancelar, borrar ni editar desde ninguna pantalla**; solo se puede ver en el histórico de Reportes.
 - Tarjetas: «Tickets», «Productos» (suma unidades e incluye cancelados aunque diga «Renglones cobrados») e «Importe» (sin contar cancelados).
-- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Por hacer», «Listo», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con botones − y + para la cantidad, «Quitar», y abajo la fila «Agregar» para sumar un producto.
+- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Por hacer», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con botones − y + para la cantidad, «Quitar», y abajo la fila «Agregar» para sumar un producto.
 
 ### 11.2 Tres acciones que NO son lo mismo
 
@@ -475,7 +474,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 - **Agregar**: en la fila «Agregar» elige el producto (aparece con su precio), la leche si el producto la lleva («Leche de la casa» por omisión), la cantidad con − y +, y pulsa **«Agregar»**. Aviso «Producto agregado». Desde aquí no se eligen extras, dulzor ni temperatura; si hacen falta, cobra el producto aparte en el Punto de venta.
 - El **precio lo pone el sistema** (el del menú en ese momento, más el cargo de la leche). Subtotal, descuento del ticket y total se recalculan; la propina se conserva.
 - **Inventario**: lo que se agrega o se sube descuenta su receta como una venta (sin empaque si era para aquí). Lo que se baja devuelve sus insumos, sin devolver nunca más de lo que el ticket descontó.
-- Si el ticket ya estaba «Listo» o «Entregado» y se agregan productos o se sube una cantidad, **vuelve a «Nuevo»** en Comandas para que barra prepare lo que falta.
+- Si el ticket ya estaba «Entregado» y se agregan productos o se sube una cantidad, **vuelve a «Nuevo»** en Comandas para que barra prepare lo que falta.
 - Errores: «El ticket está cancelado; ya no se puede cambiar», «El corte del día de este ticket ya se cerró; cambiarlo descuadraría la caja», «El producto "X" ya no está en el menú».
 
 ### 11.5 Borrar un ticket

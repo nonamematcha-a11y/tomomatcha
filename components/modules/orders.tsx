@@ -38,7 +38,7 @@ const DELIVERED_CAP = 6;
 /**
  * Tablero tipo semáforo (pedido de Alejandro, 29/11): cada columna tiene su
  * color de la marca en el borde de las tarjetas y en su encabezado, nunca en
- * el fondo. Por hacer en Naranja 01, Listo en Tiger y Entregado en Tomo verde
+ * el fondo. Por hacer en Naranja 01 y Entregado en Tomo verde
  * tenue (ya no pide atención). El rojo queda reservado para el pedido que
  * lleva demasiado: desde WAIT_LATE_MIN minutos el borde se vuelve rojo y la
  * etiqueta muestra ⚠.
@@ -210,21 +210,23 @@ function OrderCard({ order }: { order: Order }) {
         </div>
       </div>
 
+      {delivered ? (
+        <div className="mt-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              void submit(() => moveOrder(order.id, -1), { silent: true })
+            }
+          >
+            ↩ Regresar a por hacer
+          </Button>
+        </div>
+      ) : null}
+
       {order.status !== "entregado" && order.status !== "cancelado" ? (
         <div className="mt-3 flex items-center gap-2">
-          {order.status === "listo" ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              aria-label="Regresar estado"
-              onClick={() =>
-                void submit(() => moveOrder(order.id, -1), { silent: true })
-              }
-            >
-              ←
-            </Button>
-          ) : null}
           <Button
             variant="matcha"
             size="sm"
@@ -314,11 +316,11 @@ export function OrdersModule() {
         count: deliveredToday.length,
       };
     }
-    // «Por hacer» recoge también los tickets viejos que quedaron «en preparación».
+    // «Por hacer» recoge también los tickets viejos «en preparación» o «listo».
     const list = state.orders
       .filter((o) =>
         status === "nuevo"
-          ? o.status === "nuevo" || o.status === "preparando"
+          ? o.status === "nuevo" || o.status === "preparando" || o.status === "listo"
           : o.status === status,
       )
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -330,7 +332,7 @@ export function OrdersModule() {
       <PageHeader
         eyebrow="Barra · flujo de pedidos"
         title="Comandas"
-        desc="Tres pasos: por hacer, listo y entregado. Un toque mueve cada pedido. El tablero se actualiza solo cada pocos segundos."
+        desc="Dos pasos: por hacer y entregado. Un toque marca cada pedido como entregado. El tablero se actualiza cada pocos segundos."
       />
 
       {!activeOrders.length ? (
@@ -350,7 +352,7 @@ export function OrdersModule() {
         />
       ) : null}
 
-      <div className="scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
+      <div className="scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
         {columns.map((col) => (
           <section
             key={col.status}

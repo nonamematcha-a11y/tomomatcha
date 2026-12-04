@@ -444,19 +444,20 @@ export const UNIT_LABELS: Record<Unit, string> = {
 };
 
 /**
- * Estados por los que avanza una comanda en la barra. Son tres pasos: por
- * hacer, listo y entregado. «preparando» sigue existiendo en la base para los
- * tickets viejos, pero ya no se ofrece: se trata como «por hacer».
+ * Estados por los que avanza una comanda en la barra. Son dos pasos: por hacer
+ * y entregado (TomoMatcha, 04/12; antes había un paso «listo» en medio).
+ * «preparando» y «listo» siguen existiendo en la base para tickets viejos,
+ * pero ya no se ofrecen: se tratan como «por hacer».
  */
-export const ORDER_FLOW: OrderStatus[] = ["nuevo", "listo", "entregado"];
+export const ORDER_FLOW: OrderStatus[] = ["nuevo", "entregado"];
 
 export const STATUS_META: Record<
   OrderStatus,
   { label: string; action: string }
 > = {
-  nuevo: { label: "Por hacer", action: "Marcar listo" },
-  preparando: { label: "Por hacer", action: "Marcar listo" },
-  listo: { label: "Listo", action: "Entregar" },
+  nuevo: { label: "Por hacer", action: "Marcar entregado" },
+  preparando: { label: "Por hacer", action: "Marcar entregado" },
+  listo: { label: "Por hacer", action: "Marcar entregado" },
   entregado: { label: "Entregado", action: "" },
   cancelado: { label: "Cancelado", action: "" },
 };

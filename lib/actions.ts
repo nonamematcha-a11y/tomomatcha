@@ -183,8 +183,11 @@ export async function moveOrder(
       throw new ValidationError("Un ticket cancelado ya no se mueve.");
     }
 
-    // Un ticket viejo «en preparación» cuenta como «por hacer».
-    const status = current.data.status === "preparando" ? "nuevo" : current.data.status;
+    // Un ticket viejo «en preparación» o «listo» cuenta como «por hacer».
+    const status =
+      current.data.status === "preparando" || current.data.status === "listo"
+        ? "nuevo"
+        : current.data.status;
     const index = ORDER_FLOW.indexOf(status);
     const next =
       ORDER_FLOW[
