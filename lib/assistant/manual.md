@@ -354,7 +354,7 @@ Lo que **no** se puede cambiar desde la pantalla: el nombre del negocio y la mon
 Detalle: el formulario de Ajustes se carga una vez al abrir la pantalla. Si otro administrador cambia ajustes mientras lo tienes abierto, no se actualiza solo; recarga la página antes de guardar para no pisar sus cambios.
 
 ### 9.2 Logo del negocio
-Botón «Subir logo» / «Cambiar logo» y «Quitar» (sin confirmación). Máximo 25 MB por imagen. El logo solo se muestra en esta tarjeta de Ajustes. Si el servicio de imágenes no está configurado, en lugar del botón dice «Para subir imágenes falta configurar…»; eso lo resuelve quien instaló el sistema.
+Botón «Subir logo» / «Cambiar logo» y «Quitar» (sin confirmación). Máximo 25 MB por imagen. El logo solo se muestra en esta tarjeta de Ajustes. Si el servicio de imágenes no está configurado, en lugar del botón dice «La carga de imágenes está desactivada en este ambiente.» (pasa en el ambiente de pruebas); en el formulario de producto dice «La carga de fotos está desactivada en este ambiente. Se muestra el emoji del producto.». En producción lo resuelve quien instaló el sistema.
 
 ### 9.3 Módulos (interruptores)
 Se aplican al instante al tocarlos (no hay botón de guardar) y **cambian el comportamiento real** del sistema, no solo lo que se ve. Aviso: «Módulo actualizado».

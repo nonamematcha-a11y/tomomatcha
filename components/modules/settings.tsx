@@ -299,8 +299,8 @@ export function SettingsModule() {
           </div>
         </div>
         <p className="mt-3 text-xs leading-5 text-muted">
-          Los archivos se guardan en Cloudflare R2, no en la base de datos: así las
-          imágenes pesadas no encarecen ni frenan la operación.
+          Las imágenes se guardan en un servicio de almacenamiento aparte de la
+          base de datos, para que no afecten la velocidad del sistema.
         </p>
       </Card>
 
@@ -402,10 +402,10 @@ export function SettingsModule() {
         <p className="eyebrow">Equipo</p>
         <h2 className="display mt-1 text-xl text-ink">Quién puede entrar</h2>
         <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
-          Las cuentas se crean iniciando sesión con Clerk, pero no tienen acceso
-          hasta que las actives aquí. Los administradores ven todo; los empleados
-          entran a Punto de venta, Comandas, Inventario y Productos, sin corte de
-          caja, reportes ni ajustes.
+          Las cuentas se crean al iniciar sesión por primera vez, pero no tienen
+          acceso hasta que se activan aquí. Los administradores ven todo; los
+          empleados entran a Punto de venta, Comandas, Corte de caja, Inventario y
+          Productos, sin reportes ni ajustes.
         </p>
 
         <div className="mt-4 space-y-2.5">

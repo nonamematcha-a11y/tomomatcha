@@ -1503,11 +1503,8 @@ function ProductForm({
               </>
             ) : (
               <p className="text-xs leading-5 text-muted">
-                Para subir fotos falta configurar Cloudflare R2 (ver{" "}
-                <code className="rounded bg-cream px-1 py-0.5 text-[11px]">
-                  INSTRUCCIONES.md
-                </code>
-                ). Mientras tanto se usa el emoji.
+                La carga de fotos está desactivada en este ambiente. Se muestra el
+                emoji del producto.
               </p>
             )}
           </div>

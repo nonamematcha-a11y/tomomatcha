@@ -674,11 +674,7 @@ export function ImageUpload({
   if (!state.media.configured) {
     return (
       <p className="text-xs leading-5 text-muted">
-        Para subir imágenes falta configurar Cloudflare R2 (ver{" "}
-        <code className="rounded bg-cream px-1 py-0.5 text-[11px]">
-          INSTRUCCIONES.md
-        </code>
-        ).
+        La carga de imágenes está desactivada en este ambiente.
       </p>
     );
   }
