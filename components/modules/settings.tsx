@@ -512,7 +512,7 @@ export function SettingsModule() {
           <li className="flex items-center justify-between gap-3 py-3">
             <span className="min-w-0">
               <span className="block font-bold text-ink">
-                Autenticación · Clerk
+                Inicio de sesión
               </span>
               <span className="text-xs text-muted">
                 Inicio de sesión y cuentas del equipo
@@ -523,26 +523,21 @@ export function SettingsModule() {
           <li className="flex items-center justify-between gap-3 py-3">
             <span className="min-w-0">
               <span className="block font-bold text-ink">
-                Imágenes y media · Cloudflare R2
+                Imágenes
               </span>
               <span className="text-xs text-muted">
-                {state.media.configured
-                  ? state.media.publicBase
-                    ? "Con dominio público configurado"
-                    : "Sirviendo por la aplicación (sin dominio público)"
-                  : "Falta configurar las llaves de R2"}
+                {state.media.configured ? "Fotos de productos y logotipo" : "No disponible en este ambiente"}
               </span>
             </span>
             <Badge tone={state.media.configured ? "matcha" : "amber"}>
-              {state.media.configured ? "Conectado" : "Pendiente"}
+              {state.media.configured ? "Conectado" : "Desactivado"}
             </Badge>
           </li>
         </ul>
         {!state.media.configured ? (
           <p className="mt-3 rounded-xl2 border border-amber/30 bg-amber/5 p-4 text-xs leading-5 text-ink">
-            Sin R2 todo funciona igual, pero no se pueden subir fotos de productos
-            ni el logo. El paso a paso está en{" "}
-            <code className="rounded bg-cream px-1 py-0.5">INSTRUCCIONES.md</code>.
+            La carga de fotos de productos y del logotipo está desactivada en este
+            ambiente. El resto del sistema funciona con normalidad.
           </p>
         ) : null}
       </Card>

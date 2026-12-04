@@ -246,43 +246,43 @@ Cualquier persona activa del equipo puede hacer el corte del día (quien cierra 
 Cierra el día: separa lo cobrado en efectivo de lo cobrado con tarjeta o pagos digitales y concilia el efectivo contra lo que hay físicamente. Mientras el corte esté cerrado, el punto de venta no cobra.
 
 ### 7.1 La pantalla
-Cabecera: «Corte de caja». Tarjetas de resumen:
-- **Venta total de hoy**: suma de todos los tickets de hoy no cancelados, con propina (dice cuánta propina incluye).
-- **Efectivo esperado**: lo cobrado en **efectivo** hoy (incluye la propina cobrada en efectivo, porque físicamente está en el cajón). Dice «Incluye $X de propina» si hay.
-- **Tarjeta** y **Mercado Pago** (si Mercado Pago está encendido) o una sola tarjeta «Tarjeta y otros» (si está apagado): cuánto se cobró con esos métodos.
+Cabecera: «Corte de caja». Cuatro tarjetas de resumen:
+- **Venta total del día**: suma de todos los tickets del día no cancelados, con propina (dice cuánta propina incluye).
+- **Ventas en efectivo**: lo cobrado en efectivo (incluye la propina en efectivo).
+- **Ventas con tarjeta**: lo cobrado con tarjeta. Si algún ticket viejo quedó como «Mercado Pago», se suma aquí, porque la terminal de Mercado Pago cobra con tarjeta.
+- **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
 
-En «Cierre de hoy»: **«Concilia el efectivo del turno»**, con «Efectivo esperado», la línea «Propina en efectivo» (cuánto de lo que hay en el cajón es propina) y, si en Ajustes se configuró un fondo de caja, «Fondo de caja: $X se quedan como fondo».
+En «Cierre de hoy», **«Conciliación de efectivo»**: Fondo de apertura (el del primer turno del día), Ventas en efectivo, Propina en efectivo (si hubo) y **Efectivo esperado en caja**. A la derecha, «Ventas del día por forma de pago» con Efectivo y Tarjeta.
 
 ### 7.2 Cómo se hace el corte
-1. Revisa «Efectivo esperado».
-2. Cuenta el dinero del cajón.
-3. Escribe la cifra en **«Efectivo contado»**. El sistema calcula al instante «Cuadra perfecto ✓», «Sobran $X» o «Faltan $X».
-4. Opcional: escribe una explicación en «Notas del corte (opcional)» (hasta 400 caracteres).
-5. Pulsa **«Confirmar corte del día»**.
-6. Aparece el aviso «Corte registrado» con «La caja cuadró exacta.», «Sobraron $X en el cajón.» o «Faltaron $X en el cajón.»
-7. **Animación de cierre**: baja una cortina metálica oscura con el logo TM en amarillo, «Día cerrado», «Buenas noches, [nombre]. Hasta mañana.» y tres etiquetas: lo vendido, los tickets y «Caja cuadrada ✓» o la diferencia. Se levanta con un toque («Toca para ver los resultados») o sola a los pocos segundos. Sale igual al cerrar con «🌙 Cerrar día» desde el Punto de venta. Con «reducir movimiento» aparece sin moverse.
+1. Cuenta **todo** el dinero de la caja, con el fondo incluido.
+2. Escribe la cifra en **«Efectivo contado en caja (incluye el fondo)»**. El sistema dice al instante «El efectivo coincide ✓», «Sobrante de $X» o «Faltante de $X».
+3. Opcional: escribe una explicación en «Notas del corte (opcional)» (hasta 400 caracteres).
+4. Pulsa **«Confirmar corte del día»**.
+5. Aparece el aviso «Corte registrado» con «La caja cuadró exacta.», «Sobraron $X en el cajón.» o «Faltaron $X en el cajón.»
+6. **Animación de cierre**: baja una cortina metálica oscura con el logo TM en amarillo, «Día cerrado», «Buenas noches, [nombre]. Hasta mañana.» y tres etiquetas: lo vendido, los tickets y «Caja cuadrada ✓» o la diferencia. Se levanta con un toque o sola a los pocos segundos. Sale igual al cerrar con «🌙 Cerrar día» desde el Punto de venta. Con «reducir movimiento» aparece sin moverse.
 
-A partir de ese momento el punto de venta queda en pausa.
+Después del corte no se pueden registrar más ventas del día; solo un administrador puede reabrirlo.
 
 ### 7.3 Qué significa cada número (importante para contar bien)
-- **Efectivo esperado** = suma de los totales de los tickets pagados en efectivo hoy que no están cancelados, **con propina incluida**.
-- La **diferencia** que registra el sistema es: efectivo contado − efectivo esperado.
-- **El fondo de caja NO se suma al efectivo esperado.** Es solo una referencia informativa. Por eso, para que la diferencia cuadre, el efectivo contado debe ser el dinero de las ventas del día, es decir, lo que hay en el cajón **sin** el fondo con el que abriste. Si cuentas todo el cajón incluyendo el fondo, saldrá un sobrante igual al fondo.
-- **Tarjeta y Mercado Pago** se registran, pero el sistema no los procesa ni los cuenta contra el cajón: se concilian contra el estado de cuenta de la terminal o de Mercado Pago.
-- **La propina** se guarda separada. Después del corte, el registro dice cuánta propina hubo en total y cuánta de esa fue en efectivo (la que se reparte del cajón).
+- **Efectivo esperado en caja** = fondo de apertura del primer turno + tickets del día pagados en efectivo y no cancelados, **con propina incluida**. Es lo mismo que calcula «🌙 Cerrar día» en el Punto de venta.
+- El corte guarda el **efectivo de ventas**: lo contado menos el fondo. La **diferencia** = efectivo contado − efectivo esperado en caja (es igual con o sin el fondo). Si se contó menos que el fondo, la nota del corte lo dice.
+- Si no se inició el día, el fondo es $0 y se compara solo contra las ventas en efectivo.
+- **Tarjeta** se registra, pero no se cuenta contra la caja: se compara con el reporte de la terminal.
+- **La propina** se guarda separada. Después del corte, el registro dice cuánta propina hubo en total y cuánta de esa fue en efectivo (la que se reparte de la caja).
 - Los tickets cancelados no cuentan.
 
 ### 7.4 Corte ya hecho
-La tarjeta cambia a «La caja ya está cerrada» con la insignia «Turno cerrado», quién lo cerró y a qué hora, y el resumen: efectivo esperado, efectivo contado, tarjeta y otros, propina del día (con la parte en efectivo) y la diferencia («Exacto ✓», «+$X» o «−$X»), más las notas.
+La tarjeta cambia a «La caja ya está cerrada» con la insignia «Turno cerrado», quién lo cerró y a qué hora, y el resumen: efectivo de ventas esperado, efectivo de ventas contado, tarjeta, propina del día (con la parte en efectivo) y la diferencia («Exacto ✓», «+$X» o «−$X»), más las notas.
 
 ### 7.5 Reabrir el turno
-- Botón **«Reabrir turno»** → confirma con **«Sí, reabrir»** (advierte «Se borra el corte de hoy.»; la confirmación se cancela sola a los 6 segundos).
+- Botón **«Reabrir turno»** → confirma con **«Sí, reabrir»** (advierte «Se eliminará el corte de hoy.»; la confirmación se cancela sola a los 6 segundos).
 - Efecto: se **elimina el registro del corte de hoy** y el punto de venta vuelve a cobrar. Aviso: «Turno reabierto — El punto de venta puede volver a cobrar.»
 - Cuando termines hay que **hacer el corte de nuevo**. El corte anterior no se conserva.
 - Úsalo si el corte se hizo por error o si hay que cobrar algo más ese mismo día.
 
 ### 7.6 Historial
-Abajo, «Cortes anteriores» lista los 12 más recientes: día, número de tickets, quién cerró, propina, esperado, contado y diferencia con sus notas. Si aún no hay: «Aún no hay cortes anteriores; el primero aparecerá aquí cuando cierres el día.»
+Abajo, «Cortes anteriores» lista los 12 más recientes: día, número de tickets, quién cerró, propina, esperado, contado y diferencia con sus notas. Si aún no hay: «Aún no hay cortes registrados.»
 
 ### 7.7 Reglas y límites del corte
 - **El corte siempre es del día de hoy** (día operativo del negocio). No hay forma de hacer o registrar el corte de un día anterior.
@@ -369,7 +369,7 @@ Ojo: apagar Inventario no borra nada; las ventas hechas con el módulo apagado s
 Solo aparece cuando la carta está **vacía**. Botón **«Cargar catálogo inicial»**: carga la carta base de TomoMatcha (22 productos, 26 insumos con sus recetas, 5 leches, 5 extras y 4 categorías: Matcha, Café, Té e infusiones y Bakery). Todo queda editable; las existencias arrancan en **cero** porque el inventario real se cuenta, no se adivina. Después, la tarjeta «Catálogo» solo muestra el resumen (cuántos productos e insumos hay y la fecha en que se cargó). Si ya hay productos, no se puede volver a cargar («Ya hay productos en la carta. El catálogo inicial sólo se puede cargar cuando está vacía.»).
 
 ### 9.5 Conexiones
-Tarjeta informativa con el estado del servicio de imágenes («Conectado» / «Pendiente»). Sin ese servicio todo funciona igual, solo no se pueden subir fotos de productos ni el logo.
+Tarjeta «Servicios del sistema» con Base de datos, Inicio de sesión e Imágenes, cada uno con «Conectado». Si el servicio de imágenes no está configurado (pasa en el ambiente de pruebas), dice «Desactivado» con la nota «La carga de fotos de productos y del logotipo está desactivada en este ambiente. El resto del sistema funciona con normalidad.»
 
 ### 9.6 Equipo — quién puede entrar
 Lista con las cuentas: primero las pendientes, luego las activas. En cada fila: nombre, insignias («Tú», «Pendiente»), correo, selector de rol (Administrador / Empleado) y botones.

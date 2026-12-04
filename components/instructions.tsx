@@ -688,7 +688,7 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "Lo que el corte separa",
           items: [
-            "Efectivo esperado frente a efectivo contado, con su diferencia.",
+            "Efectivo esperado en caja (fondo + ventas en efectivo) frente a efectivo contado, con su diferencia.",
             `Tarjeta y ${ctx.mercadoPagoOn ? "Mercado Pago" : "pagos digitales"}, que se registran pero no se procesan aquí: sirven para conciliar contra el estado de cuenta.`,
             "La propina del día y, aparte, la parte cobrada en efectivo, que es la que se reparte.",
             "El fondo de caja configurado en Ajustes, como referencia informativa.",
