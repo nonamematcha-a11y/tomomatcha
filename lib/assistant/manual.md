@@ -391,7 +391,7 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 - Si no hay pedidos activos aparece «La barra está al día» con el botón «Abrir punto de venta».
 - Cada columna lleva en su encabezado un punto y el contador de su color, y una línea de color debajo; las columnas se separan con una línea vertical. Son **dos columnas** (pedido de TomoMatcha, 04/12; antes había una de «Listo»): **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador. Los tickets viejos que hubieran quedado en «Listo» aparecen en Por hacer.
 - Ya no existe la columna «En preparación». Un ticket viejo que se quedó en ese estado aparece en «Por hacer» y avanza igual.
-- Por hacer ordena de la más antigua a la más nueva. **Entregado** va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
+- **Por hacer** pone la más nueva arriba (lo recién cobrado se ve sin bajar; las atrasadas se reconocen por el borde rojo). **Entregado** también va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
 - Desde tablet se ven las tres columnas juntas. Solo en celular se desliza de lado.
 
 ### 10.2 La tarjeta de un pedido

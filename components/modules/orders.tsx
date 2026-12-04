@@ -323,7 +323,9 @@ export function OrdersModule() {
           ? o.status === "nuevo" || o.status === "preparando" || o.status === "listo"
           : o.status === status,
       )
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      // La más nueva arriba (TomoMatcha, 04/12): lo recién cobrado se ve sin
+      // bajar; las atrasadas se distinguen por su borde rojo.
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return { status, orders: list, extra: 0, count: list.length };
   });
 
