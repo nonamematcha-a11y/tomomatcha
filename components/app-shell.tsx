@@ -8,7 +8,7 @@ import { useDerived, useStore } from "@/lib/store";
 import { ShiftStartOverlay } from "@/components/modules/shift";
 import { longDate } from "@/lib/format";
 import { daysUntil, type Ingredient } from "@/lib/types";
-import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
+import { SHOW_INICIO_UI, SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Icons, type IconName } from "./icons";
 import { Badge, Modal, ToastViewport, cx } from "./ui";
 
@@ -22,7 +22,10 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: "/inicio", label: "Inicio", short: "Inicio", icon: "inicio", employee: false },
+  // Inicio está oculto (ver SHOW_INICIO_UI).
+  ...(SHOW_INICIO_UI
+    ? [{ href: "/inicio", label: "Inicio", short: "Inicio", icon: "inicio", employee: false } as NavItem]
+    : []),
   { href: "/pos", label: "Punto de venta", short: "Venta", icon: "pos", employee: true },
   { href: "/comandas", label: "Comandas", short: "Comandas", icon: "comandas", employee: true },
   { href: "/inventario", label: "Inventario", short: "Inventario", icon: "inventario", employee: true },
@@ -170,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const mobilePrimary = NAV.filter((n) =>
-    ["/inicio", "/pos", "/comandas"].includes(n.href),
+    (SHOW_INICIO_UI ? ["/inicio", "/pos", "/comandas"] : ["/pos", "/comandas", "/corte"]).includes(n.href),
   );
 
   return (

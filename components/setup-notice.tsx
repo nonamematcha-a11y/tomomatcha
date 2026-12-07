@@ -111,13 +111,13 @@ export function PendingNotice({
       </p>
       <div className="flex flex-wrap gap-2 pt-2">
         <Link
-          href="/inicio"
+          href="/pos"
           className="focus-ring inline-flex items-center rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-paper hover:bg-ink-soft"
         >
           Volver a intentar
         </Link>
         <Link
-          href="/sign-in?redirect_url=/inicio"
+          href="/sign-in?redirect_url=/pos"
           className="focus-ring inline-flex items-center rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink hover:border-matcha"
         >
           Entrar con otra cuenta
@@ -144,7 +144,7 @@ export function ErrorNotice({ message }: { message: string }) {
         Quien instaló la aplicación puede revisarlo con la guía de instalación.
       </p>
       <Link
-        href="/inicio"
+        href="/pos"
         className="focus-ring inline-flex items-center rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-paper hover:bg-ink-soft"
       >
         Volver a intentar

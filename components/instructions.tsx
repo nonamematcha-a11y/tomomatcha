@@ -112,7 +112,6 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "Qué resuelve cada módulo",
           items: [
-            "Inicio — el resumen del día: ventas, pedidos abiertos, insumos en alerta y lotes por vencer. Y este manual.",
             "Punto de venta — cobrar, personalizar bebidas, aplicar promoción y propina.",
             "Comandas — el tablero de la barra: qué se está preparando y qué falta entregar.",
             "Inventario — cuánto queda de cada insumo; se descuenta solo con cada venta.",
@@ -202,7 +201,7 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "En celular",
           items: [
-            "Abajo hay una barra con lo más usado: Inicio, Venta y Comandas.",
+            "Abajo hay una barra con lo más usado: Venta, Comandas y Corte.",
             "El botón «Más» abre el resto de los módulos en una ventana.",
             "En el punto de venta, el ticket se abre con el botón inferior: ahí están los totales y el botón de cobrar.",
           ],
@@ -421,7 +420,7 @@ function buildSections(ctx: ManualContext): Section[] {
           title: "Cuándo avisa el sistema",
           items: [
             "Por debajo del mínimo el insumo se marca «resurtir».",
-            "A la mitad del mínimo pasa a «crítico» y aparece en el resumen de Inicio.",
+            "A la mitad del mínimo pasa a «crítico».",
             "Los insumos en alerta se cuentan en el número verde del menú, junto a Inventario.",
             "Todo movimiento queda registrado (quién, cuánto y por qué), así que el faltante siempre se puede rastrear.",
           ],

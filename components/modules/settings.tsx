@@ -28,6 +28,7 @@ import {
   MediaImage,
   NumberInput,
   PageHeader,
+  QrCode,
   Select,
   Toggle,
 } from "@/components/ui";
@@ -48,7 +49,7 @@ const MODULES: {
     key: "resenasGoogle",
     emoji: "⭐",
     name: "Reseñas de Google",
-    desc: "Muestra en Inicio la calificación del negocio y el QR para dejar reseña.",
+    desc: "Genera en Ajustes el QR para dejar reseña, listo para imprimir en barra.",
   },
   {
     key: "mercadoPago",
@@ -218,7 +219,7 @@ export function SettingsModule() {
           <div className="mt-2 grid gap-4">
             <Field
               label="Enlace para dejar reseña"
-              hint="Perfil de empresa de Google → Pedir reseñas → copiar enlace (o search.google.com/local/writereview?placeid=…). Con esto se genera el QR que aparece en Inicio."
+              hint="Perfil de empresa de Google → Pedir reseñas → copiar enlace (o search.google.com/local/writereview?placeid=…). Al guardar, aquí abajo aparece el QR para imprimir."
             >
               <Input
                 type="url"
@@ -247,6 +248,35 @@ export function SettingsModule() {
                 />
               </Field>
             </div>
+            {/*
+             * El QR vivía en Inicio; al ocultar Inicio (07/12) se mudó aquí,
+             * junto al enlace que lo genera. Usa el enlace ya guardado, no el
+             * que se está escribiendo, para que lo impreso sea lo vigente.
+             */}
+            {state.flags.resenasGoogle && state.settings.googleReviewUrl ? (
+              <div className="flex items-center gap-4 rounded-xl2 border border-line bg-paper p-4">
+                <div className="shrink-0 rounded-xl bg-white p-2">
+                  <QrCode
+                    value={state.settings.googleReviewUrl}
+                    className="h-28 w-28"
+                    alt="Código QR para dejar una reseña en Google"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs leading-5 text-muted">
+                    Imprímelo y ponlo en barra: al escanearlo, el cliente llega directo a dejar su reseña.
+                  </p>
+                  <a
+                    href={state.settings.googleReviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="focus-ring inline-block rounded-full border border-line px-4 py-2 text-xs font-extrabold text-ink hover:border-matcha"
+                  >
+                    Abrir página de reseñas
+                  </a>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
 

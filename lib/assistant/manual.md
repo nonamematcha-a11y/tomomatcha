@@ -11,7 +11,7 @@ Convenciones:
 ---
 
 ## ÍNDICE
-1. Lo esencial · 2. Cómo es la pantalla · 3. Perfiles y permisos · 4. Inicio · 5. Punto de venta · 6. ¿Por qué no me deja cobrar? · 7. Corte de caja · 8. Reportes · 9. Ajustes · 10. Comandas · 11. Administración de pedidos (cancelar, quitar, borrar) · 12. Inventario · 13. Productos preparados · 14. Productos, categorías, leches y extras · 15. Clientes y lealtad (oculto hoy) · 16. Cómo funciona por dentro · 17. Lo que el sistema NO hace · 18. Situaciones frecuentes (incluye «se me olvidó registrar un día») · 19. Preguntas rápidas · 20. Mensajes de error · 21. Glosario · 22. Cuándo avisar a quien instaló el sistema
+1. Lo esencial · 2. Cómo es la pantalla · 3. Perfiles y permisos · 4. Inicio (oculta) · 5. Punto de venta · 6. ¿Por qué no me deja cobrar? · 7. Corte de caja · 8. Reportes · 9. Ajustes · 10. Comandas · 11. Administración de pedidos (cancelar, quitar, borrar) · 12. Inventario · 13. Productos preparados · 14. Productos, categorías, leches y extras · 15. Clientes y lealtad (oculto hoy) · 16. Cómo funciona por dentro · 17. Lo que el sistema NO hace · 18. Situaciones frecuentes (incluye «se me olvidó registrar un día») · 19. Preguntas rápidas · 20. Mensajes de error · 21. Glosario · 22. Cuándo avisar a quien instaló el sistema
 
 ---
 
@@ -27,7 +27,7 @@ Convenciones:
 
 **Dos perfiles:**
 - **Empleado**: Punto de venta, Comandas, Inventario y Productos (en Inventario y Productos con limitaciones, ver sección 3).
-- **Administrador**: todo, incluidos Inicio, Preparados, Reportes, Administración de pedidos, Corte de caja y Ajustes.
+- **Administrador**: todo, incluidos Preparados, Reportes, Administración de pedidos, Corte de caja y Ajustes.
 
 **Cuatro cosas que el sistema hace solo cada vez que se cobra:** crea la comanda con su folio, descuenta los insumos según la receta del producto (si Inventario está encendido), separa la propina del consumo y actualiza el resumen, los reportes y el corte de caja.
 
@@ -42,12 +42,12 @@ Convenciones:
 ## 2. CÓMO ES LA PANTALLA
 
 ### Computadora y tablet en horizontal
-- Menú lateral oscuro a la izquierda, agrupado para que no se vea cargado. Arriba, sueltos, los de todos los días: **Inicio**, **Punto de venta**, **Comandas** y **Corte de caja**. Después dos submenús que se abren y cierran tocando su nombre (▶): **Almacén** (Inventario, Preparados, Productos) y **Administración** (Reportes, Pedidos). Al pie, separado, **Ajustes**. Un submenú se abre solo cuando estás en una de sus pantallas, y el navegador recuerda cuáles dejaste abiertos. Si un submenú está cerrado y algo adentro pide atención, el número verde sale junto a su nombre. Solo ves los módulos a los que tu perfil tiene acceso (el empleado no ve Administración). El módulo abierto va resaltado en verde. Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
+- Menú lateral oscuro a la izquierda, agrupado para que no se vea cargado. Arriba, sueltos, los de todos los días: **Punto de venta**, **Comandas** y **Corte de caja**. Después dos submenús que se abren y cierran tocando su nombre (▶): **Almacén** (Inventario, Preparados, Productos) y **Administración** (Reportes, Pedidos). Al pie, separado, **Ajustes**. Un submenú se abre solo cuando estás en una de sus pantallas, y el navegador recuerda cuáles dejaste abiertos. Si un submenú está cerrado y algo adentro pide atención, el número verde sale junto a su nombre. Solo ves los módulos a los que tu perfil tiene acceso (el empleado no ve Administración). El módulo abierto va resaltado en verde. Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
 - Arriba: la fecha del negocio, una insignia con tu perfil («Admin» o «Empleado») y tu foto de perfil, desde donde se cierra la sesión.
 - Junto a algunos módulos aparece un número verde: significa que algo pide atención (comandas en curso, insumos por resurtir, lotes por vencer o cuentas nuevas pendientes de activar en Ajustes).
 
 ### Celular (pantalla chica)
-- Barra inferior con lo más usado: Inicio, Venta y Comandas, y el botón «Más», que abre el menú completo agrupado en «Día a día», «Almacén», «Administración» y «Sistema».
+- Barra inferior con lo más usado: Venta, Comandas y Corte, y el botón «Más», que abre el menú completo agrupado en «Día a día», «Almacén», «Administración» y «Sistema».
 - **El perfil Empleado en celular ve únicamente «Venta» y «Comandas» en la barra inferior y no tiene el botón «Más».** Para entrar a Inventario o Productos, el empleado debe usar una pantalla grande (computadora o tablet horizontal), donde sí aparece el menú lateral.
 - En el punto de venta, cuando hay productos en el ticket, aparece una barra oscura «🧾 Ticket · N artículos» con el total; al tocarla se abre el ticket completo con el botón de cobrar.
 
@@ -79,7 +79,6 @@ Convenciones:
 | Productos: ver la carta, pausar o reactivar un producto | Sí | Sí |
 | Productos: precios, recetas, categorías, leches, extras, fotos, crear y borrar | No | Sí |
 | Productos preparados (caducidades) | No | Sí |
-| Inicio (resumen del día) | No | Sí |
 | Reportes e histórico de ventas, descargar CSV | No | Sí |
 | Administración de pedidos (quitar renglones, borrar tickets) | No | Sí |
 | Corte de caja: hacer el corte del día | Sí | Sí |
@@ -89,7 +88,7 @@ Convenciones:
 
 Notas:
 - Un empleado que abre por su cuenta una pantalla de administración ve un candado 🔒 con el título «[Módulo] es solo para administración», el recordatorio de que su perfil es empleado con acceso a Punto de venta, Comandas, Inventario y Productos, y el botón «Ir al punto de venta». No es un error del sistema: es su perfil.
-- Al entrar, la aplicación abre siempre en el **Punto de venta** (administradores y empleados). Si un empleado va a Inicio ve el candado «Inicio es solo para administración», con un enlace al manual en Ajustes. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema**; la configuración sigue siendo de administración.
+- Al entrar, la aplicación abre siempre en el **Punto de venta** (administradores y empleados). Inicio ya no existe en el menú. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema**; la configuración sigue siendo de administración.
 - Este rol lo cambia un administrador en **Ajustes → Equipo** (sección 9.6).
 
 ### 3.2 Cómo se obtiene el acceso
@@ -108,30 +107,17 @@ Se cierra desde la foto de perfil, arriba a la derecha.
 
 ---
 
-## 4. PANTALLA «INICIO» — resumen del día [Solo administradores]
+## 4. PANTALLA «INICIO» (oculta)
 
-Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está en el menú). El **manual ya no está aquí**: se movió a **Ajustes** (arriba de todo, «Manual del sistema»), donde lo ven administradores y empleados.
+La pantalla Inicio (resumen del día) **ya no aparece en el menú** desde el 7 de diciembre de 2026. La aplicación abre en el **Punto de venta** y, si alguien escribe la dirección /inicio, lo lleva al Punto de venta.
 
-### 4.1 Qué muestra el resumen (de arriba a abajo)
-1. **Encabezado oscuro**: sucursal y fecha, el saludo («Buenos días / Buenas tardes / Buenas noches, [nombre]»: antes de las 12 días, antes de las 19 tardes, después noches), la etiqueta «Caja abierta» o «Día cerrado», quién está en turno y desde qué hora, y dos botones: **«Cobrar»** (Punto de venta) y **«Barra»** (Comandas, con el número de pedidos en curso).
-   - En grande la **Venta de hoy**: lo cobrado hoy en tickets no cancelados, con propina y descuentos ya aplicados. Debajo, cuánto subió o bajó contra ayer (▲ o ▼ con el porcentaje y la venta de ayer).
-   - Cuatro cifras: **Tickets**, **Promedio** por ticket, **Piezas** vendidas y **Propinas** de hoy.
-2. **Aviso de carta vacía** (solo si no hay productos), con «Crear productos» y «Cargar catálogo».
-3. **Venta por hora**: barras por hora de hoy, desde las 7 (o la primera venta) hasta la hora actual. La hora actual va marcada y la de más venta va más oscura con la etiqueta «Mejor hora · N:00».
-4. **Cómo se cobró**: barra partida y lista con Efectivo y Tarjeta (y Mercado Pago solo si hubo), con tickets y monto de cada uno, y el enlace a Corte de caja.
-5. **En barra ahora**: los pedidos en curso (Por hacer) de cualquier día, hasta 5, con folio, nombre del cliente, productos, estado y «hace N min» (en rojo desde 20 minutos). Botón «Ver comandas».
-6. **Avisos**: una sola lista con los preparados que vencen hoy, mañana o ya caducaron (🫙, en rojo) y los insumos en el mínimo o por debajo (📦, en ámbar, «existencia de mínimo»). Hasta 6, cada uno lleva a su pantalla. Si no hay nada dice «Todo en orden».
-7. **Últimos 7 días**: total de la semana y una barra por día; la de hoy en negro con la etiqueta «Hoy». Botón «Reportes».
-8. **Top productos**: hasta 5 por unidades, con las ventas cargadas en la aplicación (aproximadamente 9 días). Los borrados del menú dicen «(fuera del menú)».
-9. **Últimos cierres**: los 4 cortes más recientes con fecha, tickets, venta y si cuadró («Cuadró» o la diferencia con signo).
-10. **Reseñas de Google** si el módulo está encendido: la calificación, cuántas reseñas hay y, si hay enlace en Ajustes, el **QR para dejar reseña** (para imprimir y poner en barra) con el botón «Abrir página de reseñas»; si el módulo está apagado, una tarjeta con el enlace «Abrir manual» que lleva a Ajustes.
-
-### 4.2 Reglas que explican los números
-- Los tickets cancelados **nunca** cuentan como venta.
-- La propina **sí** está incluida en «Venta de hoy» y en los demás totales; además se muestra aparte en «Propinas».
-- «Hoy» cambia a la medianoche de la zona horaria del negocio, no del dispositivo.
-- Nada en Inicio se edita: son resúmenes y enlaces a los módulos.
-- Inicio no tiene selector de fechas. Para ver otros periodos: Reportes.
+Dónde quedó lo que mostraba:
+- **Venta del día, tickets, formas de pago y propinas**: en **Corte de caja** y en **Reportes**.
+- **Pedidos en curso**: en **Comandas**.
+- **Insumos en el mínimo**: en **Inventario** (número verde en el menú).
+- **Preparados por vencer**: en **Productos preparados** (número verde en el menú).
+- **Últimos 7 días, top productos y cortes anteriores**: en **Reportes** y en **Corte de caja**.
+- **QR de reseñas de Google**: en **Ajustes → Datos del negocio → Reseñas de Google**, debajo del enlace (sección 9).
 
 ---
 
@@ -198,7 +184,7 @@ Es el resumen del día (la aplicación abre en el Punto de venta; Inicio está e
 2. Aparece al instante como comanda «Nuevo» en el tablero de Comandas.
 3. Con Inventario encendido, se descuentan los insumos según la receta de cada producto (incluida la leche elegida) y el empaque si es para llevar.
 4. Se guarda la propina en su propio campo (no se mezcla con el consumo).
-5. Se actualizan Inicio, Reportes y el Corte de caja.
+5. Se actualizan Reportes y el Corte de caja.
 6. Si algo falla en cualquier punto, **no queda nada**: ni la venta ni el descuento a medias. El cajero verá un aviso.
 
 ### 5.6 Cosas que la caja NO permite
@@ -346,7 +332,7 @@ Botones y secciones, de arriba abajo. Si hay cuentas esperando, arriba aparece �
 - **Sucursal**: nombre de la sucursal (hasta 120 caracteres, obligatorio).
 - **Zona horaria**: define el día operativo, de lo que depende el corte de caja. Opciones: America/Mexico_City, America/Tijuana, America/Monterrey, America/Cancun, America/Hermosillo, America/Bogota, America/Lima, America/Santiago, America/Argentina/Buenos_Aires y Europe/Madrid.
 - **Fondo de caja**: informativo en el corte (de 0 a 1 000 000). Vacío se guarda como 0.
-- **Reseñas de Google**: «Enlace para dejar reseña» (debe empezar con http:// o https://), «Calificación actual» (de 0 a 5, opcional) y «Número de reseñas» (opcional). Se capturan a mano. El enlace sale del Perfil de empresa de Google → «Pedir reseñas», o con el identificador del lugar: `https://search.google.com/local/writereview?placeid=…`. Con él se genera el QR de Inicio.
+- **Reseñas de Google**: «Enlace para dejar reseña» (debe empezar con http:// o https://), «Calificación actual» (de 0 a 5, opcional) y «Número de reseñas» (opcional). Se capturan a mano. El enlace sale del Perfil de empresa de Google → «Pedir reseñas», o con el identificador del lugar: `https://search.google.com/local/writereview?placeid=…`. Al guardarlo, el QR para dejar reseña aparece ahí mismo, debajo del enlace, con el botón «Abrir página de reseñas».
 - Botón **«Guardar ajustes»**: valida todos los campos a la vez; si uno falla no se guarda ninguno. Aviso «Ajustes guardados».
 
 Lo que **no** se puede cambiar desde la pantalla: el nombre del negocio y la moneda.
@@ -358,8 +344,8 @@ Botón «Subir logo» / «Cambiar logo» y «Quitar» (sin confirmación). Máxi
 
 ### 9.3 Módulos (interruptores)
 Se aplican al instante al tocarlos (no hay botón de guardar) y **cambian el comportamiento real** del sistema, no solo lo que se ve. Aviso: «Módulo actualizado».
-- **Inventario de insumos**: apagado, las ventas dejan de descontar existencias; el módulo Inventario muestra «Inventario está desactivado»; Inicio oculta las alertas de insumos; el POS deja de recordar el empaque.
-- **Reseñas de Google**: muestra u oculta la tarjeta de calificación y el QR de reseñas en Inicio.
+- **Inventario de insumos**: apagado, las ventas dejan de descontar existencias; el módulo Inventario muestra «Inventario está desactivado»; el POS deja de recordar el empaque.
+- **Reseñas de Google**: muestra u oculta el QR de reseñas en Ajustes.
 - **Pagos con Mercado Pago**: hoy no cambia la caja, que solo ofrece Efectivo y Tarjeta. Se conserva para las ventas viejas registradas con ese método.
 - (El módulo «Lealtad y clientes» existe pero está oculto en la versión actual; ver sección 15.)
 
@@ -456,7 +442,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 ### 11.3 Cancelar un ticket
 - En Comandas: «Cancelar ticket» → «Sí, cancelar». Aviso: «Ticket #N cancelado — Se devolvieron los insumos y los puntos.»
 - Devuelve al inventario los insumos que esa venta descontó y que todavía no se le habían devuelto: si antes se quitó un renglón, lo de ese renglón ya regresó y no vuelve a sumarse. Si el módulo Inventario estaba apagado cuando se vendió, no había nada que devolver.
-- La venta se queda con su folio, sus renglones y su total, pero **ninguna suma la cuenta**: ni Inicio, ni Reportes, ni el corte.
+- La venta se queda con su folio, sus renglones y su total, pero **ninguna suma la cuenta**: ni Reportes ni el corte.
 - Funciona con tickets ya entregados.
 - **No se puede deshacer** ni reactivar; un ticket cancelado ya no se mueve («Un ticket cancelado ya no se mueve.»).
 - Errores: «El ticket #N ya estaba cancelado» y **«El corte del día de este ticket ya se cerró; cancelarlo descuadraría la caja»**.
@@ -676,7 +662,7 @@ Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. La p
 - **«Desechar»** → «Sí, desechar»: retira el lote (aviso «Lote desechado»). **No se puede deshacer** y no hay pantalla de lotes desechados.
 
 ### 13.4 Dónde más se ve
-El número verde junto a «Productos preparados» (lotes de hoy, mañana o caducados sin revisar) y, en Inicio, la lista «Avisos». No hay correo ni notificaciones fuera de la aplicación.
+El número verde junto a «Productos preparados» (lotes de hoy, mañana o caducados sin revisar). No hay correo ni notificaciones fuera de la aplicación.
 
 ### 13.5 Límites
 Sin buscador ni paginación (se muestran los 200 lotes con caducidad más próxima); los umbrales de 0, 1 y 3 días son fijos y no se configuran.
@@ -756,11 +742,11 @@ Reordenar productos (solo categorías se reordenan), duplicar un producto, cambi
 ## 15. CLIENTES Y LEALTAD — NO DISPONIBLE EN LA VERSIÓN ACTUAL
 
 **Estado actual:** el programa de lealtad está construido pero **oculto en la interfaz**. Si el CONTEXTO EN VIVO dice «OCULTO», esto es lo que aplica:
-- No hay menú «Clientes y lealtad» (la dirección /clientes regresa a Inicio).
+- No hay menú «Clientes y lealtad» (la dirección /clientes lleva al Punto de venta).
 - El Punto de venta **no** muestra selector de cliente y **no se otorgan puntos** al cobrar.
 - Ajustes no muestra el interruptor «Lealtad y clientes» ni los campos de puntos.
 - La tarjeta pública con QR (`/tarjeta/…`) muestra «Esta página no existe».
-- El **QR de reseñas de Google**, que antes solo estaba en Clientes, ahora sale en la tarjeta «Reseñas de Google» de Inicio.
+- El **QR de reseñas de Google**, que antes solo estaba en Clientes, ahora sale en Ajustes, debajo del enlace de reseñas.
 - Si alguien pregunta por puntos, tarjeta digital o QR de reseñas, la respuesta es que **hoy no está disponible** y que reactivarlo depende de quien administra el desarrollo del sistema.
 
 **Cuando esté visible** (solo si el CONTEXTO EN VIVO lo dice), funciona así:
@@ -916,7 +902,7 @@ Solo administradores, desde Productos (secciones 14.4 y 14.5).
 Reportes → Histórico de ventas: atajos «Este mes», «Este año», «Todo» o fechas a la medida; agrupar por Mes. Para Excel, «Descargar CSV» (sección 8.3).
 
 ### 18.15 «¿Cuánto vendimos hoy?»
-Solo administradores: Inicio, tarjeta «Venta de hoy» (incluye propina), o Corte de caja, «Venta total de hoy». El asistente no puede ver esas cifras.
+Solo administradores: Corte de caja, «Venta total de hoy», o Reportes. El asistente no puede ver esas cifras.
 
 ---
 
