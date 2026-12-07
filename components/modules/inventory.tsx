@@ -470,6 +470,16 @@ export function InventoryModule() {
         }
       />
 
+      {state.flags.inventario && !empty ? (
+        <StockAlert
+          items={lowStock}
+          onView={() => {
+            setTab("existencias");
+            setFilter("alerta");
+          }}
+        />
+      ) : null}
+
       {empty ? (
         <EmptyState
           emoji="📦"
@@ -2588,6 +2598,73 @@ function IngredientUsagePanel({
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Aviso de stock ------------------------------- */
+
+/**
+ * Aviso de insumos por resurtir. Vivía arriba de todas las pantallas; desde el
+ * 07/12 sale solo aquí, a pedido de Alejandro: en el punto de venta y en
+ * comandas distraía a quien cobra, y el número verde del menú ya avisa. «Ver»
+ * filtra la lista a «Bajo mínimo». Se puede cerrar, pero vuelve a salir en
+ * cuanto entra a la lista un insumo nuevo: lo cerrado se recuerda por el
+ * conjunto exacto de insumos en alerta.
+ */
+function StockAlert({ items, onView }: { items: Ingredient[]; onView: () => void }) {
+  const signature = items.map((i) => i.id).sort().join(",");
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setDismissed(window.sessionStorage.getItem("tm-stock-alert"));
+    } catch {
+      /* sin almacenamiento: el aviso se muestra */
+    }
+  }, []);
+
+  if (!items.length || dismissed === signature) return null;
+
+  const close = () => {
+    setDismissed(signature);
+    try {
+      window.sessionStorage.setItem("tm-stock-alert", signature);
+    } catch {
+      /* sin almacenamiento: sólo se oculta en esta vista */
+    }
+  };
+
+  const names = items.slice(0, 3).map((i) => i.name).join(", ");
+  const extra = items.length > 3 ? ` y ${items.length - 3} más` : "";
+
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-3 rounded-full border border-amber/40 bg-amber/10 py-1.5 pl-4 pr-1.5 text-xs"
+    >
+      <span aria-hidden>📦</span>
+      <p className="min-w-0 flex-1 truncate text-ink">
+        <strong className="font-extrabold">
+          {items.length} insumo{items.length === 1 ? "" : "s"} por resurtir:
+        </strong>{" "}
+        {names}
+        {extra}
+      </p>
+      <button
+        type="button"
+        onClick={onView}
+        className="focus-ring shrink-0 rounded-full bg-white px-3 py-1 font-extrabold text-ink hover:text-matcha-deep"
+      >
+        Ver
+      </button>
+      <button
+        type="button"
+        aria-label="Ocultar aviso"
+        onClick={close}
+        className="focus-ring grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-white hover:text-ink"
+      >
+        ×
+      </button>
     </div>
   );
 }
