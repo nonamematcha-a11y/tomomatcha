@@ -588,10 +588,10 @@ export function SettingsModule() {
  */
 function BastionFooter() {
   return (
-    <footer className="mt-6 text-muted">
+    <footer className="mt-16 text-muted sm:mt-20">
       <p
         aria-hidden
-        className="select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-[0.8] tracking-tight text-ink/[0.05] sm:text-[9rem] lg:text-[12rem]"
+        className="select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-none tracking-tight text-ink/[0.05] sm:text-[9rem] lg:text-[12rem]"
       >
         BASTIÓN
       </p>
