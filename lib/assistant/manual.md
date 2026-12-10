@@ -11,7 +11,7 @@ Convenciones:
 ---
 
 ## ÍNDICE
-1. Lo esencial · 2. Cómo es la pantalla · 3. Perfiles y permisos · 4. Inicio · 5. Punto de venta · 6. ¿Por qué no me deja cobrar? · 7. Corte de caja · 8. Reportes · 9. Ajustes · 10. Comandas · 11. Administración de pedidos (cancelar, quitar, borrar) · 12. Inventario · 13. Productos preparados · 14. Productos, categorías, leches y extras · 15. Clientes y lealtad (oculto hoy) · 16. Cómo funciona por dentro · 17. Lo que el sistema NO hace · 18. Situaciones frecuentes (incluye «se me olvidó registrar un día») · 19. Preguntas rápidas · 20. Mensajes de error · 21. Glosario · 22. Cuándo avisar a quien instaló el sistema
+1. Lo esencial · 2. Cómo es la pantalla · 3. Perfiles y permisos · 4. Inicio (oculta) · 5. Punto de venta · 6. ¿Por qué no me deja cobrar? · 7. Corte de caja · 8. Reportes · 9. Ajustes · 10. Comandas · 11. Administración de pedidos (cancelar, quitar, borrar) · 12. Inventario · 13. Productos preparados · 14. Productos, categorías, leches y extras · 15. Clientes y lealtad (oculto hoy) · 16. Cómo funciona por dentro · 17. Lo que el sistema NO hace · 18. Situaciones frecuentes (incluye «se me olvidó registrar un día») · 19. Preguntas rápidas · 20. Mensajes de error · 21. Glosario · 22. Cuándo avisar a quien instaló el sistema
 
 ---
 
@@ -22,17 +22,17 @@ Convenciones:
 **Cómo se usa en un turno normal:**
 1. Iniciar sesión con el correo.
 2. Punto de venta: armar el ticket, elegir «Para aquí» o «Para llevar», elegir el pago y pulsar «Cobrar».
-3. Comandas: mover el pedido por los estados Nuevo → En preparación → Listo → Entregado.
+3. Comandas: marcar el pedido como entregado (Por hacer → Entregado).
 4. Al terminar el día, un administrador hace el Corte de caja.
 
 **Dos perfiles:**
 - **Empleado**: Punto de venta, Comandas, Inventario y Productos (en Inventario y Productos con limitaciones, ver sección 3).
-- **Administrador**: todo, incluidos Inicio, Preparados, Reportes, Administración de pedidos, Corte de caja y Ajustes.
+- **Administrador**: todo, incluidos Preparados, Reportes, Administración de pedidos, Corte de caja y Ajustes.
 
 **Cuatro cosas que el sistema hace solo cada vez que se cobra:** crea la comanda con su folio, descuenta los insumos según la receta del producto (si Inventario está encendido), separa la propina del consumo y actualiza el resumen, los reportes y el corte de caja.
 
 **Lo que más se pregunta y su respuesta corta:**
-- «No me deja cobrar»: casi siempre es una de estas cuatro cosas: (1) la caja del día ya está cerrada (corte hecho), (2) el pago es en efectivo y falta capturar «Efectivo recibido» o tocar «Exacto», (3) el ticket está vacío, (4) la propina escrita pasa del 100 %. Ver sección 6 (lista de revisión).
+- «No me deja cobrar»: casi siempre es una de estas cuatro cosas: (1) la caja del día ya está cerrada (corte hecho), (2) el pago es en efectivo y falta capturar «Recibido» o tocar «Exacto», (3) el ticket está vacío, (4) la propina escrita pasa del 100 %. Ver sección 6 (lista de revisión).
 - «No puedo entrar a un módulo»: sale un candado 🔒 porque ese módulo es solo para administradores. Un administrador puede cambiar el rol en Ajustes → Equipo.
 - «Cobré mal»: un administrador cancela el ticket (Comandas o Administración de pedidos) mientras el corte de ese día no esté hecho.
 - «Se me olvidó registrar un día»: el sistema no permite registrar ventas ni cortes de fechas pasadas. Ver sección 18.1.
@@ -42,12 +42,12 @@ Convenciones:
 ## 2. CÓMO ES LA PANTALLA
 
 ### Computadora y tablet en horizontal
-- Menú lateral oscuro a la izquierda con los módulos a los que tu perfil tiene acceso. El módulo abierto va resaltado en verde. Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
+- Menú lateral oscuro a la izquierda, agrupado para que no se vea cargado. Arriba, sueltos, los de todos los días: **Punto de venta**, **Comandas** y **Corte de caja**. Después dos submenús que se abren y cierran tocando su nombre (▶): **Almacén** (Inventario, Preparados, Productos) y **Administración** (Reportes, Pedidos). Al pie, separado, **Ajustes**. Un submenú se abre solo cuando estás en una de sus pantallas, y el navegador recuerda cuáles dejaste abiertos. Si un submenú está cerrado y algo adentro pide atención, el número verde sale junto a su nombre. Solo ves los módulos a los que tu perfil tiene acceso (el empleado no ve Administración). El módulo abierto va resaltado en verde. Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
 - Arriba: la fecha del negocio, una insignia con tu perfil («Admin» o «Empleado») y tu foto de perfil, desde donde se cierra la sesión.
 - Junto a algunos módulos aparece un número verde: significa que algo pide atención (comandas en curso, insumos por resurtir, lotes por vencer o cuentas nuevas pendientes de activar en Ajustes).
 
 ### Celular (pantalla chica)
-- Barra inferior con lo más usado: Inicio, Venta y Comandas, y el botón «Más», que abre la lista de todos los módulos.
+- Barra inferior con lo más usado: Venta, Comandas y Corte, y el botón «Más», que abre el menú completo agrupado en «Día a día», «Almacén», «Administración» y «Sistema».
 - **El perfil Empleado en celular ve únicamente «Venta» y «Comandas» en la barra inferior y no tiene el botón «Más».** Para entrar a Inventario o Productos, el empleado debe usar una pantalla grande (computadora o tablet horizontal), donde sí aparece el menú lateral.
 - En el punto de venta, cuando hay productos en el ticket, aparece una barra oscura «🧾 Ticket · N artículos» con el total; al tocarla se abre el ticket completo con el botón de cobrar.
 
@@ -79,17 +79,16 @@ Convenciones:
 | Productos: ver la carta, pausar o reactivar un producto | Sí | Sí |
 | Productos: precios, recetas, categorías, leches, extras, fotos, crear y borrar | No | Sí |
 | Productos preparados (caducidades) | No | Sí |
-| Inicio (resumen del día) | No | Sí |
 | Reportes e histórico de ventas, descargar CSV | No | Sí |
 | Administración de pedidos (quitar renglones, borrar tickets) | No | Sí |
 | Corte de caja: hacer el corte del día | Sí | Sí |
 | Corte de caja: reabrir el turno y ver cortes anteriores | No | Sí |
 | Ajustes (negocio, módulos, equipo, logo) | No | Sí |
-| Leer este manual en Inicio | Sí | Sí |
+| Leer este manual (en Ajustes) | Sí | Sí |
 
 Notas:
 - Un empleado que abre por su cuenta una pantalla de administración ve un candado 🔒 con el título «[Módulo] es solo para administración», el recordatorio de que su perfil es empleado con acceso a Punto de venta, Comandas, Inventario y Productos, y el botón «Ir al punto de venta». No es un error del sistema: es su perfil.
-- Los empleados aterrizan en Inicio al entrar. Ahí ven el manual de instrucciones y debajo el candado «Inicio es solo para administración». Para trabajar van a Punto de venta o Comandas.
+- Al entrar, la aplicación abre siempre en el **Punto de venta** (administradores y empleados). Inicio ya no existe en el menú. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema**; la configuración sigue siendo de administración.
 - Este rol lo cambia un administrador en **Ajustes → Equipo** (sección 9.6).
 
 ### 3.2 Cómo se obtiene el acceso
@@ -108,32 +107,17 @@ Se cierra desde la foto de perfil, arriba a la derecha.
 
 ---
 
-## 4. PANTALLA «INICIO» — resumen del día [Solo administradores]
+## 4. PANTALLA «INICIO» (oculta)
 
-Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instrucciones»), que se abre con el botón «Abrir manual» y que ven administradores y empleados. Debajo, solo el administrador ve el resumen.
+La pantalla Inicio (resumen del día) **ya no aparece en el menú** desde el 7 de diciembre de 2026. La aplicación abre en el **Punto de venta** y, si alguien escribe la dirección /inicio, lo lleva al Punto de venta.
 
-### 4.1 Qué muestra el resumen (de arriba a abajo)
-1. **Saludo**: «Buenos días / Buenas tardes / Buenas noches, [nombre]» (según la hora del negocio: antes de las 12 días, antes de las 19 tardes, después noches) y el botón «Abrir punto de venta».
-2. **Aviso de carta vacía** (solo si no hay productos): «Todavía no hay productos en la carta», con los botones «Crear productos» y «Cargar catálogo».
-3. **Cuatro tarjetas de números** (la cuarta solo con Inventario encendido):
-   - **Venta de hoy**: suma de lo cobrado hoy en tickets que no están cancelados, en cualquier estado de comanda. Incluye la propina y ya trae aplicados los descuentos. Debajo dice «Turno abierto» o «Caja cerrada».
-   - **Tickets**: cuántos tickets se cobraron hoy (sin cancelados), con el «Ticket promedio» redondeado a pesos enteros.
-   - **Piezas vendidas**: suma de las cantidades de todos los renglones vendidos hoy.
-   - **Alertas de insumos**: cuántos insumos activos están en el mínimo o por debajo (dice «Revisar inventario» o «Todo abastecido»).
-4. **En barra ahora**: las comandas en curso (Nuevo, En preparación o Listo) **de cualquier día**, las más antiguas primero, máximo 4, con «Ver tablero» hacia Comandas.
-5. **Ventas · últimos 7 días**: siete barras, una por día operativo, con el total de cada día (sin cancelados, con propina). La de hoy va más oscura. Enlace «Ver reportes».
-6. **Más vendidos**: hasta 5 productos por unidades. No es exactamente «hoy» ni «7 días»: usa las ventas cargadas en la aplicación (aproximadamente los últimos 9 días). Los productos que ya se borraron del menú se marcan «(fuera del menú)».
-7. **Insumos por resurtir** (solo con Inventario encendido): hasta 5 insumos con «existencia / mínimo» y «y N más…».
-8. **Preparados por vencer**: aparece solo si hay lotes que caducan hoy, mañana o ya caducaron; hasta 4 filas, con «Ver todos».
-9. **Reseñas de Google** (solo si el módulo está encendido en Ajustes): muestra la calificación y el número de reseñas que se capturaron a mano en Ajustes.
-10. **Últimos cortes**: los 3 cortes de caja más recientes con fecha, número de tickets y venta total del día.
-
-### 4.2 Reglas que explican los números
-- Los tickets cancelados **nunca** cuentan como venta.
-- La propina **sí** está incluida en «Venta de hoy» y en los demás totales. Inicio no la muestra aparte (Reportes sí).
-- «Hoy» cambia a la medianoche de la zona horaria del negocio, no del dispositivo.
-- Nada en Inicio se edita: son resúmenes y enlaces a los módulos.
-- Inicio no tiene selector de fechas. Para ver otros periodos: Reportes.
+Dónde quedó lo que mostraba:
+- **Venta del día, tickets, formas de pago y propinas**: en **Corte de caja** y en **Reportes**.
+- **Pedidos en curso**: en **Comandas**.
+- **Insumos en el mínimo**: en **Inventario** (número verde en el menú).
+- **Preparados por vencer**: en **Productos preparados** (número verde en el menú).
+- **Últimos 7 días, top productos y cortes anteriores**: en **Reportes** y en **Corte de caja**.
+- **QR de reseñas de Google**: en **Ajustes → Datos del negocio → Reseñas de Google**, debajo del enlace (sección 9).
 
 ---
 
@@ -142,39 +126,56 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
 ### 5.1 Pantalla
 - Cabecera: «Caja abierta» o «Caja cerrada» y el título «Punto de venta».
 - A la izquierda el catálogo: buscador «Buscar producto…» (busca en el nombre y en la descripción) y chips de categoría: «Todos» y las categorías del menú (solo aparecen las categorías activas que tienen algún producto activo).
-- A la derecha (en pantalla grande) el **Ticket**. En celular el ticket se abre desde la barra inferior «🧾 Ticket · N artículos».
+- **Iniciar día**: mientras el día no se haya abierto (ni cerrado), al entrar a la aplicación, en cualquier pantalla, aparece encima de todo el aviso «Iniciar día», que no deja usar la aplicación hasta capturar **quién abre** (viene el nombre de quien inició sesión; se puede escribir otro) y el **fondo de caja** (cuánto efectivo hay en el cajón; viene sugerido el fondo de Ajustes, y si abre vacía se deja en $0). Cualquier persona activa puede iniciar el día.
+  - Antes del aviso corre una **animación de apertura** de unos 4 segundos: se bate un matcha, la pantalla se llena de amarillo con el logo TM y el saludo («Buenos días / Buenas tardes / Buenas noches, [nombre] · fecha»). Se salta con un toque en cualquier parte («Toca para continuar»). Sale cada vez que aparece «Iniciar día». En equipos con «reducir movimiento» activado no aparece.
+  - El aviso se ve sobre fondo amarillo con el logo arriba: el saludo en negro, «Iniciar día» en verde, y los campos «¿Quién abre?» y «Fondo de caja · ¿cuánto hay?». El botón dice «Iniciar día con $X».
+- **Quién atiende y cambio de turno**: arriba a la derecha hay una píldora con el nombre de quien atiende y desde qué hora, con el botón **«Cambiar»**. Sirve para los relevos (por ejemplo, la dueña de 7 a 12 y después la barista) sin cerrar el día: muestra los tickets, el efectivo y la tarjeta cobrados en ese turno, con cuánto recibió el cajón y **cuánto debe haber**; se escribe lo contado (dice si cuadra, faltan o sobran) y **«¿Quién recibe?»**, y «Entregar turno» cierra ese turno y abre el siguiente con el efectivo contado como fondo. Cualquier persona activa puede entregar.
+- **Cerrar día** (botón discreto a la derecha, 🌙): muestra tickets de hoy, efectivo de ventas, tarjeta y otros, propinas, el fondo de apertura del primer turno y cuánto **debe haber en el cajón** (fondo + efectivo de ventas del día). Se escribe cuánto efectivo hay (con fondo incluido), dice si cuadra, y «Cerrar día y ver resultados» registra el corte. Cualquier persona del equipo puede cerrar el día; reabrirlo es solo de administradores. Al cerrar aparecen los **Resultados del día**: venta total, tickets, efectivo, tarjeta, propinas, fondo, esperado, contado, la diferencia y, si hubo relevos, la lista de turnos con su horario y si cuadró cada entrega. Después el botón cambia a «Resultados del día». El corte queda igual que en Corte de caja (ahí se ve el efectivo de ventas sin el fondo).
+- **Ocultar el menú**: en computadora o tablet horizontal, el botón «» arriba del menú lateral lo esconde para dar todo el ancho (el catálogo del Punto de venta pasa a **4 tarjetas por fila**, 5 en pantallas muy anchas); «☰ Menú» arriba a la izquierda lo vuelve a mostrar. Cada equipo recuerda su elección.
+- El cobro va en **dos fases**, marcadas arriba: **1 Orden** y **2 Ticket final y pago**. Se puede volver de la 2 a la 1 con «← Editar orden» o tocando «1 Orden».
+- En la fase 1 la **Orden** está fija a la derecha (computadora y tablet) con cada producto, su precio y el subtotal; si es larga se desplaza dentro de su recuadro. Arriba de la orden está «Vaciar» (pide confirmar con «Sí, vaciar») y cuántos artículos lleva. En el catálogo, los productos que ya están en la orden se marcan con un borde verde y un número con las piezas. En celular la orden se abre desde la barra inferior «🧾 Orden · N artículos».
 - Solo se muestran los productos activos. Si la carta está vacía aparece «La carta está vacía»: el administrador debe crear productos en Productos o cargar el catálogo sugerido desde Ajustes; el empleado debe pedírselo a un administrador.
 - Si el corte de hoy ya se hizo aparece «Ventas en pausa: el corte de hoy ya se registró» (con «Ir a Corte de caja» para el administrador) y el botón de cobrar queda bloqueado.
 
 ### 5.2 Cobrar paso a paso
-1. **¿Dónde se consume?** Elige «Para aquí» o «Para llevar». Ver 5.4: no es un detalle estético.
-2. **Busca o filtra** el producto y tócalo. Se abre su ventana de personalización.
-3. En la ventana, según lo que permita ese producto (solo aparece lo personalizable):
-   - **Cantidad**: botones − y + (de 1 a 99).
-   - **Leche**: una opción por cada leche disponible; las que tienen cargo extra lo muestran («Avena +$10»). Por omisión viene la primera leche disponible.
+**Fase 1 · Orden**
+1. **Busca o filtra** el producto y **tócalo**.
+   - Si el producto se puede personalizar (lleva un **punto naranja** en la esquina de arriba de la foto), se abre su ventana para elegir leche, dulzor, temperatura, extras y notas.
+   - Si no se personaliza, entra directo a la orden.
+   - El botón **+** junto al precio hace lo mismo que tocar la tarjeta: en un producto personalizable (punto naranja) abre su ventana de opciones; en uno sin opciones lo agrega al momento y, si ya hay un renglón igual, sube su cantidad.
+2. En la ventana de personalización (debajo del nombre va el precio), cada grupo va en su propia tarjeta blanca con su título y, a la derecha, lo que está elegido («Leche · Deslactosada»). Según lo que permita ese producto (solo aparece lo personalizable), en este orden:
+   - **Cantidad**: «¿Cuántos?» con − y + (de 1 a 99).
+   - **Leche**: un botón por leche disponible; las que tienen cargo lo muestran («Oatly avena +$15»). Por omisión la primera. La elegida se pinta verde con ✓.
    - **Dulzor**: «Sin azúcar», 25 %, 50 %, 75 % o 100 %. Por omisión 50 %.
    - **Temperatura**: «Caliente 🔥» o «Frío 🧊». Por omisión caliente.
-   - **Extras**: casillas con su precio («+$15»).
-   - **Notas para barra**: texto libre de hasta 200 caracteres («Ej. sin popote, nombre para el vaso…»). Se ve en la comanda de la barra.
-4. Pulsa **«Agregar · $X»**. El renglón entra al ticket.
-5. Repite con los demás productos. Para **cambiar** un renglón tócalo en el ticket (el botón dice «Guardar · $X»). Para **quitarlo**, la ✕ a su derecha.
-6. **Promoción** (opcional): «Sin promoción», «Descuento 10%» o «Cliente frecuente 15%». Son las únicas tres; no se puede escribir un descuento distinto.
-7. **Propina**: «Sin propina» (viene así por omisión), 10 %, 15 %, 20 %, o escribe otro porcentaje en «Otro porcentaje (%)».
-8. **Método de pago**: «Efectivo», «Tarjeta» y, solo si el módulo está encendido en Ajustes, «Mercado Pago».
-9. Si es **Efectivo**: escribe en «Efectivo recibido» lo que entregó el cliente, o toca «Exacto», «$200» o «$500». El sistema muestra «Cambio: $X». Si lo recibido es menor que el total muestra «Faltan $X» en rojo y **no deja cobrar**.
-10. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada» y el total, con los botones «Nueva venta» y «Ver comanda».
+   - **Extras**: lista con casilla, nombre y «+$X»; arriba dice cuántos van elegidos o «Opcional».
+   - **Notas para barra**: texto libre de hasta 200 caracteres («Ej. sin popote, nombre para el vaso…»). Se ve en la comanda.
+3. El botón **«Agregar · $X»** queda fijo abajo aunque bajes (si la cantidad es mayor a 1 dice «Agregar 2 · $X»). El renglón entra a la orden.
+4. Repite con los demás productos. Cada renglón de la orden muestra su cantidad en un círculo negro (sin botones + ni −). Para **cambiar la cantidad** o cualquier otra cosa, tócalo en la orden: se abre su ventana con la cantidad (− y +) y el botón «Guardar · $X». En productos sin opciones, tocar otra vez su **+** en el catálogo también sube la cantidad. Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
+5. **¿A nombre de?** (opcional, hasta 40 letras): el nombre del cliente. Sale grande en la comanda para llamarlo en barra. Si el ticket va ligado a un cliente de lealtad, se usa el nombre de ese cliente.
+6. Pulsa **«Continuar al cobro →»**.
+- **Repetir última venta**: con la orden vacía, el botón «↺ Repetir última venta · N artículos» vuelve a cargar lo último que se cobró desde ese equipo (mismos productos y personalizaciones; los que ya no están en el menú se omiten). Se olvida al recargar la página.
+
+**Fase 2 · Ticket final y pago**
+- A la izquierda queda el ticket final (solo lectura; para cambiarlo, «← Editar orden») con subtotal, descuento, propina y total. A la derecha, el cobro: arriba el **total a cobrar en grande** y debajo:
+1. **¿Dónde se consume?** Elige «Para aquí» o «Para llevar». Ver 5.4: no es un detalle estético.
+2. **Descuento** (opcional): escribe el porcentaje en el campo «Descuento» (vacío = sin descuento). «Quitar» lo borra. Si pasa de 100 % se aplica 100 % y lo avisa. En el ticket queda como «Descuento N%». Ya no hay botones de promoción fijos.
+3. **Propina**: «Sin propina» (viene así por omisión), 10 %, 15 %, 20 %, o escribe otro porcentaje en «Otro %».
+4. **Método de pago**: dos botones grandes, «Efectivo» y «Tarjeta». Mercado Pago ya no se ofrece en la caja (las ventas viejas con ese método siguen en reportes y cortes).
+5. Si es **Efectivo**: escribe en «Recibido» lo que entregó el cliente, o toca «Exacto» (a un lado del campo) si pagó justo. El cambio aparece en grande dentro del recuadro del total. Si lo recibido es menor que el total muestra «Faltan $X» en rojo y **no deja cobrar**.
+6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada» y el total, con los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
 
 ### 5.3 Cómo se calcula el total
 - **Precio de una línea** = precio del producto + cargo de la leche elegida + precio de cada extra, por la cantidad.
 - **Subtotal** = suma de las líneas.
-- **Descuento** = el porcentaje de la promoción aplicado sobre el subtotal. Da el **consumo**.
+- **Descuento** = el porcentaje de la promoción (el escrito en el campo «Descuento») aplicado sobre el subtotal. Da el **consumo**.
 - **Propina** = el porcentaje elegido aplicado sobre el **consumo ya con descuento**. La promoción nunca le quita nada a la propina.
 - **Total** = consumo + propina. Es lo que se cobra.
 - La propina no puede pasar del 100 % del consumo. Si se escribe más, el sistema muestra «La propina no puede pasar del 100% del consumo.» y no deja cobrar.
 - Los precios no se pueden editar en la caja. El servidor los vuelve a leer del menú al cobrar (precio del producto, cargo de la leche, precio de los extras). Para cambiar un precio hay que hacerlo en Productos (administrador).
 
 ### 5.4 Para aquí o para llevar (importa para el inventario)
-- **Para llevar** descuenta, además de los ingredientes, el **empaque** (vasos, tapas, popotes, bolsas: los insumos marcados «Es empaque»).
+- **Para llevar** descuenta, además de los ingredientes, el **empaque** (vasos, tapas, popotes, bolsas: los insumos marcados «Es empaque»). En bebidas con frío/caliente, se descuenta el empaque de la temperatura elegida (vaso frío o vaso caliente, según la receta del producto).
 - **Para aquí** no descuenta empaque: se sirve en loza. Con Inventario encendido y empaque registrado, el ticket lo recuerda con una línea: «Se descuentan vasos, tapas y demás empaque.» o «No se descuenta empaque: se sirve en loza.»
 - La caja siempre arranca en «Para llevar» y **vuelve a «Para llevar» después de cada venta**. Es a propósito: si el cajero olvida cambiarlo, el sistema descuenta empaque de más y no de menos, que es el error más barato de corregir en el conteo.
 
@@ -183,7 +184,7 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
 2. Aparece al instante como comanda «Nuevo» en el tablero de Comandas.
 3. Con Inventario encendido, se descuentan los insumos según la receta de cada producto (incluida la leche elegida) y el empaque si es para llevar.
 4. Se guarda la propina en su propio campo (no se mezcla con el consumo).
-5. Se actualizan Inicio, Reportes y el Corte de caja.
+5. Se actualizan Reportes y el Corte de caja.
 6. Si algo falla en cualquier punto, **no queda nada**: ni la venta ni el descuento a medias. El cajero verá un aviso.
 
 ### 5.6 Cosas que la caja NO permite
@@ -215,7 +216,7 @@ Es la pantalla de entrada. Arriba está siempre el **manual integrado** («Instr
 Revisar en este orden:
 1. **¿Hay una franja ámbar arriba que dice «La caja de hoy está cerrada»?** El corte de hoy ya se registró. Un administrador debe entrar a Corte de caja y pulsar «Reabrir turno». (Después habrá que hacer el corte otra vez.)
 2. **¿El ticket tiene productos?** Sin renglones el botón «Cobrar» está desactivado.
-3. **¿El pago es en efectivo?** El botón se activa hasta que «Efectivo recibido» sea igual o mayor que el total. Toca «Exacto» si el cliente pagó justo. Si dice «Faltan $X» en rojo, falta dinero o falta capturar el monto.
+3. **¿El pago es en efectivo?** El botón se activa hasta que «Recibido» sea igual o mayor que el total. Toca «Exacto» si el cliente pagó justo. Si dice «Faltan $X» en rojo, falta dinero o falta capturar el monto.
 4. **¿Escribiste un porcentaje de propina mayor a 100?** Corrige el porcentaje: el máximo es 100 %.
 5. **¿Aparece «Guardando…» / «Cobrando…»?** Hay otra acción en proceso; espera a que termine.
 6. **¿La lista de productos está vacía?** Faltan productos activos: administrador → Productos.
@@ -231,42 +232,43 @@ Cualquier persona activa del equipo puede hacer el corte del día (quien cierra 
 Cierra el día: separa lo cobrado en efectivo de lo cobrado con tarjeta o pagos digitales y concilia el efectivo contra lo que hay físicamente. Mientras el corte esté cerrado, el punto de venta no cobra.
 
 ### 7.1 La pantalla
-Cabecera: «Corte de caja». Tarjetas de resumen:
-- **Venta total de hoy**: suma de todos los tickets de hoy no cancelados, con propina (dice cuánta propina incluye).
-- **Efectivo esperado**: lo cobrado en **efectivo** hoy (incluye la propina cobrada en efectivo, porque físicamente está en el cajón). Dice «Incluye $X de propina» si hay.
-- **Tarjeta** y **Mercado Pago** (si Mercado Pago está encendido) o una sola tarjeta «Tarjeta y otros» (si está apagado): cuánto se cobró con esos métodos.
+Cabecera: «Corte de caja». Cuatro tarjetas de resumen:
+- **Venta total del día**: suma de todos los tickets del día no cancelados, con propina (dice cuánta propina incluye).
+- **Ventas en efectivo**: lo cobrado en efectivo (incluye la propina en efectivo).
+- **Ventas con tarjeta**: lo cobrado con tarjeta. Si algún ticket viejo quedó como «Mercado Pago», se suma aquí, porque la terminal de Mercado Pago cobra con tarjeta.
+- **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
 
-En «Cierre de hoy»: **«Concilia el efectivo del turno»**, con «Efectivo esperado», la línea «Propina en efectivo» (cuánto de lo que hay en el cajón es propina) y, si en Ajustes se configuró un fondo de caja, «Fondo de caja: $X se quedan como fondo».
+En «Cierre de hoy», **«Conciliación de efectivo»**: Fondo de apertura (el del primer turno del día), Ventas en efectivo, Propina en efectivo (si hubo) y **Efectivo esperado en caja**. A la derecha, «Ventas del día por forma de pago» con Efectivo y Tarjeta.
 
 ### 7.2 Cómo se hace el corte
-1. Revisa «Efectivo esperado».
-2. Cuenta el dinero del cajón.
-3. Escribe la cifra en **«Efectivo contado»**. El sistema calcula al instante «Cuadra perfecto ✓», «Sobran $X» o «Faltan $X».
-4. Opcional: escribe una explicación en «Notas del corte (opcional)» (hasta 400 caracteres).
-5. Pulsa **«Confirmar corte del día»**.
-6. Aparece el aviso «Corte registrado» con «La caja cuadró exacta.», «Sobraron $X en el cajón.» o «Faltaron $X en el cajón.»
+1. Cuenta **todo** el dinero de la caja, con el fondo incluido.
+2. Escribe la cifra en **«Efectivo contado en caja (incluye el fondo)»**. El sistema dice al instante «El efectivo coincide ✓», «Sobrante de $X» o «Faltante de $X».
+3. Opcional: escribe una explicación en «Notas del corte (opcional)» (hasta 400 caracteres).
+4. Pulsa **«Confirmar corte del día»**.
+5. Aparece el aviso «Corte registrado» con «La caja cuadró exacta.», «Sobraron $X en el cajón.» o «Faltaron $X en el cajón.»
+6. **Animación de cierre**: baja una cortina metálica oscura con el logo TM en amarillo, «Día cerrado», «Buenas noches, [nombre]. Hasta mañana.» y tres etiquetas: lo vendido, los tickets y «Caja cuadrada ✓» o la diferencia. Se levanta con un toque o sola a los pocos segundos. Sale igual al cerrar con «🌙 Cerrar día» desde el Punto de venta. Con «reducir movimiento» aparece sin moverse.
 
-A partir de ese momento el punto de venta queda en pausa.
+Después del corte no se pueden registrar más ventas del día; solo un administrador puede reabrirlo.
 
 ### 7.3 Qué significa cada número (importante para contar bien)
-- **Efectivo esperado** = suma de los totales de los tickets pagados en efectivo hoy que no están cancelados, **con propina incluida**.
-- La **diferencia** que registra el sistema es: efectivo contado − efectivo esperado.
-- **El fondo de caja NO se suma al efectivo esperado.** Es solo una referencia informativa. Por eso, para que la diferencia cuadre, el efectivo contado debe ser el dinero de las ventas del día, es decir, lo que hay en el cajón **sin** el fondo con el que abriste. Si cuentas todo el cajón incluyendo el fondo, saldrá un sobrante igual al fondo.
-- **Tarjeta y Mercado Pago** se registran, pero el sistema no los procesa ni los cuenta contra el cajón: se concilian contra el estado de cuenta de la terminal o de Mercado Pago.
-- **La propina** se guarda separada. Después del corte, el registro dice cuánta propina hubo en total y cuánta de esa fue en efectivo (la que se reparte del cajón).
+- **Efectivo esperado en caja** = fondo de apertura del primer turno + tickets del día pagados en efectivo y no cancelados, **con propina incluida**. Es lo mismo que calcula «🌙 Cerrar día» en el Punto de venta.
+- El corte guarda el **efectivo de ventas**: lo contado menos el fondo. La **diferencia** = efectivo contado − efectivo esperado en caja (es igual con o sin el fondo). Si se contó menos que el fondo, la nota del corte lo dice.
+- Si no se inició el día, el fondo es $0 y se compara solo contra las ventas en efectivo.
+- **Tarjeta** se registra, pero no se cuenta contra la caja: se compara con el reporte de la terminal.
+- **La propina** se guarda separada. Después del corte, el registro dice cuánta propina hubo en total y cuánta de esa fue en efectivo (la que se reparte de la caja).
 - Los tickets cancelados no cuentan.
 
 ### 7.4 Corte ya hecho
-La tarjeta cambia a «La caja ya está cerrada» con la insignia «Turno cerrado», quién lo cerró y a qué hora, y el resumen: efectivo esperado, efectivo contado, tarjeta y otros, propina del día (con la parte en efectivo) y la diferencia («Exacto ✓», «+$X» o «−$X»), más las notas.
+La tarjeta cambia a «La caja ya está cerrada» con la insignia «Turno cerrado», quién lo cerró y a qué hora, y el resumen: efectivo de ventas esperado, efectivo de ventas contado, tarjeta, propina del día (con la parte en efectivo) y la diferencia («Exacto ✓», «+$X» o «−$X»), más las notas.
 
 ### 7.5 Reabrir el turno
-- Botón **«Reabrir turno»** → confirma con **«Sí, reabrir»** (advierte «Se borra el corte de hoy.»; la confirmación se cancela sola a los 6 segundos).
+- Botón **«Reabrir turno»** → confirma con **«Sí, reabrir»** (advierte «Se eliminará el corte de hoy.»; la confirmación se cancela sola a los 6 segundos).
 - Efecto: se **elimina el registro del corte de hoy** y el punto de venta vuelve a cobrar. Aviso: «Turno reabierto — El punto de venta puede volver a cobrar.»
 - Cuando termines hay que **hacer el corte de nuevo**. El corte anterior no se conserva.
 - Úsalo si el corte se hizo por error o si hay que cobrar algo más ese mismo día.
 
 ### 7.6 Historial
-Abajo, «Cortes anteriores» lista los 12 más recientes: día, número de tickets, quién cerró, propina, esperado, contado y diferencia con sus notas. Si aún no hay: «Aún no hay cortes anteriores; el primero aparecerá aquí cuando cierres el día.»
+Abajo, «Cortes anteriores» lista los 12 más recientes: día, número de tickets, quién cerró, propina, esperado, contado y diferencia con sus notas. Si aún no hay: «Aún no hay cortes registrados.»
 
 ### 7.7 Reglas y límites del corte
 - **El corte siempre es del día de hoy** (día operativo del negocio). No hay forma de hacer o registrar el corte de un día anterior.
@@ -280,50 +282,49 @@ Abajo, «Cortes anteriores» lista los 12 más recientes: día, número de ticke
 
 ## 8. REPORTES [Solo administradores]
 
-Dos partes: un **panel rápido** de los últimos días y, debajo, el **Histórico de ventas** completo. No dependen de los módulos encendidos o apagados.
+Una sola pantalla que responde «¿cómo me fue en…?». Todo lo que se ve responde al periodo elegido arriba. Los días se cuentan en la zona horaria del negocio, igual que el corte de caja, así que las cifras cuadran con el corte.
 
-### 8.1 Panel rápido
-- Selector **«Hoy»** / **«7 días»** (viene en «7 días»). Afecta a las cinco tarjetas, a «Métodos de pago» y a «Horas pico». **No** afecta a «Ventas por día» ni a «Top productos».
-- Se calcula solo con las ventas que la aplicación tiene cargadas (aproximadamente los últimos 9 días). Para periodos más largos usa el Histórico.
-- Tarjetas: **Ingresos** (con propina, ya con descuentos), **Tickets** (sin cancelados), **Ticket promedio** (Ingresos ÷ Tickets, en pesos enteros), **Piezas**, **Propina** (incluida en Ingresos; es dinero del equipo, no margen).
-- **Ventas por día · últimos 7 días**: barras con el total de cada día.
-- **Top productos**: hasta 8 por unidades, sobre todo lo cargado. Su importe es a precio de lista, sin descuentos del ticket ni propina; por eso puede no coincidir con Ingresos. «(fuera del menú)» marca productos que ya se borraron.
-- **Métodos de pago**: gráfica de dona con el porcentaje de Efectivo, Tarjeta y Mercado Pago (Mercado Pago aparece siempre en Reportes aunque esté apagado en Ajustes).
-- **Horas pico**: cuántos tickets por hora, de las 7:00 a las 22:59 (los tickets de 23:00 a 6:59 no aparecen en esa gráfica).
-- Si no hay ninguna venta en lo cargado: «Sin ventas en los últimos días» (el histórico de abajo sigue disponible).
+### 8.1 Elegir el periodo
+- Botones: **Hoy** (viene seleccionado), **Ayer**, **7 días**, **Este mes**, **Mes pasado**, **Este año** y **📅 Otras fechas**.
+- «Otras fechas» abre **Desde** y **Hasta** para cualquier rango, desde la primera venta. Debajo dice cuántos días abarca.
+- Rangos de más de 62 días se muestran por mes; los demás, por día.
 
-### 8.2 Histórico de ventas
-Consulta todas las ventas desde la primera que se cobró, sin límite de días. Los días se cuentan en la zona horaria del negocio (la misma del corte), así que las cifras cuadran con el corte.
+### 8.2 Lo vendido (tarjeta oscura de arriba)
+- «Vendiste [periodo]» y el total grande: lo cobrado, ya con descuentos y con propina.
+- Comparación con el periodo anterior del mismo tamaño: «▲ N% más que…» (verde) o «▼ N% menos que…» (naranja). Hoy se compara con ayer, 7 días con los 7 anteriores, Este mes con el mes pasado a la misma fecha, Mes pasado con el mes anterior, Este año con el año pasado a la misma fecha, y Otras fechas con el mismo número de días justo antes.
+- Tres cifras: **ventas** (tickets cobrados, sin cancelados), **por venta, en promedio** (total ÷ ventas) y **productos** (piezas).
+- Línea chica, solo si aplica: cuánta propina incluye, cuánto se dejó de cobrar en descuentos y cuántos tickets se cancelaron. Los cancelados nunca suman dinero.
 
-**Filtros:**
-- Atajos: «7 días», «30 días», «Este mes», «Este año», «Todo». Viene en «30 días».
-- «Desde» y «Hasta»: fechas a la medida (aparece la insignia «Rango a la medida»). Vaciar una la deja abierta.
-- «Agrupar por»: Día, Semana, Mes o Año. Las semanas son de lunes a domingo.
-- «Método de pago»: Todos, Efectivo, Tarjeta o Mercado Pago (filtra todo).
-- Casilla «Mostrar tickets anulados en la lista»: solo afecta a la lista de tickets; los resúmenes siempre cuentan las anulaciones por separado y nunca les suman dinero.
+### 8.3 ¿Qué día se vendió más? / ¿A qué hora se vendió?
+- Con un solo día (Hoy, Ayer o una fecha suelta) se ven barras por hora, de 7 am a 10 pm, y la hora más fuerte.
+- Con varios días se ven barras por día (o por mes en rangos largos) y «El mejor fue…». **Tocar una barra** abre ese día (o ese mes).
+- Si el rango cae en los últimos 9 días, abajo sale además «¿A qué hora se vende más?». Para fechas más viejas las horas no se muestran.
 
-**Seis tarjetas de resumen** (sobre todo el rango elegido, no solo la página que se ve): Ingresos (con propina), Tickets (dice cuántos anulados), Ticket promedio, Piezas, Propinas y Descuentos («Lo que no se cobró»: lo que el consumo costaba a precio de lista menos lo que se cobró).
+### 8.4 ¿Cómo te pagaron?
+Barra con el reparto y, por método, el monto y el % de lo vendido. Efectivo y Tarjeta siempre; Mercado Pago solo si hubo. Tarjeta y Mercado Pago se registran, no se cobran desde la app.
 
-**Tabla «Ventas por [día/semana/mes/año]»**: columnas Periodo, Tickets, Piezas, Propina y Total. Solo aparecen periodos con tickets. Al **tocar un periodo** se abre su detalle: el año enseña sus meses, el mes sus días, la semana sus días.
+### 8.5 ¿Qué se vendió más?
+Los 5 primeros por unidades, con cuánto vendieron y su % de las piezas; «Ver los N» muestra hasta 15. Botones por categoría para filtrar. «(fuera del menú)» marca productos que ya se borraron, y sus ventas siguen contando. El importe es a precio de lista, sin descuentos ni propina, por eso no siempre suma igual al total.
 
-**Top productos** del rango (hasta 15) y **Métodos de pago** del rango.
+### 8.6 Ver cada venta
+Tarjeta «🧾 Ver cada venta» con cuántos tickets hubo; «Abrir» la despliega. Filtros: Todos, Efectivo, Tarjeta y la casilla «Mostrar cancelados» (marcada de inicio). Cada fila trae folio, fecha y hora, método y qué se llevó; los cancelados llevan la etiqueta «Cancelado» y el monto tachado. Al tocar una venta se ven sus renglones, método, para aquí o para llevar, descuento, propina y quién cobró. 50 por página con «← Más recientes» y «Más antiguas →». No muestra leche, dulzor, extras ni notas.
 
-**Tickets**: lista con los más recientes primero, 50 por página («Anteriores» / «Siguientes»). Cada fila: folio, fecha y hora, piezas y método, cliente y quién cobró si aplica; los anulados llevan la insignia «Anulado» y el importe tachado. Al abrir un ticket se ven sus renglones y una línea con consumo, descuento, propina y «Para aquí/Para llevar». El detalle **no** muestra leche, dulzor, temperatura, extras ni notas.
+### 8.7 Descargar para Excel
+Botón arriba a la derecha (dice «Preparando…» mientras trabaja). Descarga todos los tickets del periodo, incluidos los cancelados, hasta 5 000 (los más recientes si hay más; el aviso lo dice). El archivo se llama `ventas-[desde]-a-[hasta].csv`, abre bien en Excel y trae: Folio, Fecha, Hora, Estado, Pago, Servicio, Piezas, Subtotal, Descuento, Propina, Total, Cliente, Cobró y Productos.
 
-### 8.3 Descargar CSV
-Botón **«Descargar CSV»** (dice «Preparando…» mientras trabaja). Descarga los tickets del rango y método elegidos, **hasta 5 000, los más recientes** (si el rango tiene más, se descargan los 5 000 más recientes y el aviso lo dice). No depende de la página que se ve ni de «Agrupar por». El archivo se llama `ventas-[desde]-a-[hasta].csv`, se abre bien en Excel con acentos, y trae 14 columnas: Folio, Fecha, Hora, Estado, Pago, Servicio, Piezas, Subtotal, Descuento, Propina, Total, Cliente, Cobró y Productos. Los anulados salen solo si la casilla «Mostrar tickets anulados en la lista» está marcada, y la columna Estado dice `cancelado`.
-
-### 8.4 Errores del histórico
-- «No se pudo consultar el histórico. Revisa la conexión.»: internet.
+### 8.8 Errores
+- «No se pudieron leer las ventas. Revisa la conexión.»: internet.
 - «La fecha inicial es posterior a la final. Revisa el rango.»: corrige las fechas.
-- «El histórico de ventas todavía no está disponible: falta una actualización de la base de datos. Pídesela a quien instaló la aplicación.»: es técnico.
+- «El histórico de ventas todavía no está disponible: falta una actualización de la base de datos…»: es técnico.
 
-### 8.5 Lo que Reportes no hace
-No modifica ni cancela tickets (eso es Administración de pedidos), no exporta a PDF ni a Excel nativo (solo CSV de tickets), no compara periodos, no filtra por producto, categoría o cajero, y no separa las propinas por método de pago.
+### 8.9 Lo que Reportes no hace
+No modifica ni cancela tickets (eso es Administración de pedidos), no exporta a PDF, no filtra por producto o cajero y no separa las propinas por método de pago.
 
 ---
 
-## 9. AJUSTES [Solo administradores]
+## 9. AJUSTES [Solo administradores; el manual lo ven todos]
+
+Arriba de todo está el **Manual del sistema** («Instrucciones», se abre con «Abrir manual»). Un empleado que entra a Ajustes solo ve el manual, con el título «Manual del sistema»; el resto de la pantalla es de administración. Las pantallas ya no traen un texto explicativo bajo el título: esas explicaciones están en el manual.
 
 Botones y secciones, de arriba abajo. Si hay cuentas esperando, arriba aparece «N cuenta(s) esperando autorización»: se activan en «Equipo».
 
@@ -331,7 +332,7 @@ Botones y secciones, de arriba abajo. Si hay cuentas esperando, arriba aparece �
 - **Sucursal**: nombre de la sucursal (hasta 120 caracteres, obligatorio).
 - **Zona horaria**: define el día operativo, de lo que depende el corte de caja. Opciones: America/Mexico_City, America/Tijuana, America/Monterrey, America/Cancun, America/Hermosillo, America/Bogota, America/Lima, America/Santiago, America/Argentina/Buenos_Aires y Europe/Madrid.
 - **Fondo de caja**: informativo en el corte (de 0 a 1 000 000). Vacío se guarda como 0.
-- **Reseñas de Google**: «Enlace para dejar reseña» (debe empezar con http:// o https://), «Calificación actual» (de 0 a 5, opcional) y «Número de reseñas» (opcional). Se capturan a mano.
+- **Reseñas de Google**: «Enlace para dejar reseña» (debe empezar con http:// o https://), «Calificación actual» (de 0 a 5, opcional) y «Número de reseñas» (opcional). Se capturan a mano. El enlace sale del Perfil de empresa de Google → «Pedir reseñas», o con el identificador del lugar: `https://search.google.com/local/writereview?placeid=…`. Al guardarlo, el QR para dejar reseña aparece ahí mismo, debajo del enlace, con el botón «Abrir página de reseñas».
 - Botón **«Guardar ajustes»**: valida todos los campos a la vez; si uno falla no se guarda ninguno. Aviso «Ajustes guardados».
 
 Lo que **no** se puede cambiar desde la pantalla: el nombre del negocio y la moneda.
@@ -339,13 +340,13 @@ Lo que **no** se puede cambiar desde la pantalla: el nombre del negocio y la mon
 Detalle: el formulario de Ajustes se carga una vez al abrir la pantalla. Si otro administrador cambia ajustes mientras lo tienes abierto, no se actualiza solo; recarga la página antes de guardar para no pisar sus cambios.
 
 ### 9.2 Logo del negocio
-Botón «Subir logo» / «Cambiar logo» y «Quitar» (sin confirmación). Máximo 25 MB por imagen. El logo solo se muestra en esta tarjeta de Ajustes. Si el servicio de imágenes no está configurado, en lugar del botón dice «Para subir imágenes falta configurar…»; eso lo resuelve quien instaló el sistema.
+Botón «Subir logo» / «Cambiar logo» y «Quitar» (sin confirmación). Máximo 25 MB por imagen. El logo solo se muestra en esta tarjeta de Ajustes. Si el servicio de imágenes no está configurado, en lugar del botón dice «La carga de imágenes está desactivada en este ambiente.» (pasa en el ambiente de pruebas); en el formulario de producto dice «La carga de fotos está desactivada en este ambiente. Se muestra el emoji del producto.». En producción lo resuelve quien instaló el sistema.
 
 ### 9.3 Módulos (interruptores)
 Se aplican al instante al tocarlos (no hay botón de guardar) y **cambian el comportamiento real** del sistema, no solo lo que se ve. Aviso: «Módulo actualizado».
-- **Inventario de insumos**: apagado, las ventas dejan de descontar existencias; el módulo Inventario muestra «Inventario está desactivado»; Inicio oculta las alertas de insumos; el POS deja de recordar el empaque.
-- **Reseñas de Google**: muestra u oculta la tarjeta de calificación en Inicio.
-- **Pagos con Mercado Pago**: agrega o quita ese método en la caja. El registro es manual: el sistema no procesa el pago, solo lo contabiliza.
+- **Inventario de insumos**: apagado, las ventas dejan de descontar existencias; el módulo Inventario muestra «Inventario está desactivado»; el POS deja de recordar el empaque.
+- **Reseñas de Google**: muestra u oculta el QR de reseñas en Ajustes.
+- **Pagos con Mercado Pago**: hoy no cambia la caja, que solo ofrece Efectivo y Tarjeta. Se conserva para las ventas viejas registradas con ese método.
 - (El módulo «Lealtad y clientes» existe pero está oculto en la versión actual; ver sección 15.)
 
 Ojo: apagar Inventario no borra nada; las ventas hechas con el módulo apagado simplemente no descontaron insumos, y al encenderlo de nuevo no se recalculan. Piénsalo antes de mover un interruptor a media operación.
@@ -354,7 +355,7 @@ Ojo: apagar Inventario no borra nada; las ventas hechas con el módulo apagado s
 Solo aparece cuando la carta está **vacía**. Botón **«Cargar catálogo inicial»**: carga la carta base de TomoMatcha (22 productos, 26 insumos con sus recetas, 5 leches, 5 extras y 4 categorías: Matcha, Café, Té e infusiones y Bakery). Todo queda editable; las existencias arrancan en **cero** porque el inventario real se cuenta, no se adivina. Después, la tarjeta «Catálogo» solo muestra el resumen (cuántos productos e insumos hay y la fecha en que se cargó). Si ya hay productos, no se puede volver a cargar («Ya hay productos en la carta. El catálogo inicial sólo se puede cargar cuando está vacía.»).
 
 ### 9.5 Conexiones
-Tarjeta informativa con el estado del servicio de imágenes («Conectado» / «Pendiente»). Sin ese servicio todo funciona igual, solo no se pueden subir fotos de productos ni el logo.
+Tarjeta «Servicios del sistema» con Base de datos, Inicio de sesión e Imágenes, cada uno con «Conectado». Si el servicio de imágenes no está configurado (pasa en el ambiente de pruebas), dice «Desactivado» con la nota «La carga de fotos de productos y del logotipo está desactivada en este ambiente. El resto del sistema funciona con normalidad.»
 
 ### 9.6 Equipo — quién puede entrar
 Lista con las cuentas: primero las pendientes, luego las activas. En cada fila: nombre, insignias («Tú», «Pendiente»), correo, selector de rol (Administrador / Empleado) y botones.
@@ -369,33 +370,35 @@ Lista con las cuentas: primero las pendientes, luego las activas. En cada fila: 
 
 ## 10. COMANDAS — el tablero de la barra [Todos]
 
-Cada venta cobrada llega aquí como una tarjeta. El tablero tiene cuatro columnas y el pedido avanza de izquierda a derecha.
+Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columnas** y el pedido avanza de izquierda a derecha con un toque por paso.
 
 ### 10.1 Pantalla
-- Cabecera: «Barra · flujo de pedidos» y el título «Comandas». Botones: «Pantalla completa» y «+ Nueva venta» (lleva al Punto de venta, que con la caja cerrada no deja cobrar).
+- Cabecera: «Barra · flujo de pedidos» y el título «Comandas». No tiene botones: para cobrar se va al Punto de venta desde el menú. Ya no hay «Pantalla completa» ni «+ Nueva venta».
 - Si no hay pedidos activos aparece «La barra está al día» con el botón «Abrir punto de venta».
-- Columnas y sus textos vacíos: **Nuevo** («Cobra en el punto de venta para ver pedidos aquí.»), **En preparación** («Sin pedidos en preparación.»), **Listo** («Sin pedidos listos por entregar.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador.
-- Las tres primeras ordenan de la más antigua a la más nueva. **Entregado** va de la más reciente a la más antigua, muestra máximo 6 y avisa «+N entregadas hoy» si hay más.
+- Cada columna lleva en su encabezado un punto y el contador de su color, y una línea de color debajo; las columnas se separan con una línea vertical. Son **dos columnas** (pedido de TomoMatcha, 04/12; antes había una de «Listo»): **Por hacer** («Nada por hacer. Al cobrar, el pedido aparece aquí.») y **Entregado** («Aún no hay entregas hoy.»). Cada una lleva un contador. Los tickets viejos que hubieran quedado en «Listo» aparecen en Por hacer.
+- Ya no existe la columna «En preparación». Un ticket viejo que se quedó en ese estado aparece en «Por hacer» y avanza igual.
+- **Por hacer** pone la más nueva arriba (lo recién cobrado se ve sin bajar; las atrasadas se reconocen por el borde rojo). **Entregado** también va de la más reciente a la más antigua y muestra las últimas 6; si hay más aparece el botón «Ver todas (+N entregadas hoy)», y «Ver sólo las últimas» las vuelve a ocultar.
+- Desde tablet se ven las tres columnas juntas. Solo en celular se desliza de lado.
 
 ### 10.2 La tarjeta de un pedido
 - Arriba: el folio (#12) y la hora en que se cobró.
-- A la derecha: «hace N min» mientras no esté entregado. **Menos de 6 minutos** se ve normal, **desde 6** en ámbar, **desde 10** en rojo y toda la tarjeta se tiñe de rojo. Al entregarse muestra «✔ HH:MM».
+- A la derecha: «hace N min» mientras no esté entregado. **Menos de 10 minutos** se ve normal, **desde 10** en naranja y **desde 20** cambia a una etiqueta roja «⚠ N min» y el borde de la tarjeta se vuelve rojo y más grueso. Al entregarse muestra «✔ HH:MM».
+- **Colores tipo semáforo**: cada tarjeta lleva el borde del color de su columna, el fondo de la página no cambia. **Por hacer** en naranja y **Entregado** en verde tenue (la tarjeta se ve un poco más apagada porque ya no pide atención). El rojo solo aparece en pedidos de 20 minutos o más.
 - El contador corre desde que se cobró; **no se reinicia** al cambiar de estado. Se recalcula con cada actualización de pantalla (cada ~15 segundos), no cada segundo.
-- Etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
-- Renglones: cantidad × producto, y debajo la leche, «Sin azúcar» o «N% dulzor», «Caliente» o «Frío» y los extras. Las notas del cajero salen en cursiva con 📝.
+- Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale primero, **grande, en mayúsculas y resaltado en amarillo**, para llamarlo al entregar.
+- Debajo, la etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
+- Renglones: cantidad × producto con su importe a la derecha y, debajo, el desglose con los precios del momento del cobro (producto, leche «sin costo» o «+$X», cada extra «+$X» y «$precio × N» si hay más de uno). Luego «Sin azúcar» o «N% dulzor» y «Caliente» o «Frío». Las notas del cajero salen en cursiva con 📝.
 - Pie: total; si hubo propina, «incluye $X de propina»; el método de pago.
 
 ### 10.3 Cómo avanza un pedido
-1. **Nuevo** → botón **«Empezar preparación»**.
-2. **En preparación** → botón **«Marcar listo»**.
-3. **Listo** → botón **«Entregar»**.
-4. **Entregado**: termina el flujo. No tiene botones.
+1. **Por hacer** → botón **«Marcar entregado»**.
+2. **Entregado**: termina el flujo.
 
-- El botón **←** regresa el pedido al estado anterior si te adelantaste (no aparece en Nuevo). Desde **Entregado no se puede regresar** con los botones.
+- Si te adelantaste, en la tarjeta entregada está el botón **«↩ Regresar a por hacer»**.
 - Cualquier cuenta activa (empleado o administrador) puede mover pedidos. No pide confirmación ni muestra aviso.
 - Mover un pedido **no cambia dinero ni inventario**: los estados son de la barra, no de la caja.
 - Se puede seguir moviendo comandas aunque el corte del día ya esté hecho.
-- Cuidado con dos dispositivos a la vez: el sistema recibe «avanzar» o «regresar», no «pasar a tal estado». Si dos personas pulsan al mismo tiempo, el pedido puede avanzar dos estados.
+- Cuidado con dos dispositivos a la vez: el sistema recibe «avanzar» o «regresar», no «pasar a tal estado». Si dos personas pulsan al mismo tiempo, el pedido puede pasar de «Por hacer» a «Entregado» de un jalón.
 - Un pedido abierto **no se cierra solo**: se queda en su columna hasta que alguien lo mueva o un administrador lo cancele. Los pedidos abiertos de días anteriores siguen apareciendo, con un «hace N min» enorme y en rojo.
 
 ### 10.4 Controles de administrador en la tarjeta
@@ -407,26 +410,20 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene cuatro columna
 ### 10.5 Tickets cancelados
 Debajo del tablero, si hay cancelados **de hoy**, aparece «N ticket(s) cancelado(s) hoy» que se despliega con el folio, la hora y el total tachado (y «Borrar» para administradores). Un cancelado de un día anterior ya no sale en Comandas; se ve en Administración de pedidos (etiqueta «Cancelado») y en Reportes (etiqueta «Anulado»).
 
-### 10.6 Pantalla completa
-«Pantalla completa» pone solo el tablero a pantalla completa, pensado para una tablet fija en la barra.
-- En ese modo **no se ven** el menú, la cabecera ni los avisos emergentes; solo el tablero.
-- Se sale con la tecla **Esc** o con el gesto del navegador.
-- Depende de que el navegador permita pantalla completa; en algunos dispositivos (por ejemplo el iPhone) puede no funcionar.
-
-### 10.7 Qué se ve de días anteriores
+### 10.6 Qué se ve de días anteriores
 Comandas carga los últimos ~9 días de ventas más todos los pedidos abiertos de cualquier fecha. La columna Entregado solo muestra lo entregado de **hoy**.
 
 ---
 
 ## 11. ADMINISTRACIÓN DE PEDIDOS — corregir y borrar [Solo administradores]
 
-Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve para corregir capturas: quitar un producto suelto de un ticket o borrar el ticket completo.
+Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve para corregir capturas: agregar un producto que faltó, cambiar cantidades, quitar un producto suelto o borrar el ticket completo.
 
 ### 11.1 Qué muestra
-- Un único filtro, el botón **«Solo hoy»** (con ✓ cuando está activo). Sin buscador ni filtro por fecha.
+- Un selector de día: «Últimos días (todo lo cargado)», «Hoy» o cualquiera de los días con ventas dentro de lo cargado. Sin buscador. Para fechas más viejas, el histórico de Reportes.
 - Lista de tickets de la ventana cargada (últimos ~9 días más abiertos de cualquier día), del más nuevo al más antiguo. **Un ticket de hace más de 9 días no se puede cancelar, borrar ni editar desde ninguna pantalla**; solo se puede ver en el histórico de Reportes.
 - Tarjetas: «Tickets», «Productos» (suma unidades e incluye cancelados aunque diga «Renglones cobrados») e «Importe» (sin contar cancelados).
-- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Nuevo», «En preparación», «Listo», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con «Quitar».
+- Cada ticket: folio, hora y fecha, número de productos, método de pago y quién cobró; el estado («Por hacer», «Entregado» o «Cancelado»); y el botón «Borrar ticket». Al desplegarlo se ven sus renglones con botones − y + para la cantidad, «Quitar», y abajo la fila «Agregar» para sumar un producto.
 
 ### 11.2 Tres acciones que NO son lo mismo
 
@@ -445,7 +442,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 ### 11.3 Cancelar un ticket
 - En Comandas: «Cancelar ticket» → «Sí, cancelar». Aviso: «Ticket #N cancelado — Se devolvieron los insumos y los puntos.»
 - Devuelve al inventario los insumos que esa venta descontó y que todavía no se le habían devuelto: si antes se quitó un renglón, lo de ese renglón ya regresó y no vuelve a sumarse. Si el módulo Inventario estaba apagado cuando se vendió, no había nada que devolver.
-- La venta se queda con su folio, sus renglones y su total, pero **ninguna suma la cuenta**: ni Inicio, ni Reportes, ni el corte.
+- La venta se queda con su folio, sus renglones y su total, pero **ninguna suma la cuenta**: ni Reportes ni el corte.
 - Funciona con tickets ya entregados.
 - **No se puede deshacer** ni reactivar; un ticket cancelado ya no se mueve («Un ticket cancelado ya no se mueve.»).
 - Errores: «El ticket #N ya estaba cancelado» y **«El corte del día de este ticket ya se cerró; cancelarlo descuadraría la caja»**.
@@ -457,130 +454,215 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 - **El último renglón no se puede quitar**: sale «Es el único producto del ticket; borra el ticket completo». Un renglón con cantidad 3 cuenta como un solo renglón.
 - Si el ticket tiene un solo renglón, en lugar de «Quitar» dice «Único producto».
 
+### 11.4b Agregar productos y cambiar cantidades
+- Solo administradores, en tickets que **no estén cancelados** y cuyo día **no tenga corte**. Si no se puede, los botones no aparecen y la cantidad se ve fija («2× Latte»).
+- **Cambiar cantidad**: despliega el ticket y usa − o + junto al producto. Cada toque guarda al momento. Aviso «Cantidad actualizada». El − llega hasta 1; para quitar el producto completo está «Quitar». Máximo 99.
+- **Agregar**: en la fila «Agregar» elige el producto (aparece con su precio), la leche si el producto la lleva («Leche de la casa» por omisión), la cantidad con − y +, y pulsa **«Agregar»**. Aviso «Producto agregado». Desde aquí no se eligen extras, dulzor ni temperatura; si hacen falta, cobra el producto aparte en el Punto de venta.
+- El **precio lo pone el sistema** (el del menú en ese momento, más el cargo de la leche). Subtotal, descuento del ticket y total se recalculan; la propina se conserva.
+- **Inventario**: lo que se agrega o se sube descuenta su receta como una venta (sin empaque si era para aquí). Lo que se baja devuelve sus insumos, sin devolver nunca más de lo que el ticket descontó.
+- Si el ticket ya estaba «Entregado» y se agregan productos o se sube una cantidad, **vuelve a «Nuevo»** en Comandas para que barra prepare lo que falta.
+- Errores: «El ticket está cancelado; ya no se puede cambiar», «El corte del día de este ticket ya se cerró; cambiarlo descuadraría la caja», «El producto "X" ya no está en el menú».
+
 ### 11.5 Borrar un ticket
 - «Borrar ticket» → «Desaparece del histórico. No se puede deshacer.» → **«Sí, borrar»**. Aviso «Ticket #N borrado».
+- Antes de borrar se guarda una copia: al final de la pantalla, «Tickets borrados (N)» lista los últimos 50 borrados con folio, fecha de venta, importe, método, sus productos con precio, quién lo borró y cuándo. La copia es solo para consulta: el ticket no vuelve a contar en ventas, caja ni inventario.
 - Primero devuelve insumos y retira puntos (si no estaba cancelado) y después elimina la venta con su bitácora. Un ticket ya cancelado también se puede borrar.
 - El folio no se reutiliza.
 - Solo administradores. Existe para limpiar pruebas.
 
 ### 11.6 Regla del corte cerrado (aplica a las tres acciones)
-Cancelar, quitar renglones y borrar están **bloqueados si el día de ese ticket ya tiene corte de caja**. Los errores dicen «El corte del día de este ticket ya se cerró; …». En la pantalla se ve el aviso rojo «El corte de este día ya se cerró: el ticket ya no se puede modificar.» (los botones no se desactivan; el servidor es el que rechaza).
+Cancelar, quitar renglones, agregar productos, cambiar cantidades y borrar están **bloqueados si el día de ese ticket ya tiene corte de caja**. Los errores dicen «El corte del día de este ticket ya se cerró; …». En la pantalla se ve el aviso rojo «El corte de este día ya se cerró: el ticket ya no se puede modificar.» (los botones no se desactivan; el servidor es el que rechaza).
 - Para tocar un ticket de **hoy** después de cerrar: Corte de caja → «Reabrir turno», hacer la corrección y cerrar de nuevo.
 - Para tocar un ticket de un día anterior con corte hecho: **no hay forma** en el sistema.
 - Un día anterior en el que **nunca** se hizo el corte no está bloqueado: sus tickets se pueden cancelar (un administrador, y siempre que estén dentro de los últimos ~9 días).
 
 ### 11.7 Qué se puede corregir y qué no en un ticket ya cobrado
-- **No se puede editar** en un ticket cobrado: el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente, la fecha y hora, el folio, el efectivo recibido, las cantidades, la leche, el dulzor, la temperatura, los extras ni las notas. Tampoco se pueden **agregar** productos a un ticket ya cobrado.
-- **Lo que sí se puede hacer**: mover el estado (cualquier cuenta), y (solo administradores, con el corte del día sin hacer) cancelar, quitar un renglón o borrar.
+- **No se puede editar** en un ticket cobrado: el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente, la fecha y hora, el folio, el efectivo recibido, ni la leche, el dulzor, la temperatura, los extras o las notas de un renglón ya cobrado.
+- **Lo que sí se puede hacer**: mover el estado (cualquier cuenta), y (solo administradores, con el corte del día sin hacer) agregar productos, cambiar cantidades, cancelar, quitar un renglón o borrar.
 - **Cómo se corrige un cobro equivocado** (método de pago, propina, modo de servicio, descuento): un administrador **cancela** el ticket y se **vuelve a cobrar** correctamente en el Punto de venta. La venta nueva tendrá otro folio y la hora actual. Solo funciona si el corte del día del ticket original no se ha hecho.
-- **Si faltó un producto** en un ticket ya cobrado: cobra aparte un ticket nuevo con lo que faltó.
+- **Si faltó un producto** en un ticket ya cobrado: agrégalo desde Administración de pedidos (sección 11.4b). Si necesita extras o notas, cóbralo aparte en un ticket nuevo.
 - Los precios de los tickets viejos **no cambian** si después se cambia el precio, el nombre o se borra el producto: cada ticket guarda su propia copia (nombre, precio, foto, leche y extras con su precio).
 
 ---
 
 ## 12. INVENTARIO DE INSUMOS [Todos, con limitaciones para empleados]
 
-Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se capturan a mano cada día: cada venta descuenta sola lo que dice la receta del producto (si el módulo está encendido). Lo que sí se registra a mano es lo que **entra** (mercancía), lo que se **tira** (merma) y el **conteo físico**.
+Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se capturan a mano cada día: cada venta descuenta sola lo que dice la receta del producto (si el módulo está encendido). Lo que sí se registra a mano es lo que **llega** (compras), lo que se **tira** (merma) y el **conteo físico**. Desde el rediseño también guarda **cuánto cuesta** cada insumo y calcula **cuánto cuesta y cuánto deja** cada producto.
 
 ### 12.1 Quién puede qué
 | Acción | Empleado | Administrador |
 | --- | --- | --- |
-| Ver lista, buscar, filtrar | Sí | Sí |
-| Botones − y + | Sí | Sí |
-| «Recibir pedido» | Sí | Sí |
-| «Contar» (conteo físico) | Sí | Sí |
-| «+ Nuevo insumo», «Editar», «Eliminar» | No | Sí |
+| Ver lista, buscar, filtrar, abrir la ficha y su historial | Sí | Sí |
+| «Conteo físico» y «Conteo» en la ficha | Sí | Sí |
+| «Registrar compra» (también desde la ficha y la Lista de compras) | Sí | Sí |
+| «Merma» | Sí | Sí |
+| «Exportar a Excel» | Sí | Sí |
+| Ver costos por insumo y la pestaña «Costos y margen» | No | Sí |
+| «+ Nuevo insumo», «Editar insumo», «Eliminar insumo» | No | Sí |
 | Editar el consumo de un insumo por producto (recetas) | No | Sí |
 
 Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desactivado» y las ventas dejan de descontar existencias.
 
 ### 12.2 Pantalla
-- Cabecera «Insumos · descuento por receta» / «Inventario». Botón «+ Nuevo insumo» (solo administrador).
-- Tarjetas: «Insumos registrados», «En alerta» (los que están en el umbral o por debajo), «Empaque» y «Próximo a agotarse» (el insumo con menor existencia respecto a su umbral).
-- Buscador «Buscar insumo…» (por nombre; distingue acentos: «cafe» no encuentra «café») y filtros **Todos**, **En alerta** y **Correctos**.
-- Orden fijo: primero los que están en alerta (los más urgentes arriba) y luego el resto por nombre.
-- Cada fila muestra: nombre; etiqueta de nivel; «Empaque» si aplica; «Umbral: X (N% del objetivo) · Uso semanal: Y»; cuántos productos lo usan; una barra de nivel; la existencia actual; los botones − y +, «Recibir pedido» y «Contar»; y (administrador) «Editar» y «Eliminar».
-- Etiquetas de nivel: **«Crítico»** (rojo): existencia a la mitad del umbral o menos, o en negativo; **«Resurtir»** (ámbar): en el umbral o por debajo; **«En orden»** (verde): lo demás.
+- Título «Inventario» con «+ Nuevo insumo» (solo administrador).
+- **Resumen** en un recuadro blanco con cuatro cifras:
+  - **Valor del inventario**: existencia por costo de todos los insumos (los negativos no cuentan). Debajo dice cuántos insumos no tienen costo.
+  - **Bajo mínimo**: cuántos están en el mínimo o por debajo. Al tocarlo filtra la lista «Bajo mínimo».
+  - **Próximo a agotarse**: el insumo con menor duración estimada, con «Duración estimada: N días» (en rojo si son menos de 3). Sin historial de consumo dice «Sin datos · Requiere historial de consumo».
+  - **Compra sugerida**: cuántos insumos conviene comprar para cubrir una semana. Al tocarlo abre la **Lista de compras** (12.10).
+- Debajo del resumen, las tres acciones de todos los días: **«🧮 Conteo físico»**, **«📥 Registrar compra»** y **«Exportar a Excel»**.
+- Administradores ven dos pestañas: **Existencias** y **Costos y margen**.
+- En Existencias: buscador «Buscar insumo…» (distingue acentos: «cafe» no encuentra «café») y filtros **Todos**, **Bajo mínimo**, **Suficientes** y, si hay, **⚠ Por verificar** (cifras que se cargaron aproximadas).
+- Debajo, botones con las **secciones**, cada una de un color de la marca (Materia prima naranja, Preparaciones verde, Postres ladrillo, Merch amarillo; «Todo» en negro) del inventario de TomoMatcha: **Todo**, **📦 Materia prima**, **🫙 Preparaciones**, **🍰 Postres** y **🧢 Merch**, cada una con cuántos insumos tiene. Solo salen las secciones que tienen algo.
+- Debajo de las secciones, la fila **«Tipo»**: **Todos**, **Líquido**, **Insumo**, **Empaque**, **Producción**, **Repostería** y **Venta**, cada una con su color y cuántos hay en la sección elegida. Sirve para ver, por ejemplo, solo los líquidos de Materia prima. Solo salen los tipos que tienen algo.
+- La **lista** va separada por sección, cada una con su franja del color de la sección («MATERIA PRIMA · 26»), igual que el Excel. Cada renglón: un punto de color del nivel, el nombre, la **etiqueta de categoría** con el color del Excel (Líquido lila, Insumo naranja, Empaque azul, Producción verde, Repostería rosa, Venta azul grisáceo), «Por verificar» si aplica, y debajo «Crítico / Reabastecer / Suficiente / Sin existencia · mínimo X · proveedor» (y el costo, solo administrador); al centro una barra de nivel con una rayita donde está el mínimo; la existencia; y la **duración estimada**. En celular la barra baja a su propio renglón y los días no se muestran.
+- Orden dentro de cada sección: **agrupados por tipo**, siempre en este orden: Líquido, Insumo, Empaque, Producción, Repostería y Venta. Cada grupo empieza con una franja con la etiqueta del tipo y cuántos son. Dentro de cada tipo, primero los que están en alerta (los más urgentes arriba) y luego el resto por nombre. El «Conteo físico» usa el mismo orden.
+- **Tocar un renglón abre la ficha del insumo** (12.3).
+- **Duración estimada** = cuántos días cubre la existencia actual al ritmo de consumo de los **últimos 14 días** (ventas y lotes preparados, menos lo devuelto). Ejemplo: 1,400 g de matcha con un consumo de 100 g al día = 14 días. Si todavía no hay consumo registrado dice «Sin consumo»; si hay «Consumo semanal estimado» capturado, usa ese dato y la ficha dice «Con base en el consumo semanal estimado». Sin recetas cargadas, las ventas no generan consumo y la columna seguirá en «Sin consumo».
+- Etiquetas de nivel: **«Crítico»** (rojo): existencia a la mitad del mínimo o menos, o en negativo; **«Reabastecer»** (naranja): en el mínimo o por debajo; **«Suficiente»** (verde): lo demás.
+- **Aviso de resurtir**: solo en la pantalla de Inventario sale arriba una línea «N insumos por resurtir: …» con «Ver» (filtra la lista a «Bajo mínimo») y una ×. En las demás pantallas no aparece; ahí avisa el número verde junto a Inventario en el menú. Al cerrarla no vuelve a salir en esa pestaña hasta que entre otro insumo a la lista de alerta.
+- **«Exportar a Excel»** baja `inventario-[fecha].xlsx`, un Excel con la **plantilla del inventario de TomoMatcha**: título INVENTARIO en amarillo, encabezado crema con CATEGORIA, PRODUCTO, CANTIDAD, PROVEEDOR, FECHA DE PREPARACION/ ENTREGA y FECHA DE SALIDA, una franja roja por sección (MATERIA PRIMA, PREPARACIONES, POSTRES, MERCH), la categoría con su color y, en amarillo, el producto y la cantidad de lo que está bajo mínimo. Las fechas salen del lote más reciente de Preparados que se llame igual. Las piezas van como número y los gramos y mililitros con su unidad. A la derecha, bajo «DATOS DEL SISTEMA» (en gris): MÍNIMO, ESTADO, POR VERIFICAR, COMPRAR (1 SEMANA), DURACIÓN ESTIMADA (DÍAS), COSTO POR UNIDAD y VALOR. Los dos primeros renglones quedan fijos al desplazarse y el encabezado trae **flechas de filtro** en cada columna (por ejemplo, ver solo lo de Costco o solo lo «Crítico»). **CATEGORIA** y **PROVEEDOR** tienen **lista desplegable**: la categoría solo acepta las de la lista (Líquido, Insumo, Empaque, Producción, Repostería, Venta); el proveedor sugiere los ya registrados y permite escribir uno nuevo. Las listas siguen 100 renglones abajo para agregar productos. «Comprar» es lo que falta para llegar al nivel objetivo o, si es mayor, para cubrir una semana de consumo más el mínimo.
 
-### 12.3 Los cuatro movimientos y en qué se diferencian (lo que más se confunde)
-- **Botones − y +**: ajustes rápidos de una cantidad fija: **25 g**, **250 ml** o **1 pieza** según la unidad. El **−** se registra como **merma** (algo que se tiró o perdió) y el **+** como **entrada**. No muestran aviso al hacerlo. El **−** se desactiva cuando la existencia ya es 0 o menos, y se rechaza si dejaría la existencia por debajo de 0 («No hay tanta existencia registrada; si la cifra no cuadra con lo que hay, usa «Contar»»): no se puede tirar lo que no está registrado.
-- **«Recibir pedido»**: **suma** lo que llegó a lo que ya había. Recibir 200 vasos deja 200 vasos **más** de los que tenías. Se escribe en «Cantidad recibida (unidad)», muestra «Quedará en …» y se confirma con «Registrar entrada». Aviso: «Entrada registrada».
-- **«Contar»** (título «Conteo físico»): **reemplaza** el total por lo que contaste. Si cuentas 200 vasos quedan 200 exactos, sin importar lo que decía el sistema. Es la forma de volver a cuadrar. Se escribe en «Cantidad contada (unidad)» y se confirma con «Guardar conteo». Aviso: «Conteo registrado». La diferencia contra lo que decía el sistema queda registrada como ajuste.
-- **Venta**: descuenta sola según la receta.
+### 12.3 Ficha del insumo
+Se abre al tocar un insumo. De arriba abajo:
+- Etiquetas de nivel y de categoría, la sección y «se compra en [proveedor]», «Solo para llevar» si es empaque de llevar y, si la existencia es negativa, «Existencia negativa · realizar conteo».
+- Si la cifra se cargó aproximada, un recuadro **«⚠ Cantidad por verificar»** con el dato original (por ejemplo «Dato original del Excel: «tupper lleno». Registrado como 1 tupper») y «Al registrar un conteo se elimina esta marca».
+- Cuatro cuadros: **Existencia** (con el mínimo), **Duración estimada** (días, y el consumo por día), **Costo** (por kilo, por litro o por pieza, y el valor de la existencia; «Sin costo» si nunca se registró) y **Compra sugerida** (mínimo más una semana, o «—»).
+- Acciones rápidas:
+  - **«📥 Registrar compra»**: abre «Registrar compra» con este insumo ya elegido y su proveedor (12.5).
+  - **«🧮 Conteo»**: aparece «Existencia contada [cantidad] [unidad] · Guardar». **Reemplaza** la existencia por lo contado. Aviso «Conteo registrado».
+  - **«🗑️ Merma»**: aparece «Cantidad de merma [cantidad] · Guardar». **Resta** esa cantidad. Se rechaza si dejaría la existencia por debajo de 0 («No hay tanta existencia registrada; si la cifra no cuadra con lo que hay, usa «Contar»»). Aviso «Merma registrada».
+- «Se utiliza en N productos» (o «Sin productos asociados») y, para administradores, **«Editar consumo →»** (panel de recetas, 12.7).
+- **Historial**: los últimos 80 movimientos, el más nuevo arriba. Cada uno con su tipo (🧾 Venta con el número de ticket, ↩️ Devuelto, 📥 Entrada o compra con el proveedor, 🧮 Ajuste o conteo, 🗑️ Merma, 🫙 Preparado), fecha y hora, quién lo hizo, el costo de la compra si lo hubo, cuánto entró o salió y cuánto quedó.
+- Administradores: **«Editar insumo»** y **«Eliminar insumo»** (12.8).
 
-Recibir y contar son dos botones distintos justo porque se confunden: recibir 200 vasos **no** es lo mismo que quedarse con 200.
+### 12.4 Conteo físico (todo de una vez)
+«🧮 Conteo físico» abre la lista de **todos** los insumos, separada por sección (franjas del color de cada sección) y en orden alfabético dentro de cada una. Los que están por verificar llevan «Por verificar» y el dato original. Arriba dice «Captura la existencia física de cada insumo. Si coincide con el sistema, selecciona «✓ Coincide».»
+- Cada insumo muestra «En sistema: X» y un campo «Conteo» con la unidad.
+- Si lo contado es igual a lo del sistema, **«✓ Coincide»** lo llena de un toque.
+- Al escribir sale la diferencia: «Coincide» (borde verde), «+N» o «−N» (borde naranja).
+- Lo que dejes **vacío no se toca**.
+- **«Solo bajo mínimo o por verificar»** deja solo esos insumos.
+- Contar un insumo marcado «Por verificar» le quita la marca, aunque la cifra sea la misma.
+- Abajo: «N de M contados · K con diferencia». **«Guardar conteo»** guarda todo junto. Aviso «Conteo guardado» con «N insumos ajustados» o «Sin diferencias».
+- Cada diferencia queda en el historial como «Ajuste · Conteo físico».
 
-### 12.4 Crear o editar un insumo [Solo administradores]
-Campos: **Nombre** (obligatorio, máx. 120); **Unidad** (g gramos, ml mililitros o pza piezas); **Nivel objetivo** (opcional: cuánto tienes cuando está bien surtido); **Umbral de alerta** (debajo de esa cantidad se marca por resurtir); **Uso semanal** (referencia, opcional); **Existencia inicial** (solo al crear; lo que hay ahora en la barra, cuéntalo, no lo adivines); y el interruptor **«Es empaque»** (vasos, tapas, servilletas, popotes: solo se descuentan en pedidos «para llevar»).
-- Si capturas un Nivel objetivo, aparecen los atajos **«Avisar al 25%»**, **«Avisar al 50%»** y **«Avisar al 75%»**, que calculan el umbral solos.
+### 12.5 Registrar una compra
+«📥 Registrar compra» (o el mismo botón en la ficha de un insumo) va en tres pasos numerados:
+1. **Producto**: buscador «Buscar producto…» y botones con todos los insumos; los que están bajo mínimo salen primero con borde naranja. Un toque lo marca (✓, fondo oscuro) y otro lo desmarca. Arriba dice cuántos van seleccionados.
+2. **Proveedor**: se llena solo con el **proveedor habitual del primer producto marcado** («Proveedor habitual de [producto]»). Se cambia con los botones de proveedores o escribiendo en «Otro proveedor (opcional)».
+3. **Detalles**: una tabla con los productos marcados: **Producto** (debajo, la existencia actual, «bajo mínimo» si aplica y la cantidad sugerida), **Cantidad recibida** (con su unidad), **Importe** (lo pagado, opcional), **Costo unit.** (se calcula solo, por kilo, litro o pieza) y una × para quitarlo. Los renglones con cantidad se marcan en verde. **Los renglones sin cantidad no se registran.**
+- Abajo, la franja de totales: **Productos recibidos** e **Importe total**, con «Cancelar» y **«Registrar compra»**. Aviso «Compra registrada».
+- Desde la Lista de compras (12.10), «Registrar recepción» abre esta pantalla con los productos, el proveedor y **las cantidades sugeridas ya escritas**; se corrigen si llegó otra cantidad.
+- **Costo**: con importe, el costo por unidad del insumo se recalcula como **promedio ponderado**: lo que ya había vale lo que costó y lo que llega vale lo que se pagó. Sin importe, la existencia sube pero el costo no cambia.
+- Una compra **suma**; un conteo **reemplaza**.
+
+### 12.6 Costos y margen [Solo administradores]
+Pestaña «Costos y margen»:
+- Tres cifras: **Margen promedio** (de los productos con receta y todos sus costos), **Sin receta** (productos activos que no descuentan inventario ni tienen costo) e **Insumos sin costo**.
+- Si falta el costo de algún insumo sale «Falta el costo de:» con botones que abren su ficha.
+- Tabla de productos activos: **Producto**, **Precio**, **Cuesta** (suma de su receta por el costo de cada insumo), **Deja** (precio menos costo) y **Margen** (%, con barra; en naranja si es menor a 50%). Ordenada del margen más bajo al más alto; los productos sin receta van al final. Debajo del nombre avisa «Sin receta» o «Falta costo de …».
+- Cómo se calcula: la leche elegida se cuenta con la **leche de la casa** (la primera leche disponible con insumo ligado), incluye el **empaque** (como un pedido para llevar; si hay empaque «Solo frío» y «Solo caliente», cuenta la versión más cara) y **no incluye extras**, que se cobran aparte. No descuenta descuentos ni propinas.
+- El costo de un insumo se captura solo al registrar compras con lo pagado, o a mano en «Editar insumo».
+
+### 12.7 Cuánto lleva cada producto [Solo administradores]
+Desde la ficha, «Editar consumo →» abre «Consumo de [insumo]»:
+- Arriba, la pregunta «¿Cuánto [insumo] lleva cada producto?» y «Cada vez que se vende uno, se descuenta esa cantidad del inventario.»
+- **Productos que lo usan · N**: una tarjeta por producto con **−**, la cantidad, la unidad y **+**. Debajo del nombre dice «Cada uno descuenta X g · cuesta $Y» (el costo solo si el insumo tiene costo). La 🗑️ lo marca para quitar («Se quitará: ya no descontará este insumo», con «Deshacer»).
+- Las tarjetas que cambiaste se marcan con borde verde. **Nada se guarda hasta pulsar «Guardar cambios»** abajo, que dice cuántos cambios llevas («N cambios sin guardar»). «Descartar» cierra sin guardar. Aviso «Cambios guardados · N productos actualizados».
+- **«+ Agregar a otro producto»**: agrega un renglón «Nuevo» para elegir el producto y escribir la cantidad. La × lo cancela.
+- Si el insumo es una leche, sale otro bloque, **«Cuando el cliente elige «[leche]»»**, con los productos que llevan leche. Esa cantidad es la misma sin importar qué leche elija el cliente, así que cambiarla ahí la cambia para todas.
+- Limitación: este panel no muestra los **extras** que usan el insumo.
+
+### 12.8 Crear, editar o eliminar un insumo [Solo administradores]
+La ventana «Nuevo insumo» va en preguntas:
+- **«Nombre»** (obligatorio, máx. 120).
+- **«Sección»**: 📦 Materia prima, 🫙 Preparaciones, 🍰 Postres o 🧢 Merch.
+- **«Categoría»**: Líquido, Insumo, Empaque, Producción, Repostería o Venta (las etiquetas de color del Excel).
+- **«Proveedor habitual»**: el proveedor de siempre (opcional, sugiere los ya usados). Con él se arma la Lista de compras.
+- **«Unidad de medida»**: tres botones grandes, ⚖️ Gramos, 🥛 Mililitros o 📦 Piezas.
+- **«Existencia inicial»** (solo al crear; debe venir de un conteo).
+- **«Mínimo para alerta de reabastecimiento»**.
+- **«Empaque para llevar»**: se marca con un toque; solo se descuenta en pedidos para llevar.
+- **«Opciones avanzadas»** (cerrado): **Costo por kilo / litro / pieza** (se actualiza con cada compra), **«Nivel objetivo»** (base para la compra sugerida) y **«Consumo semanal estimado»** (se usa mientras no haya historial de ventas).
 - Avisos: «Insumo agregado» / «Insumo actualizado».
-- Al **editar** no hay campo de existencia: la existencia solo cambia con −/+, «Recibir pedido» y «Contar».
-- Cambiar la **unidad** de un insumo ya en uso no convierte la existencia ni las recetas: revisa los números.
+- Al **editar** no aparece «Existencia inicial»: la existencia cambia solo con compras, merma y conteos.
+- Cambiar la **unidad** de un insumo ya en uso no convierte la existencia, el costo ni las recetas.
 - No puede haber dos insumos con el mismo nombre (sin importar mayúsculas).
+- **Eliminar** («Eliminar insumo» → «Sí, eliminar»): se rechaza si alguna receta lo usa («Este insumo se usa en N receta(s). Quítalo de ahí antes de eliminarlo.»). Si no, se borra **con todo su historial y no se puede deshacer**. Si una leche estaba ligada a ese insumo, pasa a «No descuenta inventario».
 
-### 12.5 Panel de consumo — «cuánto gasta cada producto» [Solo administradores]
-En la fila, «Lo usan N productos · editar consumo» abre «Consumo de [insumo]»:
-- Lista los productos que usan ese insumo, con la cantidad; se cambia y se pulsa **«Guardar»** (aviso «Receta actualizada»). «Quitar» → «Sí» saca el insumo de esa receta.
-- «Agregar a la receta de otro producto»: eliges «Producto», escribes «Cantidad» y pulsas «Agregar».
-- Las **leches** aparecen en el panel de su propio insumo aunque la receta las lleve como «leche elegida por el cliente». Esa cantidad es la misma para cualquier leche que elija el cliente, así que cambiarla ahí la cambia para todas.
-- Las dos vistas (aquí y en Productos) escriben en la misma receta.
-- Limitación: el conteo «Lo usan N productos» y este panel no consideran los **extras**: un insumo usado solo por un extra dice «Ningún producto lo consume todavía».
-
-### 12.6 Eliminar un insumo [Solo administradores]
-- «Eliminar» → «Sí, eliminar». Aviso «Insumo eliminado».
-- **Se rechaza** si alguna receta (de un producto o de un extra) lo usa: «Este insumo se usa en N receta(s). Quítalo de ahí antes de eliminarlo.»
-- Si no lo usa ninguna receta se borra, **con todo su historial de movimientos, y no se puede deshacer**.
-- Si una leche estaba ligada a ese insumo, la leche pasa a «No descuenta inventario» sin avisar.
-- No hay forma de archivar o desactivar un insumo; solo borrarlo.
-
-### 12.7 Cuándo avisa el sistema
-- Por debajo del umbral: «Resurtir»; a la mitad del umbral: «Crítico».
-- Los insumos en alerta suman en el número verde junto a Inventario y aparecen en Inicio («Alertas de insumos» e «Insumos por resurtir»).
-- Un insumo nuevo con umbral 0 y existencia 0 aparece en el filtro «En alerta» pero con la etiqueta «En orden» (con umbral 0 la etiqueta no marca nada). Ponle un umbral.
-
-### 12.8 Cosas que hay que saber
-- **Cada venta descuenta exactamente lo que dice la receta, aunque la existencia quede en negativo.** Una existencia negativa (en rojo, con la nota «Se vendió más de lo registrado · Contar» y la etiqueta «Crítico») significa que se vendió más de lo que estaba capturado: casi siempre porque la existencia nunca se contó (el catálogo inicial arranca en 0) o porque llegó mercancía que no se registró con «Recibir pedido». Se arregla con **«Contar»**.
-- **Una venta nunca se bloquea por falta de insumos.** Un producto con existencia 0 o negativa se sigue vendiendo. Nada lo pausa solo.
+### 12.9 Cosas que hay que saber
+- **Cada venta descuenta exactamente lo que dice la receta, aunque la existencia quede en negativo.** Una existencia negativa significa que se vendió más de lo capturado (casi siempre porque no se contó o no se registró una compra). Se arregla contando.
+- **Una venta nunca se bloquea por falta de insumos.**
+- **Lote preparado**: al registrar un lote en Productos preparados con sus insumos, esos insumos salen del inventario (motivo «preparado»).
 - Cancelar, borrar un ticket o quitar un renglón devuelven exactamente lo que ese ticket descontó y aún no se le había devuelto: nada se devuelve dos veces.
-- La existencia guarda hasta 3 decimales (igual que las recetas); la pantalla la muestra con 2.
+- La existencia guarda hasta 3 decimales; la pantalla muestra 2.
 - Apagar Inventario en Ajustes hace que las ventas no descuenten y que las cancelaciones no devuelvan nada de esas ventas.
-- Todos los movimientos (venta, entrada, merma, ajuste, cancelación) quedan **registrados** en la base, pero **hoy no hay una pantalla para consultar esa bitácora**. Tampoco se pueden anotar comentarios en los movimientos desde la aplicación.
-- No hay importación ni exportación de inventario, ni proveedores, costos ni órdenes de compra.
+- Los movimientos no se pueden editar ni borrar; para corregir, se cuenta.
+- El inventario se puede importar desde Excel con vista previa (12.11); no hay sincronización automática con un Excel o Google Sheets, ni órdenes de compra que se envíen a proveedores, ni catálogo de proveedores con datos de contacto (el proveedor es un texto).
+- Cantidades que en el Excel venían en texto («1 bote y medio», «tupper lleno», «por terminarse», «Completos») se cargaron en piezas (botes, tuppers) con un número aproximado y la marca «Por verificar». Algunos insumos se cuentan en su presentación y lo dice el nombre: «Hielo (bolsas)», «Agua potable (garrafones)», «Servilletas (paquetes)». Oatly y Kirkland están en mililitros porque las recetas descuentan mililitros.
 - Con **empaque**: un pedido «Para aquí» no descuenta vasos ni tapas; uno «Para llevar» sí.
-- **Leche**: el descuento sale de la leche que el cliente elige en la caja. Si esa leche no tiene insumo ligado, no descuenta nada. La cantidad de leche es la de la receta del producto (ml).
+- **Leche**: el descuento sale de la leche que el cliente elige en la caja. Si esa leche no tiene insumo ligado, no descuenta nada.
+- Postres y merch están como insumos por pieza. Para que se descuenten al venderse, el producto del menú necesita una receta de 1 pieza de ese insumo.
+
+### 12.11 Importar desde Excel [Solo administradores]
+Sirve para editar el inventario en Excel y pasar los cambios al sistema. El sistema sigue siendo el que manda (cada venta descuenta sola y el Excel no lo sabe), por eso no se sincroniza en automático: se sube el archivo, se revisa y se aplica.
+1. Descarga el inventario con **«Exportar a Excel»**, edítalo en Excel y guárdalo como **.xlsx**. También sirve la plantilla original de Valeria si conserva las columnas PRODUCTO y CANTIDAD.
+2. En Inventario pulsa **«📤 Importar desde Excel»** y elige el archivo.
+3. Se abre **«Importar desde Excel»** con cuatro cifras (Productos leídos, Sin cambios, Con cambios, Nuevos) y la lista de cambios, cada uno con su casilla: «Cantidad: 1 pza → 3 pza», «Proveedor: Mr Ice → Sam's», «Mínimo…», «Categoría…», «Sección…». Los productos que no existen salen con la etiqueta **Nuevo** («Alta en gramos con 300 g · sección · categoría · proveedor»).
+4. Desmarca lo que no quieras y pulsa **«Aplicar cambios»**. Aviso «Inventario actualizado desde Excel» con cuántas cantidades se ajustaron, cuántos insumos se actualizaron y cuántos se dieron de alta.
+Qué se lee:
+- **CANTIDAD** se toma como **conteo físico**: reemplaza la existencia del sistema, queda en el historial como «Ajuste · Conteo físico» y quita la marca «Por verificar». Se entienden números con unidad («1400 g», «2.5 kg», «4 litros», «1kg + 200g»). En piezas basta el número. **En gramos o mililitros la unidad es obligatoria** (un «5» solo podría ser 5 ml o 5 botellas). Lo que trae palabras («bote lleno», «1kg cerrado + 400g») no se adivina.
+- **MÍNIMO**, **PROVEEDOR** y **CATEGORIA** se comparan solo si la columna existe. La **sección** sale de la franja (MATERIA PRIMA, PREPARACIONES, POSTRES, MERCH) bajo la que está el renglón; un producto nuevo escrito al final queda en la última sección.
+- Los productos se emparejan por nombre (sin importar mayúsculas ni acentos). Cambiar el nombre en el Excel crea uno nuevo en vez de renombrar.
+- Lo que ya no está en el archivo **no se elimina**. Las columnas del sistema (estado, comprar, duración, costo, valor) y las fechas se ignoran.
+- **Avisos** (recuadro naranja): renglón y producto con el motivo: «No se entendió la cantidad; se conserva la del sistema», «Falta la unidad (g o kg)…», «Categoría no reconocida…», «Producto repetido en el archivo; se tomó el primero».
+- Errores al subir: «No se pudo leer el archivo» con «No se encontró el encabezado con las columnas PRODUCTO y CANTIDAD» o «El archivo no es un Excel (.xlsx) válido». Un .csv o .xls no sirve: hay que guardarlo como .xlsx.
+- Si entre que se descargó y se subió hubo ventas, la cantidad del Excel igual reemplaza la del sistema; por eso conviene escribir lo que se contó en ese momento y revisar la vista previa.
+
+### 12.10 Lista de compras
+Se abre tocando **«Compra sugerida»** en el resumen. Junta lo que conviene comprar (lo que está en su mínimo o debajo, o no alcanza para una semana) **separado por proveedor**: 🛒 Costco, 🛒 Multi E, etc.; lo que no tiene proveedor va al final en «Sin proveedor».
+- Cada insumo muestra su existencia, su mínimo y la **cantidad sugerida**.
+- **«Copiar lista»** copia ese bloque como texto («Pedido Costco: - Agua mineral: 4 pza …») para pegarlo en WhatsApp o correo. Aviso «Lista copiada».
+- **«Registrar recepción»** abre «Registrar compra» con ese proveedor, sus insumos y las cantidades sugeridas; solo falta ajustar lo que llegó y capturar el importe.
+- Si no hay nada pendiente: «No hay compras sugeridas».
 
 ---
 
 ## 13. PRODUCTOS PREPARADOS — lotes hechos en casa y caducidades [Solo administradores]
 
-Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. Cada lote tiene fecha de elaboración y de caducidad; el sistema cuenta los días. **No descuenta inventario ni se vende desde el punto de venta**: es un control aparte, solo de caducidades. Módulo «Productos preparados» (lo ve solo el administrador; el empleado ve el candado). No depende de ningún módulo encendido o apagado.
+Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. La pantalla se llama **«Preparados»** (en el menú, «Productos preparados»). Cada lote tiene fecha en que se hizo y fecha en que caduca; el sistema cuenta los días. Al registrar un lote se pueden anotar los **insumos que se usaron** y esos salen del inventario. No se vende desde el punto de venta. Lo ve solo el administrador; el empleado ve el candado.
 
 ### 13.1 Registrar un lote
-1. Pulsa **«+ Nuevo lote»**.
-2. **Producto** (nombre, máx. 120), **Cantidad** y **Unidad** (g, ml o pza; por omisión pza).
-3. **Se elaboró** (por omisión, hoy) y **Caduca** (por omisión, hoy + 5 días). De «Caduca» sale la cuenta regresiva y el formulario muestra en vivo «Faltan N días». La caducidad no puede ser anterior a la elaboración.
-4. **Notas** opcionales (lote, tanda, dónde está guardado; máx. 400).
-5. **«Registrar lote»**. Aviso «Lote registrado».
+**«+ Nuevo lote»** abre tres preguntas:
+1. **«¿Qué preparaste?»** (nombre, máx. 120).
+2. **«¿Cuánto salió?»**: la cantidad y la unidad con botones **Piezas / Gramos / Mililitros** (por omisión, 1 pieza).
+3. **«¿Cuánto dura?»**: atajos **1, 3, 5, 7 o 15 días** (por omisión 5) o **«📅 Otra fecha»** para elegirla en el calendario. Abajo se ve en vivo «Caduca el [día y fecha] · Faltan N días».
+- **«Más opciones»** (cerrado; si ya hay insumos propuestos dice cuántos):
+  - **«¿Cuándo se hizo?»**: por omisión hoy; no puede ser en el futuro. Si lo cambias, la caducidad se mueve igual para conservar la duración elegida.
+  - **Insumos que usaste** (solo al dar de alta y si Inventario está encendido): «+ Agregar insumo», el insumo y la cantidad; la × quita la fila. Si escribes el nombre de algo que ya hiciste antes, al salir del campo se proponen los insumos de la última vez. Filas vacías o en 0 se ignoran.
+  - **Notas** (dónde está guardado, de qué tanda; máx. 400).
+- **«Registrar lote»**. Aviso «Lote registrado · Faltan N días». Los insumos se descuentan en ese momento (motivo «preparado»); no se bloquea si no alcanza la existencia.
+- Editar un lote **no vuelve a descontar** ni devuelve insumos, y desechar tampoco los regresa. Si se capturó mal, corrige con «Contar» en Inventario.
 
-### 13.2 Estados y avisos
-| Días que faltan | Etiqueta | Color |
-| --- | --- | --- |
-| 4 o más | «En buen estado» | verde |
-| 2 o 3 | «Por vencer» | ámbar |
-| 0 o 1 (hoy o mañana) | «Último día» | rojo |
-| Ya pasó | «Caducado» | rojo |
-
-- La lista va ordenada por lo que vence primero, con la cuenta regresiva grande: «Faltan N días», «Caduca mañana», «Caduca hoy» o «Caducó hace N día(s)».
-- Tarjetas: «Lotes activos», «Críticos» (último día o caducado), «Sin atender» y «Próximo a vencer». Filtros: Todos, Críticos y En buen estado.
-- Arriba aparece una tarjeta roja «N lote(s) necesita(n) tu atención» cuando hay lotes críticos que nadie ha revisado. **Ese aviso no desaparece solo.**
+### 13.2 La pantalla
+- Arriba, si hay lotes que caducan hoy, mañana o ya caducaron y nadie los ha revisado, una franja roja **«⚠ Revisa este lote / estos N lotes»** con «✓ Ya lo revisé» y «Desechar» en cada uno. **No desaparece sola.**
+- Una línea de resumen: «N lotes en cocina · M por vencer» (o «todo en buen estado») y filtros **Todos**, **Por vencer** y **En buen estado**.
+- Los lotes son **tarjetas** ordenadas por lo que vence primero. Cada una trae:
+  - Un cuadro grande con los **días que faltan** («5 días», «1 día», «Hoy») o una ✕ con «caducó».
+  - El nombre y la cuenta regresiva en palabras: **«Faltan N días»**, «Caduca mañana», «Caduca hoy» o «Caducó hace N días».
+  - Cantidad y «caduca el [día y fecha]».
+  - Una barra que se va vaciando entre «Hecho [fecha]» y «Caduca [fecha]».
+  - Si aplica, «Usó …» con los insumos y las notas.
+- Colores (semáforo): verde con 4 días o más; naranja con 2 o 3; rojo con 0 o 1 (hoy o mañana); rojo lleno si ya caducó.
 
 ### 13.3 Botones de cada lote
-- **«Ya lo revisé»** (solo si el lote es crítico y no está revisado): marca el aviso como atendido. Aviso «Alerta atendida». Queda una etiqueta gris «Revisado». Es por lote y permanente: si después pasa de «Último día» a «Caducado» no vuelve a avisar.
-- **«Editar»**: cambia los datos. **Cualquier edición reinicia el «Ya lo revisé»** (aunque solo cambies las notas), y si el lote sigue crítico el aviso regresa.
-- **«Desechar»** → «Sí, desechar»: retira el lote de la lista (aviso «Lote desechado»). **No se puede deshacer** y no hay pantalla de lotes desechados.
+- **«✓ Ya lo revisé»** (solo si caduca hoy, mañana o ya caducó y no está revisado): marca el aviso como atendido. Aviso «Listo, revisado». La tarjeta muestra «Revisado ✓». Es por lote y permanente: si pasa de mañana a caducado no vuelve a avisar.
+- **«Editar»**: abre las mismas preguntas. **Cualquier edición reinicia el «Ya lo revisé»**, y si el lote sigue en rojo el aviso regresa.
+- **«Desechar»** → «Sí, desechar»: retira el lote (aviso «Lote desechado»). **No se puede deshacer** y no hay pantalla de lotes desechados.
 
 ### 13.4 Dónde más se ve
-El número verde junto a «Productos preparados» (lotes de hoy, mañana o caducados sin revisar) y, en Inicio, «Preparados por vencer». No hay correo ni notificaciones fuera de la aplicación.
+El número verde junto a «Productos preparados» (lotes de hoy, mañana o caducados sin revisar). No hay correo ni notificaciones fuera de la aplicación.
 
 ### 13.5 Límites
 Sin buscador ni paginación (se muestran los 200 lotes con caducidad más próxima); los umbrales de 0, 1 y 3 días son fijos y no se configuran.
@@ -624,6 +706,8 @@ Formulario «Nuevo producto» / «Editar producto»:
 7. Interruptores **«Activo en el menú»** y **«Marcar como popular»** (la insignia «Popular» es solo visual: no cambia el orden).
 8. **«Personalización permitida»**: **Leche**, **Dulzor**, **Temperatura**, **Extras**. Solo aparece en la caja lo que el producto permita.
 9. **Receta · lo que descuenta cada venta**: filas de insumo + cantidad. La primera opción de la lista es **«Leche elegida por el cliente»** (descuenta la leche que se pida en la caja; enciende «Leche» y no se puede apagar mientras esté en la receta). Botón «+ Agregar renglón».
+   - Si el producto permite **Temperatura**, cada renglón (menos la leche) trae un selector **«Siempre» / «Solo frío» / «Solo caliente»**. Sirve para el empaque: el vaso Jaguar, su tapa y el popote van en «Solo frío»; el vaso y la tapa calientes en «Solo caliente». Al cobrar se descuenta sólo lo que corresponde a lo que se pidió, y al quitar o cambiar un renglón del ticket se devuelve lo mismo. En la ficha del producto, esos renglones muestran la etiqueta «Solo frío» o «Solo caliente».
+   - Si el producto **no** permite Temperatura, el selector no aparece y todos los renglones se usan siempre.
 10. **«Crear producto»** / **«Guardar cambios»**. Avisos «Producto creado» / «Producto actualizado».
 
 Reglas de la receta: máximo 30 renglones; no repetir insumo («La receta repite un insumo. Súmalo en un solo renglón.»); cantidades entre 0.001 y 100 000. Un producto **sin receta se vende, pero no descuenta nada**; la etiqueta «Sin receta» lo avisa (con Inventario encendido).
@@ -658,11 +742,11 @@ Reordenar productos (solo categorías se reordenan), duplicar un producto, cambi
 ## 15. CLIENTES Y LEALTAD — NO DISPONIBLE EN LA VERSIÓN ACTUAL
 
 **Estado actual:** el programa de lealtad está construido pero **oculto en la interfaz**. Si el CONTEXTO EN VIVO dice «OCULTO», esto es lo que aplica:
-- No hay menú «Clientes y lealtad» (la dirección /clientes regresa a Inicio).
+- No hay menú «Clientes y lealtad» (la dirección /clientes lleva al Punto de venta).
 - El Punto de venta **no** muestra selector de cliente y **no se otorgan puntos** al cobrar.
 - Ajustes no muestra el interruptor «Lealtad y clientes» ni los campos de puntos.
 - La tarjeta pública con QR (`/tarjeta/…`) muestra «Esta página no existe».
-- **Tampoco se puede ver el QR de reseñas de Google**: ese QR estaba dentro de Clientes. Hoy el enlace, la calificación y el número de reseñas que se capturan en Ajustes solo alimentan la tarjeta «Reseñas de Google» de Inicio (calificación y contador).
+- El **QR de reseñas de Google**, que antes solo estaba en Clientes, ahora sale en Ajustes, debajo del enlace de reseñas.
 - Si alguien pregunta por puntos, tarjeta digital o QR de reseñas, la respuesta es que **hoy no está disponible** y que reactivarlo depende de quien administra el desarrollo del sistema.
 
 **Cuando esté visible** (solo si el CONTEXTO EN VIVO lo dice), funciona así:
@@ -705,13 +789,13 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 - Avisar de un día que quedó sin corte.
 
 **Tickets ya cobrados**
-- Editar el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente, la fecha o el contenido de un ticket (solo cancelar, quitar un renglón o borrar; ver sección 11).
-- Agregar productos a un ticket ya cobrado.
-- Deshacer una cancelación o un borrado.
+- Editar el método de pago, la propina, «Para aquí/Para llevar», el descuento, el cliente o la fecha de un ticket (el contenido sí: agregar, cambiar cantidades o quitar; ver sección 11).
+- Agregar a un ticket ya cobrado un producto con extras, dulzor o notas (solo producto, leche y cantidad).
+- Deshacer una cancelación o un borrado (de un borrado solo queda la copia de consulta en «Tickets borrados»).
 - Modificar tickets de más de ~9 días desde ninguna pantalla, ni de un día con corte hecho.
 
 **En la caja**
-- Editar precios al vender, escribir un descuento libre (solo hay 3 promociones), propina en pesos, pagar un ticket con dos métodos, cuentas abiertas o por mesa, dividir la cuenta, guardar un ticket «para después», cobrar sin internet.
+- Editar precios al vender, descuento en pesos (el descuento es solo en porcentaje), propina en pesos, pagar un ticket con dos métodos, cuentas abiertas o por mesa, dividir la cuenta, guardar un ticket «para después», cobrar sin internet.
 - Imprimir tickets o comandas.
 - Bloquear una venta por falta de insumos.
 
@@ -721,13 +805,14 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 - Costos, utilidad o márgenes (el sistema no guarda costos).
 
 **Inventario y menú**
-- Ver el historial de movimientos de inventario (se guarda, pero no hay pantalla), anotar comentarios en movimientos, archivar insumos, proveedores u órdenes de compra, importar o exportar inventario o productos.
+- Anotar comentarios en movimientos de inventario, archivar insumos, catálogo de proveedores u órdenes de compra, importar inventario o productos, exportar productos. (El inventario sí se descarga para Excel, el historial está en la ficha de cada insumo y las compras guardan proveedor y costo, sección 12.)
 - Pausar un producto automáticamente cuando se acaba un insumo.
 - Reordenar productos, duplicarlos, cambio masivo de precios, disponibilidad por horario.
-- Conectar los productos preparados (caducidades) al inventario o venderlos desde la caja.
+- Vender los productos preparados desde la caja, o que un lote preparado sume existencia a un insumo (solo descuenta lo que se usó para hacerlo).
+- Avisos de stock por correo, mensaje o notificación del teléfono (solo dentro de la aplicación).
 
 **Reportes**
-- Exportar a PDF o a Excel nativo (solo CSV de tickets), comparar periodos, filtrar por producto, categoría o cajero, o ver los modificadores (leche, dulzor, extras) de un ticket en el histórico.
+- Exportar a PDF o a Excel nativo (solo CSV de tickets), comparar periodos, filtrar el histórico por producto, categoría o cajero (el filtro por categoría existe solo en el Top productos del panel rápido), o ver los modificadores (leche, dulzor, extras) de un ticket en el histórico.
 
 **Equipo y configuración**
 - Invitar o crear usuarios desde la aplicación, editar su nombre o correo, cambiar tu propio rol, desactivarte o quitarte a ti mismo.
@@ -738,7 +823,7 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 
 **Comunicación y reseñas**
 - Enviar mensajes de WhatsApp o correo, notificaciones fuera de la aplicación.
-- Traer las reseñas de Google automáticamente (se capturan a mano; y hoy el QR de reseñas no es accesible, ver sección 15).
+- Traer las reseñas de Google automáticamente (la calificación y el número de reseñas se capturan a mano en Ajustes).
 - Programa de lealtad y tarjeta digital (existen pero están ocultos hoy).
 
 ---
@@ -777,7 +862,7 @@ Un administrador: Corte de caja → «Reabrir turno» → «Sí, reabrir». Se b
 ### 18.5 «La caja no cuadra»
 1. Recuerda que **Efectivo esperado** = ventas en efectivo del día **más propina en efectivo**, **sin** el fondo de caja. Cuenta el cajón sin el fondo con el que abriste.
 2. Revisa que la **zona horaria** de Ajustes sea la correcta: si no, el «día» no coincide con el del negocio.
-3. Revisa si hay tickets cancelados o mal cobrados del día (Administración de pedidos, filtro «Solo hoy»).
+3. Revisa si hay tickets cancelados o mal cobrados del día (Administración de pedidos, día «Hoy»).
 4. Tarjeta y Mercado Pago no se cuentan contra el cajón.
 5. Anota la explicación en «Notas del corte (opcional)».
 
@@ -785,13 +870,13 @@ Un administrador: Corte de caja → «Reabrir turno» → «Sí, reabrir». Se b
 1. Haz un **«Contar»** de los insumos para dejar la existencia real. Es la forma de volver a cuadrar.
 2. Registra las mermas con el botón − (o descuenta lo que se tiró).
 3. Revisa que los productos que se venden tengan **receta** (etiqueta «Sin receta»): sin receta no descuentan.
-4. Revisa que el **empaque** (vasos, tapas) esté marcado como «Es empaque»; si no, se descuenta también en los pedidos «Para aquí».
+4. Revisa que el **empaque** (vasos, tapas) esté marcado como «Empaque para llevar»; si no, se descuenta también en los pedidos «Para aquí».
 5. Si el módulo **Inventario está apagado** en Ajustes, las ventas no descuentan nada.
-6. Recuerda que una venta nunca se bloquea por falta de insumos: si la existencia sale **negativa**, se vendió más de lo registrado. Cuenta y registra las entradas con «Recibir pedido».
+6. Recuerda que una venta nunca se bloquea por falta de insumos: si la existencia sale **negativa**, se vendió más de lo registrado. Haz un conteo («Conteo físico») y registra las compras con «Registrar compra».
 7. Si la leche no descuenta, revisa que cada leche tenga un insumo ligado (Productos → Leches); sin insumo dice «No descuenta inventario».
 
 ### 18.7 «Se acabó un ingrediente»
-Pausa el producto que lo usa (Productos → interruptor ON/OFF; lo puede hacer un empleado) y vuelve a activarlo al resurtir. Registra la llegada con «Recibir pedido».
+Pausa el producto que lo usa (Productos → interruptor ON/OFF; lo puede hacer un empleado) y vuelve a activarlo al resurtir. Registra la llegada con «Registrar compra» en Inventario.
 
 ### 18.8 «Un producto no aparece en la caja»
 Está pausado (interruptor OFF en Productos), no está activo en el menú, o su categoría está oculta y se busca por el chip de esa categoría (sigue apareciendo en «Todos»). También se puede haber escrito mal en el buscador.
@@ -817,7 +902,7 @@ Solo administradores, desde Productos (secciones 14.4 y 14.5).
 Reportes → Histórico de ventas: atajos «Este mes», «Este año», «Todo» o fechas a la medida; agrupar por Mes. Para Excel, «Descargar CSV» (sección 8.3).
 
 ### 18.15 «¿Cuánto vendimos hoy?»
-Solo administradores: Inicio, tarjeta «Venta de hoy» (incluye propina), o Corte de caja, «Venta total de hoy». El asistente no puede ver esas cifras.
+Solo administradores: Corte de caja, «Venta total de hoy», o Reportes. El asistente no puede ver esas cifras.
 
 ---
 
@@ -833,7 +918,7 @@ Solo administradores: Inicio, tarjeta «Venta de hoy» (incluye propina), o Cort
 
 **¿Se puede pagar mitad efectivo y mitad tarjeta?** No; cada ticket lleva un solo método de pago.
 
-**¿Por qué no aparece Mercado Pago como opción?** El módulo está apagado en Ajustes (administrador).
+**¿Por qué no aparece Mercado Pago como opción?** La caja solo ofrece Efectivo y Tarjeta por decisión del negocio. Si hace falta de nuevo, pídeselo a quien administra el sistema.
 
 **¿Qué pasa si vendo algo sin inventario?** Se vende igual y la existencia queda en negativo, en rojo, para avisar que hay que contar.
 
@@ -847,9 +932,9 @@ Solo administradores: Inicio, tarjeta «Venta de hoy» (incluye propina), o Cort
 
 **¿Dónde veo cuánto tengo de un insumo?** En Inventario (empleados y administradores).
 
-**¿Cómo registro que llegó mercancía?** Inventario → «Recibir pedido» en el insumo.
+**¿Cómo registro que llegó mercancía?** Inventario → «📥 Registrar compra»: marca los productos que llegaron, confirma el proveedor, captura la cantidad recibida y el importe de cada uno y pulsa «Registrar compra». También desde la ficha del insumo o desde la Lista de compras con «Registrar recepción».
 
-**¿Cómo registro que tiré algo?** Inventario → botón − (registra merma de 25 g, 250 ml o 1 pieza por toque).
+**¿Cómo registro que tiré algo?** Inventario → abre el insumo → «🗑️ Merma» y captura la cantidad.
 
 **¿Cómo cuento el inventario?** Inventario → «Contar» en cada insumo.
 

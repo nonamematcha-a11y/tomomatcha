@@ -103,7 +103,7 @@ function buildSections(ctx: ManualContext): Section[] {
             "Inicia sesión con tu correo. Si es tu primera vez, la cuenta se crea sola y queda en espera hasta que un administrador la active.",
             "Cuando ya tengas acceso, abre Punto de venta: es la pantalla donde se cobra.",
             "Arma el ticket, elige si el pedido es para aquí o para llevar, cobra y entrega el cambio.",
-            "Pasa a Comandas y mueve el pedido: nuevo → en preparación → listo → entregado.",
+            "Pasa a Comandas y marca el pedido como entregado.",
             "Si algo se preparó de más o se tiró, avísale a un administrador para que lo registre como merma en Inventario.",
             "Al terminar el turno, un administrador hace el Corte de caja: cuenta el efectivo del cajón y lo concilia con lo que el sistema esperaba.",
           ],
@@ -112,7 +112,6 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "Qué resuelve cada módulo",
           items: [
-            "Inicio — el resumen del día: ventas, pedidos abiertos, insumos en alerta y lotes por vencer. Y este manual.",
             "Punto de venta — cobrar, personalizar bebidas, aplicar promoción y propina.",
             "Comandas — el tablero de la barra: qué se está preparando y qué falta entregar.",
             "Inventario — cuánto queda de cada insumo; se descuenta solo con cada venta.",
@@ -121,7 +120,7 @@ function buildSections(ctx: ManualContext): Section[] {
             ...(lealtadVisible
               ? ["Clientes — el programa de lealtad: puntos, visitas y tarjeta digital."]
               : []),
-            "Reportes — ingresos, productos más vendidos, métodos de pago y horas pico.",
+            "Reportes — cuánto vendiste en cualquier periodo, comparado con el anterior, y qué se vendió más.",
             "Administración de pedidos — corregir o eliminar tickets capturados por error.",
             "Corte de caja — cerrar el turno y cuadrar el efectivo.",
             "Ajustes — datos del negocio, módulos encendidos y quién puede entrar.",
@@ -202,7 +201,7 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "En celular",
           items: [
-            "Abajo hay una barra con lo más usado: Inicio, Venta y Comandas.",
+            "Abajo hay una barra con lo más usado: Venta, Comandas y Corte.",
             "El botón «Más» abre el resto de los módulos en una ventana.",
             "En el punto de venta, el ticket se abre con el botón inferior: ahí están los totales y el botón de cobrar.",
           ],
@@ -329,19 +328,17 @@ function buildSections(ctx: ManualContext): Section[] {
       title: "Comandas: el tablero de la barra",
       audience: "todos",
       summary:
-        "Los cuatro estados de un pedido, los avisos por tiempo de espera y el modo pantalla completa.",
+        "Los tres pasos de un pedido y los avisos por tiempo de espera.",
       blocks: [
         {
           kind: "parrafo",
-          text: "Cada venta cobrada llega aquí como una tarjeta con su folio, la hora, si es para aquí o para llevar, todos los productos con sus modificadores y las notas del cliente. El tablero tiene cuatro columnas y el pedido avanza de izquierda a derecha.",
+          text: "Cada venta cobrada llega aquí como una tarjeta con su folio, la hora, si es para aquí o para llevar, todos los productos con sus modificadores y las notas del cliente. El tablero tiene dos columnas: Por hacer y Entregado. Si se cobró con nombre, sale grande en la tarjeta para llamar al cliente.",
         },
         {
           kind: "pasos",
           title: "Cómo avanza un pedido",
           items: [
-            "Nuevo — acaba de cobrarse. Pulsa «Empezar preparación» cuando lo tomes.",
-            "En preparación — lo estás haciendo. Pulsa «Marcar listo» al terminarlo.",
-            "Listo — espera en barra. Pulsa «Entregar» cuando el cliente lo recoja.",
+            "Por hacer — acaba de cobrarse. Pulsa «Marcar entregado» cuando el cliente lo recoja.",
             "Entregado — sale del flujo activo y queda en el historial del día.",
           ],
         },
@@ -349,9 +346,8 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "Detalles del tablero",
           items: [
-            "El botón ← regresa el pedido al estado anterior si te adelantaste.",
-            "Cada tarjeta muestra los minutos de espera: a los 6 minutos se marca en ámbar y a los 10 se resalta en rojo.",
-            "«Pantalla completa» deja el tablero sin menús alrededor, ideal para una tablet fija en la barra.",
+            "En «Entregado», el botón «↩ Regresar a por hacer» lo regresa si te adelantaste.",
+            "Cada tarjeta muestra los minutos de espera: a los 20 minutos se resalta en rojo con ⚠.",
             "Los tickets cancelados del día quedan agrupados abajo, plegados.",
             "Un administrador puede cancelar el ticket (devuelve insumos) o borrarlo desde la misma tarjeta.",
             "El tablero se actualiza solo: no hace falta recargar para ver lo que cobró la otra caja.",
@@ -374,10 +370,21 @@ function buildSections(ctx: ManualContext): Section[] {
           text: "Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se capturan a mano cada día — cada venta descuenta sola lo que dice la receta del producto. Lo que sí se registra a mano es lo que entra (mercancía recibida), lo que se tira (merma) y el conteo físico de la barra.",
         },
         {
+          kind: "lista",
+          title: "Igual que el Excel de inventario",
+          items: [
+            "La lista va por secciones: Materia prima, Preparaciones, Postres y Merch, con la etiqueta de categoría de color de cada insumo.",
+            "Cada insumo guarda dónde se compra. «Compra sugerida» abre la lista de compras agrupada por proveedor, para copiarla a WhatsApp o registrar la recepción.",
+            "Lo marcado «Por verificar» se cargó con una cantidad aproximada; al registrar un conteo se elimina la marca.",
+            "«Exportar a Excel» genera el archivo con la misma plantilla del Excel de inventario: colores, secciones y columnas.",
+            "«Importar desde Excel» (administración) sube ese archivo editado, muestra qué cambia y lo aplica al confirmar; las cantidades entran como conteo físico.",
+          ],
+        },
+        {
           kind: "pasos",
           title: "Dar de alta un insumo",
           items: [
-            "Pulsa «Nuevo insumo» y escribe su nombre.",
+            "Pulsa «Nuevo insumo», escribe su nombre y elige su sección, su categoría y dónde se compra.",
             "Elige la unidad con la que se mide: gramos, mililitros o piezas.",
             "Opcional: define el nivel objetivo, es decir, cuánto cabe cuando está lleno.",
             "Fija el umbral de alerta. Si hay nivel objetivo, puedes fijarlo como porcentaje («avisar al 25 %») y el mínimo se calcula solo.",
@@ -391,20 +398,20 @@ function buildSections(ctx: ManualContext): Section[] {
           title: "Los movimientos que más se confunden",
           items: [
             {
-              term: "Recibir pedido",
-              desc: "Suma lo que llegó a lo que ya había. Recibir 200 vasos deja 200 vasos más de los que tenías.",
+              term: "Registrar compra",
+              desc: "Suma lo que llegó a lo que ya había, varios insumos a la vez, con proveedor y lo que pagaste. Recibir 200 vasos deja 200 vasos más de los que tenías, y con lo pagado se recalcula el costo.",
             },
             {
-              term: "Conteo físico",
-              desc: "Reemplaza el total por lo que contaste. Si cuentas 200 vasos, quedan 200 vasos exactos, sin importar lo que decía el sistema. Es la forma de volver a cuadrar.",
+              term: "Contar inventario",
+              desc: "Reemplaza el total por lo que contaste, de todos los insumos de una sentada. Si cuentas 200 vasos, quedan 200 exactos. Lo que dejas vacío no cambia. Es la forma de volver a cuadrar.",
             },
             {
-              term: "Botones + y −",
-              desc: "Ajustes rápidos de una cantidad fija: el + registra una entrada y el − una merma.",
+              term: "Merma",
+              desc: "Desde la ficha del insumo: resta lo que se tiró o echó a perder. Queda en su historial.",
             },
             {
               term: "Panel de consumo",
-              desc: "Cada insumo abre la lista de productos que lo usan y con cuánto. Ahí mismo se corrige la receta o se agrega el insumo a otro producto, sin ir a Productos.",
+              desc: "En la ficha de cada insumo, «Editar consumo» abre los productos que lo usan y con cuánto. Ahí mismo se corrige la receta. La pestaña «Costos y margen» dice cuánto cuesta y cuánto deja cada producto.",
             },
           ],
         },
@@ -413,7 +420,7 @@ function buildSections(ctx: ManualContext): Section[] {
           title: "Cuándo avisa el sistema",
           items: [
             "Por debajo del mínimo el insumo se marca «resurtir».",
-            "A la mitad del mínimo pasa a «crítico» y aparece en el resumen de Inicio.",
+            "A la mitad del mínimo pasa a «crítico».",
             "Los insumos en alerta se cuentan en el número verde del menú, junto a Inventario.",
             "Todo movimiento queda registrado (quién, cuánto y por qué), así que el faltante siempre se puede rastrear.",
           ],
@@ -591,35 +598,24 @@ function buildSections(ctx: ManualContext): Section[] {
       title: "Reportes",
       audience: "admin",
       summary:
-        "Ingresos, ticket promedio, productos más vendidos, métodos de pago, horas pico y el histórico completo de ventas.",
+        "Cuánto vendiste en el periodo que elijas, comparado con el anterior, cuándo, cómo te pagaron y qué se vendió más.",
       blocks: [
         {
           kind: "lista",
-          title: "Qué encuentras aquí",
+          title: "Cómo se usa",
           items: [
-            "Ingresos, número de tickets, ticket promedio, piezas vendidas y propina del periodo.",
-            "Ventas por día de los últimos 7 días.",
-            "Los productos más vendidos, con los que ya salieron del menú marcados como «fuera del menú»: sus ventas siguen contando, así que los totales cuadran.",
-            "Reparto por método de pago, para conciliar tarjeta y pagos digitales.",
-            "Horas pico, para decidir horarios y personal.",
-          ],
-        },
-        {
-          kind: "lista",
-          title: "Histórico completo, abajo del panel",
-          items: [
-            "Todas las ventas desde la primera que se cobró, no sólo las de esta semana.",
-            "Agrupadas por día, semana, mes o año: elige el rango con los atajos (7 días, 30 días, este mes, este año, todo) o escribe las fechas a mano.",
-            "Toca un periodo de la tabla para abrirlo: el año enseña sus meses, el mes sus días.",
-            "Filtra por método de pago, y decide si quieres ver los tickets anulados en la lista.",
-            "Abre cualquier ticket para ver qué se llevó el cliente, el descuento y la propina.",
-            "«Descargar CSV» guarda los tickets del rango en un archivo que abre Excel (hasta 5 000 por archivo).",
+            "Arriba eliges el periodo: Hoy, Ayer, 7 días, Este mes, Mes pasado, Este año u Otras fechas. Todo lo de abajo cambia con él.",
+            "La tarjeta oscura dice cuánto vendiste y si fue más o menos que el periodo anterior, con ventas, promedio por venta y productos.",
+            "«¿Qué día se vendió más?» enseña las barras por día; toca una para abrir ese día. Con un solo día verás las horas.",
+            "«¿Cómo te pagaron?» separa efectivo y tarjeta. «¿Qué se vendió más?» trae el top con filtro por categoría.",
+            "«Ver cada venta» abre la lista de tickets; toca uno para ver qué se llevó.",
+            "«Descargar para Excel» guarda los tickets del periodo en un archivo (hasta 5 000).",
           ],
         },
         {
           kind: "aviso",
           tone: "matcha",
-          text: "El panel de arriba usa las ventas ya cargadas en la aplicación, por eso responde al instante. El histórico se consulta al momento y los días se cuentan en la zona horaria del negocio: es el mismo criterio del corte de caja, así que las cifras cuadran. Los tickets anulados se cuentan, pero nunca suman dinero.",
+          text: "Los días se cuentan en la zona horaria del negocio, igual que el corte de caja, así que las cifras cuadran. Los tickets cancelados se cuentan aparte y nunca suman dinero.",
         },
       ],
     },
@@ -690,7 +686,7 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           title: "Lo que el corte separa",
           items: [
-            "Efectivo esperado frente a efectivo contado, con su diferencia.",
+            "Efectivo esperado en caja (fondo + ventas en efectivo) frente a efectivo contado, con su diferencia.",
             `Tarjeta y ${ctx.mercadoPagoOn ? "Mercado Pago" : "pagos digitales"}, que se registran pero no se procesan aquí: sirven para conciliar contra el estado de cuenta.`,
             "La propina del día y, aparte, la parte cobrada en efectivo, que es la que se reparte.",
             "El fondo de caja configurado en Ajustes, como referencia informativa.",

@@ -17,7 +17,7 @@ export default function NotFound() {
           El enlace puede estar mal escrito o el recurso ya no está disponible.
         </p>
         <Link
-          href="/inicio"
+          href="/pos"
           className="focus-ring mt-6 inline-flex items-center rounded-full bg-ink px-5 py-2.5 text-sm font-bold text-paper hover:bg-ink-soft"
         >
           Ir al inicio

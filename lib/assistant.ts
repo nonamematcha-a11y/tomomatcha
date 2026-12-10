@@ -80,7 +80,6 @@ export function loadManual(): Promise<string> {
 /* --------------------------------- Contexto --------------------------------- */
 
 const SCREENS: [prefix: string, name: string][] = [
-  ["/inicio", "Inicio (resumen del día y este manual)"],
   ["/pos", "Punto de venta"],
   ["/comandas", "Comandas (tablero de barra)"],
   ["/inventario", "Inventario de insumos"],

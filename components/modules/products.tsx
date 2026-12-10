@@ -22,6 +22,7 @@ import {
   type ExtraInput,
   type MilkInput,
   type ProductInput,
+  type RecipeInput,
 } from "@/lib/actions-admin";
 import { useStore } from "@/lib/store";
 import { money, unitLabel } from "@/lib/format";
@@ -68,6 +69,9 @@ const MOD_LABELS: Record<keyof ModifierSupport, string> = {
   temperature: "Temperatura",
   extras: "Extras",
 };
+
+/** Etiqueta de un renglón de receta que sólo se usa con esa temperatura. */
+const TEMP_LABEL = { frio: "Solo frío", caliente: "Solo caliente" } as const;
 
 const EMPTY_PRODUCT: ProductInput = {
   name: "",
@@ -201,7 +205,11 @@ export function ProductsModule() {
       active: p.active,
       popular: p.popular,
       mods: { ...p.mods },
-      recipe: p.recipe.map((r) => ({ ingredientId: r.ingredientId, qty: r.qty })),
+      recipe: p.recipe.map((r) => ({
+        ingredientId: r.ingredientId,
+        qty: r.qty,
+        temperature: r.temperature ?? null,
+      })),
     });
   };
 
@@ -530,6 +538,11 @@ export function ProductsModule() {
                                   {r.ingredientId === "milk"
                                     ? "Leche elegida por el cliente"
                                     : ingredientName(r.ingredientId)}
+                                  {r.temperature ? (
+                                    <span className="ml-2 rounded-full bg-cream px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-muted">
+                                      {TEMP_LABEL[r.temperature]}
+                                    </span>
+                                  ) : null}
                                 </span>
                                 <span className="shrink-0 text-xs font-extrabold text-muted">
                                   {unitLabel(
@@ -1490,11 +1503,8 @@ function ProductForm({
               </>
             ) : (
               <p className="text-xs leading-5 text-muted">
-                Para subir fotos falta configurar Cloudflare R2 (ver{" "}
-                <code className="rounded bg-cream px-1 py-0.5 text-[11px]">
-                  INSTRUCCIONES.md
-                </code>
-                ). Mientras tanto se usa el emoji.
+                La carga de fotos está desactivada en este ambiente. Se muestra el
+                emoji del producto.
               </p>
             )}
           </div>
@@ -1612,14 +1622,20 @@ function ProductForm({
               row.ingredientId === "milk"
                 ? "ml"
                 : (ingredients.find((i) => i.id === row.ingredientId)?.unit ?? "g");
+            const canTag = value.mods.temperature && row.ingredientId !== "milk";
             return (
-              <div key={idx} className="flex items-center gap-2">
+              <div key={idx} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
                 <Select
                   aria-label="Insumo de la receta"
                   value={row.ingredientId}
                   onChange={(e) => {
                     const recipe = [...value.recipe];
-                    recipe[idx] = { ...row, ingredientId: e.target.value };
+                    recipe[idx] = {
+                      ...row,
+                      ingredientId: e.target.value,
+                      // La leche nunca depende de frío o caliente.
+                      temperature: e.target.value === "milk" ? null : row.temperature,
+                    };
                     const usesMilk = recipe.some((r) => r.ingredientId === "milk");
                     onChange({
                       ...value,
@@ -1650,6 +1666,25 @@ function ProductForm({
                   />
                   <span className="w-8 text-xs font-bold text-muted">{unit}</span>
                 </span>
+                {canTag ? (
+                  <Select
+                    aria-label="Cuándo se usa"
+                    value={row.temperature ?? ""}
+                    onChange={(e) => {
+                      const recipe = [...value.recipe];
+                      recipe[idx] = {
+                        ...row,
+                        temperature: (e.target.value || null) as RecipeInput["temperature"],
+                      };
+                      onChange({ ...value, recipe });
+                    }}
+                    className="w-auto shrink-0"
+                  >
+                    <option value="">Siempre</option>
+                    <option value="frio">Solo frío</option>
+                    <option value="caliente">Solo caliente</option>
+                  </Select>
+                ) : null}
                 <button
                   type="button"
                   aria-label="Quitar renglón"
@@ -1688,6 +1723,13 @@ function ProductForm({
             >
               + Agregar renglón
             </Button>
+          ) : null}
+
+          {value.mods.temperature && value.recipe.some((r) => r.ingredientId !== "milk") ? (
+            <p className="text-xs leading-5 text-muted">
+              «Solo frío» y «Solo caliente» sirven para el empaque: el vaso y la
+              tapa que corresponden se descuentan según lo que se pidió.
+            </p>
           ) : null}
 
           {!ingredients.length ? (

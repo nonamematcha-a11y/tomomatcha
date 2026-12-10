@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { useDerived, useStore } from "@/lib/store";
+import { ShiftStartOverlay } from "@/components/modules/shift";
 import { longDate } from "@/lib/format";
 import { daysUntil } from "@/lib/types";
-import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
+import { SHOW_INICIO_UI, SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Icons, type IconName } from "./icons";
 import { Badge, Modal, ToastViewport, cx } from "./ui";
 
@@ -21,10 +22,13 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: "/inicio", label: "Inicio", short: "Inicio", icon: "inicio", employee: false },
+  // Inicio está oculto (ver SHOW_INICIO_UI).
+  ...(SHOW_INICIO_UI
+    ? [{ href: "/inicio", label: "Inicio", short: "Inicio", icon: "inicio", employee: false } as NavItem]
+    : []),
   { href: "/pos", label: "Punto de venta", short: "Venta", icon: "pos", employee: true },
   { href: "/comandas", label: "Comandas", short: "Comandas", icon: "comandas", employee: true },
-  { href: "/inventario", label: "Inventario", short: "Insumos", icon: "inventario", employee: true },
+  { href: "/inventario", label: "Inventario", short: "Inventario", icon: "inventario", employee: true },
   { href: "/preparados", label: "Productos preparados", short: "Preparados", icon: "preparados", employee: false },
   { href: "/productos", label: "Productos", short: "Productos", icon: "productos", employee: true },
   { href: "/reportes", label: "Reportes", short: "Reportes", icon: "reportes", employee: false },
@@ -42,14 +46,76 @@ const NAV: NavItem[] = [
     : []),
   { href: "/pedidos", label: "Administración de pedidos", short: "Pedidos", icon: "comandas", employee: false },
   { href: "/corte", label: "Corte de caja", short: "Corte", icon: "corte", employee: true },
-  { href: "/ajustes", label: "Ajustes", short: "Ajustes", icon: "ajustes", employee: false },
+  { href: "/ajustes", label: "Ajustes", short: "Ajustes", icon: "ajustes", employee: true },
 ];
+
+/*
+ * Menú agrupado (01/12, pedido de Alejandro: diez opciones seguidas cargaban
+ * demasiado). Lo de todos los días queda suelto arriba; lo demás vive en dos
+ * submenús que se abren y cierran. Un submenú se abre solo si la pantalla
+ * actual está dentro, y si está cerrado muestra la suma de sus avisos para
+ * que nada se pierda. Ajustes va aparte, al pie.
+ */
+interface NavGroup {
+  id: string;
+  label: string;
+  icon: IconName;
+  hrefs: string[];
+}
+
+const NAV_TOP = ["/inicio", "/pos", "/comandas", "/corte"];
+const NAV_GROUPS: NavGroup[] = [
+  { id: "almacen", label: "Almacén", icon: "inventario", hrefs: ["/inventario", "/preparados", "/productos"] },
+  { id: "admin", label: "Administración", icon: "reportes", hrefs: ["/reportes", "/pedidos", "/clientes"] },
+];
+const NAV_BOTTOM = ["/ajustes"];
+const navItem = (href: string) => NAV.find((n) => n.href === href);
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, tz, busy } = useStore();
   const { activeOrders, lowStock, cashClosedToday } = useDerived();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  /*
+   * Menú lateral ocultable en computadora y tablet horizontal, para dar todo
+   * el ancho al punto de venta. Se recuerda por navegador (preferencia de
+   * quien usa ese equipo); si no se puede guardar, simplemente arranca abierto.
+   */
+  const [navHidden, setNavHidden] = useState(false);
+  useEffect(() => {
+    try {
+      setNavHidden(window.localStorage.getItem("tm-nav-hidden") === "1");
+    } catch {
+      /* sin almacenamiento: el menú arranca visible */
+    }
+  }, []);
+  const toggleNav = (hidden: boolean) => {
+    setNavHidden(hidden);
+    try {
+      window.localStorage.setItem("tm-nav-hidden", hidden ? "1" : "0");
+    } catch {
+      /* sin almacenamiento: solo dura en esta vista */
+    }
+  };
+
+  // Submenús abiertos; se recuerdan por navegador.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try {
+      setOpenGroups(JSON.parse(window.localStorage.getItem("tm-nav-groups") ?? "{}"));
+    } catch {
+      /* sin almacenamiento: los submenús arrancan cerrados */
+    }
+  }, []);
+  const toggleGroup = (id: string, open: boolean) => {
+    const next = { ...openGroups, [id]: open };
+    setOpenGroups(next);
+    try {
+      window.localStorage.setItem("tm-nav-groups", JSON.stringify(next));
+    } catch {
+      /* sin almacenamiento: solo dura en esta vista */
+    }
+  };
 
   const isEmployee = state.role === "empleado";
   const pendingStaff = state.staff.filter((s) => !s.active).length;
@@ -75,16 +141,68 @@ export function AppShell({ children }: { children: ReactNode }) {
     return null;
   };
 
+  const renderLink = (item: NavItem, nested = false) => {
+    const Icon = Icons[item.icon];
+    const active = pathname.startsWith(item.href);
+    if (isEmployee && !item.employee) return null;
+    const badge = badgeFor(item);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cx(
+          "focus-ring group flex items-center gap-3 rounded-xl px-3 font-semibold transition",
+          nested ? "py-2 text-[13px]" : "py-2.5 text-sm",
+          active ? "bg-matcha-deep text-white shadow-pop" : "text-paper/75 hover:bg-white/8 hover:text-paper",
+        )}
+      >
+        {nested ? null : (
+          <Icon
+            className={cx("shrink-0", active ? "text-matcha-light" : "text-paper/50 group-hover:text-paper/80")}
+          />
+        )}
+        <span className="flex-1">{nested ? item.short : item.label}</span>
+        {badge ? (
+          <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+            {badge}
+          </span>
+        ) : null}
+      </Link>
+    );
+  };
+
   const mobilePrimary = NAV.filter((n) =>
-    ["/inicio", "/pos", "/comandas"].includes(n.href),
+    (SHOW_INICIO_UI ? ["/inicio", "/pos", "/comandas"] : ["/pos", "/comandas", "/corte"]).includes(n.href),
   );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[250px_1fr]">
+    <div
+      className={cx(
+        "min-h-dvh lg:grid",
+        // `nav-hidden` deja que los módulos aprovechen el ancho extra (el
+        // catálogo del punto de venta pasa a 4 columnas).
+        navHidden ? "nav-hidden lg:grid-cols-[1fr]" : "lg:grid-cols-[250px_1fr]",
+      )}
+    >
       {/* ------------------------------ Sidebar ------------------------------- */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col bg-ink text-paper lg:flex">
-        <div className="px-6 pb-2 pt-7">
-          <Link href="/inicio" className="focus-ring rounded-lg">
+      <aside
+        className={cx(
+          "fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col bg-ink text-paper",
+          !navHidden && "lg:flex",
+        )}
+      >
+        <div className="relative px-6 pb-2 pt-7">
+          <button
+            type="button"
+            onClick={() => toggleNav(true)}
+            aria-label="Ocultar menú"
+            title="Ocultar menú"
+            className="focus-ring absolute right-3 top-6 flex h-8 w-8 items-center justify-center rounded-full text-paper/50 transition hover:bg-white/10 hover:text-paper"
+          >
+            «
+          </button>
+          <Link href="/pos" className="focus-ring rounded-lg">
             <span className="display text-xl leading-none">
               Tomo<span className="text-matcha-light">Matcha</span>
             </span>
@@ -98,43 +216,61 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="scrollbar-slim mt-4 flex-1 space-y-0.5 overflow-y-auto px-3"
           aria-label="Navegación principal"
         >
-          {NAV.map((item) => {
-            const Icon = Icons[item.icon];
-            const active = pathname.startsWith(item.href);
-            const locked = isEmployee && !item.employee;
-            const badge = badgeFor(item);
+          {NAV_TOP.map((href) => {
+            const item = navItem(href);
+            return item ? renderLink(item) : null;
+          })}
 
-            if (locked) return null;
-
+          {NAV_GROUPS.map((group) => {
+            const items = group.hrefs
+              .map(navItem)
+              .filter((i): i is NavItem => !!i && (!isEmployee || i.employee));
+            if (!items.length) return null;
+            const Icon = Icons[group.icon];
+            const containsActive = items.some((i) => pathname.startsWith(i.href));
+            const open = containsActive || !!openGroups[group.id];
+            const total = items.reduce((sum, i) => sum + Number(badgeFor(i) ?? 0), 0);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "focus-ring group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
-                  active
-                    ? "bg-matcha-deep text-white shadow-pop"
-                    : "text-paper/75 hover:bg-white/8 hover:text-paper",
-                )}
-              >
-                <Icon
+              <div key={group.id} className="pt-1">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => toggleGroup(group.id, !open)}
+                  disabled={containsActive}
                   className={cx(
-                    "shrink-0",
-                    active
-                      ? "text-matcha-light"
-                      : "text-paper/50 group-hover:text-paper/80",
+                    "focus-ring group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition",
+                    containsActive ? "cursor-default text-paper" : "text-paper/75 hover:bg-white/8 hover:text-paper",
                   )}
-                />
-                <span className="flex-1">{item.label}</span>
-                {badge ? (
-                  <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
-                    {badge}
+                >
+                  <Icon className="shrink-0 text-paper/50 group-hover:text-paper/80" />
+                  <span className="flex-1">{group.label}</span>
+                  {!open && total > 0 ? (
+                    <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+                      {total}
+                    </span>
+                  ) : null}
+                  <span
+                    aria-hidden
+                    className={cx("text-[10px] text-paper/40 transition-transform", open && "rotate-90")}
+                  >
+                    ▶
                   </span>
+                </button>
+                {open ? (
+                  <div className="ml-5 space-y-0.5 border-l border-white/10 pl-2">
+                    {items.map((item) => renderLink(item, true))}
+                  </div>
                 ) : null}
-              </Link>
+              </div>
             );
           })}
+
+          <div className="mt-2 border-t border-white/10 pt-2">
+            {NAV_BOTTOM.map((href) => {
+              const item = navItem(href);
+              return item ? renderLink(item) : null;
+            })}
+          </div>
         </nav>
 
         <div className="border-t border-white/10 px-6 py-5 text-xs text-paper/50">
@@ -149,10 +285,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* ----------------------------- Contenido ------------------------------ */}
-      <div className="flex min-h-dvh flex-col lg:col-start-2">
+      <div className={cx("flex min-h-dvh flex-col", !navHidden && "lg:col-start-2")}>
         <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
           <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8">
             <div className="flex min-w-0 items-center gap-3">
+              {navHidden ? (
+                <button
+                  type="button"
+                  onClick={() => toggleNav(false)}
+                  aria-label="Mostrar menú"
+                  className="focus-ring hidden items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-extrabold text-ink transition hover:border-matcha lg:inline-flex"
+                >
+                  <span aria-hidden>☰</span> Menú
+                </button>
+              ) : null}
               <span className="display text-xl lg:hidden">
                 Tomo<span className="text-matcha-deep">Matcha</span>
               </span>
@@ -196,7 +342,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : null}
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12">
+        {/*
+         * «Iniciar día» (con su animación) cubre toda la app, en cualquier
+         * pantalla, mientras el día no se haya abierto ni cerrado.
+         */}
+        {!state.todayShift && !cashClosedToday ? <ShiftStartOverlay /> : null}
+        <main
+          className={cx(
+            "mx-auto w-full flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12",
+            // Con el menú escondido se usa todo el ancho de la pantalla.
+            navHidden ? "max-w-6xl lg:max-w-none" : "max-w-6xl",
+          )}
+        >
           {children}
         </main>
       </div>
@@ -243,21 +400,44 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Modal
         open={moreOpen}
         onClose={() => setMoreOpen(false)}
-        title="Todos los módulos"
+        title="Menú"
       >
-        <div className="grid grid-cols-2 gap-2">
-          {NAV.filter((item) => !isEmployee || item.employee).map((item) => {
-            const Icon = Icons[item.icon];
+        <div className="space-y-4">
+          {[
+            { id: "dia", label: "Día a día", hrefs: NAV_TOP },
+            ...NAV_GROUPS,
+            { id: "ajustes", label: "Sistema", hrefs: NAV_BOTTOM },
+          ].map((group) => {
+            const items = group.hrefs
+              .map(navItem)
+              .filter((i): i is NavItem => !!i && (!isEmployee || i.employee));
+            if (!items.length) return null;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMoreOpen(false)}
-                className="focus-ring flex items-center gap-3 rounded-xl2 border border-line bg-white px-4 py-3.5 text-sm font-bold text-ink hover:border-matcha"
-              >
-                <Icon className="text-matcha-deep" />
-                <span className="flex-1">{item.label}</span>
-              </Link>
+              <section key={group.id}>
+                <p className="eyebrow mb-2">{group.label}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {items.map((item) => {
+                    const Icon = Icons[item.icon];
+                    const badge = badgeFor(item);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className="focus-ring flex items-center gap-3 rounded-xl2 border border-line bg-white px-4 py-3.5 text-sm font-bold text-ink hover:border-matcha"
+                      >
+                        <Icon className="text-matcha-deep" />
+                        <span className="flex-1">{item.short}</span>
+                        {badge ? (
+                          <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+                            {badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </div>

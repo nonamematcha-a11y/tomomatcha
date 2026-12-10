@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     type: "svg",
     errorCorrectionLevel: "M",
     margin: 1,
-    color: { dark: "#191a14", light: "#00000000" },
+    color: { dark: "#231c16", light: "#00000000" },
   });
 
   return new NextResponse(svg, {

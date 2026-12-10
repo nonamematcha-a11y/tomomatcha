@@ -4,6 +4,7 @@ import { dayKey } from "./format";
 import { r2PublicBase, isR2Configured } from "./r2";
 import { db, num } from "./supabase";
 import type {
+  OrderDeletion,
   CashClose,
   Category,
   Customer,
@@ -18,6 +19,7 @@ import type {
   OrderStatus,
   PaymentMethod,
   PreparedItem,
+  PreparedInput,
   Product,
   RecipeItem,
   SalesHistory,
@@ -33,8 +35,11 @@ import type {
   AppState,
   Sweetness,
   Temperature,
+  Unit,
 } from "./types";
 import type {
+  ShiftOpenRow,
+  OrderDeletionRow,
   CashCloseRow,
   CategoryRow,
   CustomerRow,
@@ -66,6 +71,8 @@ import { toStaff } from "./auth";
 const ORDER_WINDOW_DAYS = 9;
 const CUSTOMER_LIMIT = 1000;
 const CASH_CLOSE_LIMIT = 60;
+/** Tickets borrados que se muestran en Administración de pedidos. */
+const DELETION_LIMIT = 50;
 const PREPARED_LIMIT = 200;
 
 /* ------------------------------- Traductores -------------------------------- */
@@ -119,6 +126,11 @@ function toIngredient(row: IngredientRow): Ingredient {
     weeklyUse: num(row.weekly_use),
     isPackaging: row.is_packaging,
     parLevel: row.par_level === null ? null : num(row.par_level),
+    unitCost: num(row.unit_cost ?? 0),
+    section: row.section ?? "materia_prima",
+    kind: row.kind ?? "insumo",
+    supplier: row.supplier ?? null,
+    reviewNote: row.review_note ?? null,
     active: row.active,
   };
 }
@@ -134,7 +146,23 @@ function toPreparedItem(row: PreparedItemRow): PreparedItem {
     notes: row.notes ?? "",
     acknowledgedAt: row.acknowledged_at,
     discardedAt: row.discarded_at,
+    inputs: parsePreparedInputs(row.inputs),
   };
+}
+
+/** `inputs` es jsonb sin tipo de fila: se valida campo por campo. */
+function parsePreparedInputs(value: unknown): PreparedInput[] {
+  if (!Array.isArray(value)) return [];
+  const units = ["g", "ml", "pza"];
+  return value.flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const r = raw as Record<string, unknown>;
+    if (typeof r.ingredientId !== "string" || typeof r.name !== "string") return [];
+    const qty = Number(r.qty);
+    if (!Number.isFinite(qty)) return [];
+    const unit = (units.includes(String(r.unit)) ? r.unit : "pza") as Unit;
+    return [{ ingredientId: r.ingredientId, name: r.name, unit, qty }];
+  });
 }
 
 function toMilk(row: MilkOptionRow): MilkOption {
@@ -177,6 +205,42 @@ function toCashClose(row: CashCloseRow): CashClose {
     orders: row.orders_count,
     notes: row.notes ?? undefined,
     closedBy: row.closed_by_name || "Equipo",
+  };
+}
+
+/**
+ * La copia del ticket es JSON de la base: se lee campo por campo, igual que
+ * `parseModifiers`, y lo que no tenga forma de renglón se descarta.
+ */
+function toOrderDeletion(row: OrderDeletionRow): OrderDeletion {
+  const snap =
+    row.snapshot && typeof row.snapshot === "object" && !Array.isArray(row.snapshot)
+      ? row.snapshot
+      : {};
+  const rawItems = Array.isArray(snap.items) ? snap.items : [];
+  const items = rawItems.flatMap((raw) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+    const qty = num(raw.qty as number);
+    const unit = num(raw.unit_price as number) + num(raw.mods_price as number);
+    return [
+      {
+        name: typeof raw.name === "string" ? raw.name : "Producto",
+        emoji: typeof raw.emoji === "string" ? raw.emoji : "🍵",
+        qty,
+        amount: Math.round(unit * qty * 100) / 100,
+      },
+    ];
+  });
+  return {
+    id: row.id,
+    folio: row.folio,
+    orderCreatedAt: row.order_created_at,
+    status: row.status,
+    payment: row.payment,
+    total: num(row.total),
+    deletedAt: row.deleted_at,
+    deletedBy: row.deleted_by_name || "Equipo",
+    items,
   };
 }
 
@@ -316,6 +380,7 @@ async function loadProducts(): Promise<Product[]> {
     list.push({
       ingredientId: row.is_milk ? "milk" : (row.ingredient_id as string),
       qty: num(row.qty),
+      temperature: row.temperature ?? null,
     });
     byProduct.set(row.product_id, list);
   }
@@ -453,6 +518,8 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     cashCloses,
     preparedItems,
     staffRows,
+    deletions,
+    shiftOpens,
   ] = await Promise.all([
     supabase
       .from("ingredients")
@@ -497,6 +564,21 @@ export async function loadAppState(me: Staff): Promise<AppState> {
           .order("active", { ascending: false })
           .order("created_at", { ascending: true })
       : Promise.resolve({ data: null, error: null }),
+    // La bitácora de borrados también es sólo para administradores.
+    me.role === "admin"
+      ? supabase
+          .from("order_deletions")
+          .select("*")
+          .order("deleted_at", { ascending: false })
+          .limit(DELETION_LIMIT)
+      : Promise.resolve({ data: null, error: null }),
+    // Los turnos más recientes; abajo se quedan solo los de `todayKey`, para
+    // no depender aquí de la zona horaria.
+    supabase
+      .from("shift_opens")
+      .select("*")
+      .order("opened_at", { ascending: false })
+      .limit(20),
   ]);
 
   if (ingredients.error) {
@@ -521,15 +603,40 @@ export async function loadAppState(me: Staff): Promise<AppState> {
       `No se pudieron leer los productos preparados: ${preparedItems.error.message}`,
     );
   }
+  if (shiftOpens.error) {
+    throw new Error(`No se pudo leer la apertura del día: ${shiftOpens.error.message}`);
+  }
+  if (deletions.error) {
+    throw new Error(
+      `No se pudo leer la bitácora de borrados: ${deletions.error.message}`,
+    );
+  }
   if (staffRows.error) {
     throw new Error(`No se pudo leer el equipo: ${staffRows.error.message}`);
   }
 
   const settings = toSettings(settingsRow);
+  const todayKey = dayKey(new Date(), settings.timezone);
+  const todayShifts = ((shiftOpens.data ?? []) as ShiftOpenRow[])
+    .filter((r) => r.date_key === todayKey)
+    .map((r) => ({
+      id: r.id,
+      dateKey: r.date_key,
+      openedAt: r.opened_at,
+      openingFloat: num(r.opening_float),
+      workerName: r.worker_name || r.opened_by_name || "Equipo",
+      openedBy: r.opened_by_name || "Equipo",
+      closedAt: r.closed_at,
+      countedDrawer: r.counted_drawer === null ? null : num(r.counted_drawer),
+      expectedDrawer: r.expected_drawer === null ? null : num(r.expected_drawer),
+    }))
+    .sort((x, y) => x.openedAt.localeCompare(y.openedAt));
 
   return {
     loadedAt: new Date().toISOString(),
-    todayKey: dayKey(new Date(), settings.timezone),
+    todayKey,
+    todayShifts,
+    todayShift: todayShifts.find((t) => t.closedAt === null) ?? null,
     me,
     role: me.role,
     settings,
@@ -546,6 +653,7 @@ export async function loadAppState(me: Staff): Promise<AppState> {
       toPreparedItem,
     ),
     cashCloses: ((cashCloses.data ?? []) as CashCloseRow[]).map(toCashClose),
+    deletions: ((deletions.data ?? []) as OrderDeletionRow[]).map(toOrderDeletion),
     media: { configured: isR2Configured(), publicBase: r2PublicBase() },
   };
 }

@@ -50,7 +50,7 @@ Tres decisiones que vale la pena conocer antes de tocar el código:
 
 | Módulo | Ruta | Acceso |
 | --- | --- | --- |
-| Inicio (resumen del día) | `/inicio` | Administrador |
+| Inicio (resumen del día, oculto: `SHOW_INICIO_UI`, redirige a /pos) | `/inicio` | Administrador |
 | Punto de venta | `/pos` | Ambos perfiles |
 | Comandas (tablero de barra) | `/comandas` | Ambos perfiles |
 | Inventario de insumos | `/inventario` | Administrador · módulo |

@@ -41,7 +41,71 @@ export interface Ingredient {
   isPackaging: boolean;
   /** Nivel objetivo de resurtido. Permite leer el umbral como porcentaje. */
   parLevel: number | null;
+  /** Costo por unidad (g, ml o pza), promedio de las compras. 0 = sin costo. */
+  unitCost: number;
+  /** Bloque del inventario de TomoMatcha (materia prima, preparaciones…). */
+  section: IngredientSection;
+  /** Etiqueta de la columna CATEGORIA del Excel. */
+  kind: IngredientKind;
+  /** A quién se le compra. La compra sugerida se agrupa por esto. */
+  supplier: string | null;
+  /** Si no es null, la cifra se cargó aproximada y hay que contarla. */
+  reviewNote: string | null;
   active: boolean;
+}
+
+/*
+ * Secciones y categorías del inventario, copiadas del Excel con el que
+ * TomoMatcha llevaba el almacén (01/12). El orden es el del Excel; los colores
+ * son los de sus etiquetas, para que se reconozcan de un vistazo.
+ */
+export type IngredientSection = "materia_prima" | "preparaciones" | "postres" | "merch";
+export type IngredientKind = "liquido" | "insumo" | "empaque" | "produccion" | "reposteria" | "venta";
+
+/**
+ * Cada sección lleva un color de la paleta de la marca (01/12, pedido de
+ * Alejandro): franja de la lista, botón de filtro y encabezado del conteo.
+ *   bar   · fondo sólido (franja y botón activo)
+ *   soft  · botón inactivo
+ */
+export const INGREDIENT_SECTIONS: {
+  id: IngredientSection;
+  label: string;
+  emoji: string;
+  bar: string;
+  soft: string;
+}[] = [
+  // Naranja 01
+  { id: "materia_prima", label: "Materia prima", emoji: "📦", bar: "bg-[#CF4E2E] text-white", soft: "bg-[#CF4E2E]/10 text-[#A02C2A] hover:bg-[#CF4E2E]/20" },
+  // Tomo verde
+  { id: "preparaciones", label: "Preparaciones", emoji: "🫙", bar: "bg-[#5A7D61] text-white", soft: "bg-[#5A7D61]/10 text-[#5A7D61] hover:bg-[#5A7D61]/20" },
+  // Ladrillo 01
+  { id: "postres", label: "Postres", emoji: "🍰", bar: "bg-[#7C413C] text-white", soft: "bg-[#7C413C]/10 text-[#7C413C] hover:bg-[#7C413C]/20" },
+  // Tiger
+  { id: "merch", label: "Merch", emoji: "🧢", bar: "bg-[#EAB832] text-[#231C16]", soft: "bg-[#EAB832]/20 text-[#7A5A0A] hover:bg-[#EAB832]/30" },
+];
+
+export const INGREDIENT_KINDS: Record<IngredientKind, { label: string; chip: string }> = {
+  liquido: { label: "Líquido", chip: "bg-[#E7D9F5] text-[#5B3F86]" },
+  insumo: { label: "Insumo", chip: "bg-[#FAD3BC] text-[#8A3A16]" },
+  empaque: { label: "Empaque", chip: "bg-[#CFE3F7] text-[#22507E]" },
+  produccion: { label: "Producción", chip: "bg-[#D5ECCF] text-[#2E6A2A]" },
+  reposteria: { label: "Repostería", chip: "bg-[#F8D3D3] text-[#8E2424]" },
+  venta: { label: "Venta", chip: "bg-[#D3DAEA] text-[#36425E]" },
+};
+
+/** Un renglón del historial de un insumo. */
+export interface IngredientMovement {
+  id: string;
+  createdAt: string;
+  delta: number;
+  stockAfter: number;
+  reason: "venta" | "ajuste" | "entrada" | "merma" | "cancelacion" | "preparado";
+  note: string | null;
+  staffName: string | null;
+  folio: number | null;
+  unitCost: number | null;
+  supplier: string | null;
 }
 
 export interface Category {
@@ -58,6 +122,11 @@ export interface RecipeItem {
   /** `"milk"` se resuelve con la leche que elige el cliente en el punto de venta */
   ingredientId: string | "milk";
   qty: number;
+  /**
+   * Sólo se usa cuando la bebida se pide así (`…0019_empaque_temperatura.sql`).
+   * Sin valor se usa siempre. Sirve para el empaque: vaso frío o caliente.
+   */
+  temperature?: Temperature | null;
 }
 
 export interface ModifierSupport {
@@ -199,6 +268,47 @@ export interface PreparedItem {
   notes: string;
   acknowledgedAt: string | null;
   discardedAt: string | null;
+  /** Insumos que se gastaron al elaborarlo (se descontaron del inventario). */
+  inputs: PreparedInput[];
+}
+
+/** Un insumo usado en un lote preparado, tal como quedó al registrarlo. */
+export interface PreparedInput {
+  ingredientId: string;
+  name: string;
+  unit: Unit;
+  qty: number;
+}
+
+/**
+ * Un turno del día: quién atiende, con cuánto efectivo recibió el cajón y,
+ * si ya entregó, cuánto contó y cuánto debía haber.
+ */
+export interface ShiftOpen {
+  id: string;
+  dateKey: string;
+  openedAt: string;
+  openingFloat: number;
+  /** Quien atiende el turno (puede no tener cuenta propia). */
+  workerName: string;
+  /** Quien lo registró en el sistema. */
+  openedBy: string;
+  closedAt: string | null;
+  countedDrawer: number | null;
+  expectedDrawer: number | null;
+}
+
+/** Ticket borrado desde Administración de pedidos, con su copia. */
+export interface OrderDeletion {
+  id: string;
+  folio: number;
+  orderCreatedAt: string;
+  status: OrderStatus;
+  payment: PaymentMethod;
+  total: number;
+  deletedAt: string;
+  deletedBy: string;
+  items: { name: string; emoji: string; qty: number; amount: number }[];
 }
 
 export interface CashClose {
@@ -260,6 +370,12 @@ export interface AppState {
   customers: Customer[];
   preparedItems: PreparedItem[];
   cashCloses: CashClose[];
+  /** Turno abierto ahora, o `null` si el día no se ha iniciado. */
+  todayShift: ShiftOpen | null;
+  /** Todos los turnos de hoy, del primero al último. */
+  todayShifts: ShiftOpen[];
+  /** Últimos tickets borrados; sólo se envían a administradores. */
+  deletions: OrderDeletion[];
   /** Configuración de infraestructura visible para la interfaz */
   media: { configured: boolean; publicBase: string | null };
 }
@@ -281,6 +397,8 @@ export interface CheckoutPayload {
   tip?: number;
   customerId?: string;
   cashReceived?: number;
+  /** Nombre para llamar al cliente en barra; sale en la comanda. */
+  pickupName?: string;
 }
 
 /** Emoji de una categoría recién creada, hasta que el administrador elija otro. */
@@ -325,21 +443,21 @@ export const UNIT_LABELS: Record<Unit, string> = {
   pza: "piezas",
 };
 
-/** Estados por los que avanza una comanda en la barra. */
-export const ORDER_FLOW: OrderStatus[] = [
-  "nuevo",
-  "preparando",
-  "listo",
-  "entregado",
-];
+/**
+ * Estados por los que avanza una comanda en la barra. Son dos pasos: por hacer
+ * y entregado (TomoMatcha, 04/12; antes había un paso «listo» en medio).
+ * «preparando» y «listo» siguen existiendo en la base para tickets viejos,
+ * pero ya no se ofrecen: se tratan como «por hacer».
+ */
+export const ORDER_FLOW: OrderStatus[] = ["nuevo", "entregado"];
 
 export const STATUS_META: Record<
   OrderStatus,
   { label: string; action: string }
 > = {
-  nuevo: { label: "Nuevo", action: "Empezar preparación" },
-  preparando: { label: "En preparación", action: "Marcar listo" },
-  listo: { label: "Listo", action: "Entregar" },
+  nuevo: { label: "Por hacer", action: "Marcar entregado" },
+  preparando: { label: "Por hacer", action: "Marcar entregado" },
+  listo: { label: "Por hacer", action: "Marcar entregado" },
   entregado: { label: "Entregado", action: "" },
   cancelado: { label: "Cancelado", action: "" },
 };
@@ -372,6 +490,9 @@ export function loyaltyTier(points: number): {
 /* --------------------------- Reglas de inventario ---------------------------- */
 
 export type StockLevel = "critico" | "resurtir" | "ok";
+
+/** Días hacia atrás con los que se calcula «alcanza para N días». */
+export const PROJECTION_DAYS = 14;
 
 /** Un insumo entra en alerta cuando su existencia cae hasta el umbral. */
 export function stockLevel(ing: Ingredient): StockLevel {

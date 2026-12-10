@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { esMX } from "@clerk/localizations";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { clerkStatus } from "@/lib/env";
+import { EnvBanner } from "@/components/env-banner";
+import { clerkStatus, environmentLabel } from "@/lib/env";
 import "./globals.css";
 
 // Las fuentes se auto-hospedan en el build: la aplicación no pide tipografías
@@ -20,15 +21,23 @@ const sans = Inter({
   display: "swap",
 });
 
+// Fuera de producción la pestaña del navegador también lo dice, para que el
+// ambiente se distinga aun con la ventana minimizada.
+const envLabel = environmentLabel();
+
 export const metadata: Metadata = {
-  title: "TomoMatcha · Operación",
+  // La plantilla también antepone el aviso al título propio de cada página
+  // (p. ej. «Entrar · TomoMatcha»), no sólo al título por omisión.
+  title: envLabel
+    ? { template: "[TEST] %s", default: "[TEST] TomoMatcha · Operación" }
+    : "TomoMatcha · Operación",
   description:
     "Sistema de operación de TomoMatcha: punto de venta, comandas, inventario por receta, reportes, lealtad y corte de caja.",
   robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#191a14",
+  themeColor: "#231c16",
   width: "device-width",
   initialScale: 1,
 };
@@ -38,7 +47,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const shell = (
     <html lang="es-MX" className={`${display.variable} ${sans.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <EnvBanner />
+      </body>
     </html>
   );
 
@@ -54,8 +66,8 @@ export default function RootLayout({
       afterSignOutUrl="/sign-in"
       appearance={{
         variables: {
-          colorPrimary: "#4c5a32",
-          colorBackground: "#fbf9f3",
+          colorPrimary: "#5a7d61",
+          colorBackground: "#f6f4ef",
           borderRadius: "0.9rem",
           fontFamily: "var(--font-sans), system-ui, sans-serif",
         },

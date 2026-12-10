@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { cancelOrder, deleteOrder, moveOrder } from "@/lib/actions";
 import { useDerived, useStore } from "@/lib/store";
 import { dayKey, minutesSince, money, time } from "@/lib/format";
@@ -24,19 +24,9 @@ import {
   cx,
 } from "@/components/ui";
 
-const COLUMN_TONE: Record<
-  OrderStatus,
-  "neutral" | "matcha" | "amber" | "ink" | "danger"
-> = {
-  nuevo: "amber",
-  preparando: "matcha",
-  listo: "ink",
-  entregado: "neutral",
-  cancelado: "danger",
-};
 
 const EMPTY_COPY: Record<OrderStatus, string> = {
-  nuevo: "Cobra en el punto de venta para ver pedidos aquí.",
+  nuevo: "Nada por hacer. Al cobrar, el pedido aparece aquí.",
   preparando: "Sin pedidos en preparación.",
   listo: "Sin pedidos listos por entregar.",
   entregado: "Aún no hay entregas hoy.",
@@ -46,11 +36,26 @@ const EMPTY_COPY: Record<OrderStatus, string> = {
 const DELIVERED_CAP = 6;
 
 /**
- * Minutos de espera a partir de los cuales la comanda se marca. El cliente
- * pidió que el pedido que se está tardando salte a la vista en rojo.
+ * Tablero tipo semáforo (pedido de Alejandro, 29/11): cada columna tiene su
+ * color de la marca en el borde de las tarjetas y en su encabezado, nunca en
+ * el fondo. Por hacer en Naranja 01 y Entregado en Tomo verde
+ * tenue (ya no pide atención). El rojo queda reservado para el pedido que
+ * lleva demasiado: desde WAIT_LATE_MIN minutos el borde se vuelve rojo y la
+ * etiqueta muestra ⚠.
  */
-const WAIT_WARN_MIN = 6;
-const WAIT_LATE_MIN = 10;
+const WAIT_WARN_MIN = 10;
+const WAIT_LATE_MIN = 20;
+
+const LANE: Record<
+  OrderStatus,
+  { border: string; dot: string; badge: string }
+> = {
+  nuevo: { border: "border-[#CF4E2E]", dot: "bg-[#CF4E2E]", badge: "bg-[#CF4E2E] text-white" },
+  preparando: { border: "border-[#CF4E2E]", dot: "bg-[#CF4E2E]", badge: "bg-[#CF4E2E] text-white" },
+  listo: { border: "border-[#EAB832]", dot: "bg-[#EAB832]", badge: "bg-[#EAB832] text-ink" },
+  entregado: { border: "border-[#5A7D61]/45", dot: "bg-[#5A7D61]", badge: "bg-[#5A7D61] text-white" },
+  cancelado: { border: "border-line", dot: "bg-muted", badge: "bg-cream text-muted" },
+};
 
 /* ------------------------------ Tarjeta de pedido ----------------------------- */
 
@@ -63,7 +68,13 @@ function OrderCard({ order }: { order: Order }) {
   const late = !delivered && order.status !== "cancelado" && waited >= WAIT_LATE_MIN;
 
   return (
-    <Card className={cx("animate-rise", late && "border-danger/50 bg-danger/5")}>
+    <Card
+      className={cx(
+        "animate-rise border-2",
+        late ? "border-[3px] border-danger" : LANE[order.status].border,
+        delivered && "opacity-85",
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-extrabold text-ink">
           #{order.folio}
@@ -76,37 +87,56 @@ function OrderCard({ order }: { order: Order }) {
             <Badge tone="neutral">✔ {time(order.deliveredAt, tz)}</Badge>
           ) : null
         ) : (
-          <Badge
-            tone={
-              waited >= WAIT_LATE_MIN
-                ? "danger"
-                : waited >= WAIT_WARN_MIN
-                  ? "amber"
-                  : "neutral"
-            }
-          >
-            hace {waited} min
-          </Badge>
+          late ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-danger px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white">
+              <span aria-hidden>⚠</span> {waited} min
+            </span>
+          ) : (
+            <Badge tone={waited >= WAIT_WARN_MIN ? "amber" : "neutral"}>
+              hace {waited} min
+            </Badge>
+          )
         )}
       </div>
 
-      <p className="mt-1.5">
+      {/* El nombre va primero y resaltado: es lo que se grita en barra al entregar. */}
+      {order.customerName ? (
+        <p className="mt-2 break-words rounded-xl bg-[#EAB832] px-3 py-2 text-xl font-extrabold uppercase leading-tight tracking-wide text-ink">
+          {order.customerName}
+        </p>
+      ) : null}
+
+      <p className="mt-2">
         <Badge tone={order.serviceMode === "llevar" ? "ink" : "matcha"}>
           {SERVICE_META[order.serviceMode].emoji}{" "}
           {SERVICE_META[order.serviceMode].label}
         </Badge>
       </p>
 
-      {order.customerName ? (
-        <p className="mt-1 text-xs text-muted">
-          <span aria-hidden>👤</span> {order.customerName}
-        </p>
-      ) : null}
-
       <div className="mt-3 space-y-2.5">
         {order.items.map((item, idx) => {
+          // Desglose con los precios guardados al cobrar: base, leche y extras.
+          // La leche no guarda su cargo aparte; es lo que queda de los
+          // modificadores después de restar los extras.
+          const extras = item.modifiers.extras ?? [];
+          const extrasSum = extras.reduce((sum, e) => sum + e.price, 0);
+          const milkCharge = Math.max(
+            Math.round((item.modsPrice - extrasSum) * 100) / 100,
+            0,
+          );
+          const breakdown: { label: string; amount: string }[] = [
+            { label: item.name, amount: money(item.unitPrice, currency) },
+          ];
+          if (item.modifiers.milkName) {
+            breakdown.push({
+              label: `Leche ${item.modifiers.milkName}`,
+              amount: milkCharge > 0 ? `+${money(milkCharge, currency)}` : "sin costo",
+            });
+          }
+          for (const extra of extras) {
+            breakdown.push({ label: extra.name, amount: `+${money(extra.price, currency)}` });
+          }
           const details: string[] = [];
-          if (item.modifiers.milkName) details.push(item.modifiers.milkName);
           if (item.modifiers.sweetness !== undefined) {
             details.push(
               item.modifiers.sweetness === 0
@@ -119,14 +149,33 @@ function OrderCard({ order }: { order: Order }) {
               item.modifiers.temperature === "caliente" ? "Caliente" : "Frío",
             );
           }
-          for (const extra of item.modifiers.extras ?? []) {
-            details.push(extra.name);
-          }
           return (
             <div key={idx}>
-              <p className="text-sm font-bold text-ink">
-                {item.qty}× <span aria-hidden>{item.emoji}</span> {item.name}
+              <p className="flex items-baseline justify-between gap-2 text-sm font-bold text-ink">
+                <span>
+                  {item.qty}× <span aria-hidden>{item.emoji}</span> {item.name}
+                </span>
+                {/* Precio de la línea (producto + leche/extras) por cantidad,
+                    para cuadrar el ticket sin abrir la administración. */}
+                <span className="shrink-0 text-xs font-extrabold text-muted">
+                  {money((item.unitPrice + item.modsPrice) * item.qty, currency)}
+                </span>
               </p>
+              {breakdown.length > 1 || item.qty > 1 ? (
+                <div className="mt-1 space-y-0.5 text-xs text-muted">
+                  {breakdown.map((row, i) => (
+                    <p key={i} className="flex justify-between gap-3">
+                      <span className="min-w-0 break-words">{row.label}</span>
+                      <span className="shrink-0 tabular-nums">{row.amount}</span>
+                    </p>
+                  ))}
+                  {item.qty > 1 ? (
+                    <p className="font-bold text-ink/70">
+                      {money(item.unitPrice + item.modsPrice, currency)} × {item.qty}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               {details.length ? (
                 <p className="mt-0.5 text-xs leading-5 text-muted">
                   {details.join(" · ")}
@@ -161,21 +210,23 @@ function OrderCard({ order }: { order: Order }) {
         </div>
       </div>
 
+      {delivered ? (
+        <div className="mt-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() =>
+              void submit(() => moveOrder(order.id, -1), { silent: true })
+            }
+          >
+            ↩ Regresar a por hacer
+          </Button>
+        </div>
+      ) : null}
+
       {order.status !== "entregado" && order.status !== "cancelado" ? (
         <div className="mt-3 flex items-center gap-2">
-          {order.status !== "nuevo" ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              aria-label="Regresar estado"
-              onClick={() =>
-                void submit(() => moveOrder(order.id, -1), { silent: true })
-              }
-            >
-              ←
-            </Button>
-          ) : null}
           <Button
             variant="matcha"
             size="sm"
@@ -239,24 +290,7 @@ export function OrdersModule() {
   const { state, tz, submit, busy } = useStore();
   const { activeOrders, todayKey } = useDerived();
   const [showCancelled, setShowCancelled] = useState(false);
-  const boardRef = useRef<HTMLDivElement>(null);
-  const [fullscreen, setFullscreen] = useState(false);
-
-  // Modo barra: el tablero ocupa toda la pantalla del iPad, sin menús alrededor.
-  useEffect(() => {
-    const onChange = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen().catch(() => undefined);
-    } else {
-      void boardRef.current?.requestFullscreen().catch(() => undefined);
-    }
-  }, []);
-
+  const [showAllDelivered, setShowAllDelivered] = useState(false);
   const deliveredToday = state.orders
     .filter(
       (o) => o.status === "entregado" && dayKey(o.createdAt, tz) === todayKey,
@@ -273,14 +307,25 @@ export function OrdersModule() {
     if (status === "entregado") {
       return {
         status,
-        orders: deliveredToday.slice(0, DELIVERED_CAP),
-        extra: Math.max(deliveredToday.length - DELIVERED_CAP, 0),
+        orders: showAllDelivered
+          ? deliveredToday
+          : deliveredToday.slice(0, DELIVERED_CAP),
+        extra: showAllDelivered
+          ? 0
+          : Math.max(deliveredToday.length - DELIVERED_CAP, 0),
         count: deliveredToday.length,
       };
     }
+    // «Por hacer» recoge también los tickets viejos «en preparación» o «listo».
     const list = state.orders
-      .filter((o) => o.status === status)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      .filter((o) =>
+        status === "nuevo"
+          ? o.status === "nuevo" || o.status === "preparando" || o.status === "listo"
+          : o.status === status,
+      )
+      // La más nueva arriba (TomoMatcha, 04/12): lo recién cobrado se ve sin
+      // bajar; las atrasadas se distinguen por su borde rojo.
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return { status, orders: list, extra: 0, count: list.length };
   });
 
@@ -289,20 +334,7 @@ export function OrdersModule() {
       <PageHeader
         eyebrow="Barra · flujo de pedidos"
         title="Comandas"
-        desc="Cada pedido avanza por cuatro estados: nuevo, en preparación, listo y entregado. El tablero se actualiza solo cada pocos segundos."
-        actions={
-          <>
-            <Button variant="ghost" onClick={toggleFullscreen}>
-              {fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-            </Button>
-            <Link
-              href="/pos"
-              className="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-ink transition hover:border-matcha hover:text-matcha-deep"
-            >
-              + Nueva venta
-            </Link>
-          </>
-        }
+        desc="Dos pasos: por hacer y entregado. Un toque marca cada pedido como entregado. El tablero se actualiza cada pocos segundos."
       />
 
       {!activeOrders.length ? (
@@ -322,25 +354,28 @@ export function OrdersModule() {
         />
       ) : null}
 
-      <div
-        ref={boardRef}
-        className={cx(
-          "scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 xl:grid xl:grid-cols-4 xl:overflow-visible xl:pb-0",
-          fullscreen && "overflow-y-auto bg-paper p-6",
-        )}
-      >
+      <div className="scrollbar-slim flex snap-x gap-4 overflow-x-auto pb-4 md:grid md:grid-cols-2 md:overflow-visible md:pb-0">
         {columns.map((col) => (
           <section
             key={col.status}
             aria-label={`Columna ${STATUS_META[col.status].label}`}
-            className="min-w-[280px] snap-start xl:min-w-0"
+            className="min-w-[280px] snap-start md:min-w-0 md:border-l md:border-line md:pl-4 md:first:border-l-0 md:first:pl-0"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-extrabold uppercase tracking-[0.08em] text-ink">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-[0.08em] text-ink">
+                <span aria-hidden className={cx("h-2.5 w-2.5 rounded-full", LANE[col.status].dot)} />
                 {STATUS_META[col.status].label}
               </h2>
-              <Badge tone={COLUMN_TONE[col.status]}>{col.count}</Badge>
+              <span
+                className={cx(
+                  "flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[11px] font-extrabold",
+                  LANE[col.status].badge,
+                )}
+              >
+                {col.count}
+              </span>
             </div>
+            <div aria-hidden className={cx("mt-2 h-1 rounded-full", LANE[col.status].dot)} />
             <div className="mt-3 space-y-3">
               {col.orders.map((order) => (
                 <OrderCard key={order.id} order={order} />
@@ -350,10 +385,18 @@ export function OrdersModule() {
                   {EMPTY_COPY[col.status]}
                 </p>
               ) : null}
-              {col.extra > 0 ? (
-                <p className="text-center text-xs text-muted">
-                  +{col.extra} entregadas hoy
-                </p>
+              {col.status === "entregado" &&
+              deliveredToday.length > DELIVERED_CAP ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllDelivered((v) => !v)}
+                  aria-expanded={showAllDelivered}
+                  className="focus-ring w-full rounded-full border border-line bg-white px-4 py-2 text-xs font-extrabold text-muted transition hover:border-matcha hover:text-matcha-deep"
+                >
+                  {showAllDelivered
+                    ? "Ver sólo las últimas"
+                    : `Ver todas (+${col.extra} entregadas hoy)`}
+                </button>
               ) : null}
             </div>
           </section>

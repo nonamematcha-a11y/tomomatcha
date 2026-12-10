@@ -17,10 +17,15 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 
 /* --------------------------------- Página ----------------------------------- */
 
+/**
+ * Encabezado de cada pantalla. `desc` ya no se pinta: las explicaciones de
+ * cada módulo viven en el manual (Ajustes) y la pantalla queda limpia para
+ * operar (pedido de Alejandro, 29/11). Se conserva el parámetro para no tocar
+ * cada módulo y por si algún día se quiere mostrar como ayuda.
+ */
 export function PageHeader({
   eyebrow,
   title,
-  desc,
   actions,
 }: {
   eyebrow: string;
@@ -33,9 +38,6 @@ export function PageHeader({
       <div className="min-w-0">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="display mt-1 text-3xl text-ink md:text-4xl">{title}</h1>
-        {desc ? (
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted">{desc}</p>
-        ) : null}
       </div>
       {actions ? (
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
@@ -672,11 +674,7 @@ export function ImageUpload({
   if (!state.media.configured) {
     return (
       <p className="text-xs leading-5 text-muted">
-        Para subir imágenes falta configurar Cloudflare R2 (ver{" "}
-        <code className="rounded bg-cream px-1 py-0.5 text-[11px]">
-          INSTRUCCIONES.md
-        </code>
-        ).
+        La carga de imágenes está desactivada en este ambiente.
       </p>
     );
   }
@@ -714,3 +712,57 @@ export function ImageUpload({
     </span>
   );
 }
+
+/* ------------------------------ Campo de cantidad ------------------------------ */
+
+/**
+ * Campo corto con la unidad adentro («120 g», «$ 450»). Las ventanas de
+ * inventario se rehicieron el 30/11 para ser «extremadamente sencillas»: un
+ * campo por pregunta, del tamaño de lo que se escribe, nunca a todo lo ancho.
+ */
+export function QtyField({
+  value,
+  onChange,
+  unit,
+  prefix,
+  label,
+  placeholder = "0",
+  autoFocus,
+  wide,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  unit?: string;
+  prefix?: string;
+  label: string;
+  placeholder?: string;
+  autoFocus?: boolean;
+  wide?: boolean;
+}) {
+  return (
+    <span
+      className={cx(
+        "inline-flex h-12 items-center gap-1 rounded-2xl border border-line bg-white px-3 focus-within:border-matcha focus-within:ring-2 focus-within:ring-matcha/25",
+        wide ? "w-40" : "w-32",
+      )}
+    >
+      {prefix ? <span className="text-sm font-bold text-muted">{prefix}</span> : null}
+      <input
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        autoFocus={autoFocus}
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => {
+          const text = numericText(e.target.value);
+          if (text !== null) onChange(text);
+        }}
+        className="w-full min-w-0 bg-transparent text-right text-lg font-bold tabular-nums text-ink outline-none placeholder:text-sm placeholder:font-semibold placeholder:text-muted/60"
+      />
+      {unit ? <span className="text-sm font-bold text-muted">{unit}</span> : null}
+    </span>
+  );
+}
+

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { closeCash, reopenCash } from "@/lib/actions";
 import { useDerived, useStore } from "@/lib/store";
 import { money, shortDate, time, weekday } from "@/lib/format";
-import { PAYMENT_META, type PaymentMethod } from "@/lib/types";
+import { PAYMENT_META } from "@/lib/types";
 import {
   Badge,
   Button,
@@ -18,30 +18,39 @@ import {
   numericText,
 } from "@/components/ui";
 
+import { ClosingCurtain } from "@/components/shift-animations";
+
 export function CashCloseModule() {
   const { state, tz, currency, submit, busy } = useStore();
   const { todayOrders, todaySales, cashClosedToday, todayClose } = useDerived();
 
   const [counted, setCounted] = useState("");
   const [notes, setNotes] = useState("");
+  // Resumen para la cortina de cierre; null = no se muestra.
+  const [curtain, setCurtain] = useState<string[] | null>(null);
 
   // El empleado hace el corte del día; reabrir y ver cortes anteriores es de
   // administración.
   const isAdmin = state.role === "admin";
 
-  const mpOn = state.flags.mercadoPago;
-
-  const byMethod: Record<PaymentMethod, { total: number; count: number }> = {
-    efectivo: { total: 0, count: 0 },
-    tarjeta: { total: 0, count: 0 },
-    mercadopago: { total: 0, count: 0 },
-  };
+  // El punto de venta solo cobra en efectivo o con tarjeta (la terminal de
+  // Mercado Pago es tarjeta). Tickets viejos marcados «Mercado Pago» se suman
+  // a tarjeta para que el corte cuadre con lo que se ve en la caja.
+  const byMethod = { efectivo: { total: 0, count: 0 }, tarjeta: { total: 0, count: 0 } };
   for (const o of todayOrders) {
-    byMethod[o.payment].total += o.total;
-    byMethod[o.payment].count += 1;
+    const key = o.payment === "efectivo" ? "efectivo" : "tarjeta";
+    byMethod[key].total += o.total;
+    byMethod[key].count += 1;
   }
-  const expectedCash = byMethod.efectivo.total;
+  const cashSales = byMethod.efectivo.total;
   const totalDay = todaySales;
+
+  // El fondo del día es el del primer turno: en los relevos el efectivo solo
+  // cambia de manos. En el cajón debe haber fondo + ventas en efectivo; el
+  // corte guarda solo lo de ventas (lo contado menos el fondo), igual que el
+  // cierre desde la pantalla de turno.
+  const fondo = state.todayShifts[0]?.openingFloat ?? 0;
+  const expectedCash = Math.round((fondo + cashSales) * 100) / 100;
 
   // La propina va dentro del efectivo esperado, porque físicamente está en el
   // cajón. Se muestra aparte para saber qué parte de lo contado se reparte.
@@ -50,47 +59,10 @@ export function CashCloseModule() {
     .filter((o) => o.payment === "efectivo")
     .reduce((sum, o) => sum + o.tip, 0);
 
-  const breakdown = mpOn
-    ? [
-        {
-          id: "efectivo",
-          label: PAYMENT_META.efectivo.label,
-          short: PAYMENT_META.efectivo.short,
-          ...byMethod.efectivo,
-          barClass: "bg-matcha-deep",
-        },
-        {
-          id: "tarjeta",
-          label: PAYMENT_META.tarjeta.label,
-          short: PAYMENT_META.tarjeta.short,
-          ...byMethod.tarjeta,
-          barClass: "bg-ink",
-        },
-        {
-          id: "mercadopago",
-          label: PAYMENT_META.mercadopago.label,
-          short: PAYMENT_META.mercadopago.short,
-          ...byMethod.mercadopago,
-          barClass: "bg-amber",
-        },
-      ]
-    : [
-        {
-          id: "efectivo",
-          label: PAYMENT_META.efectivo.label,
-          short: PAYMENT_META.efectivo.short,
-          ...byMethod.efectivo,
-          barClass: "bg-matcha-deep",
-        },
-        {
-          id: "tarjeta-otros",
-          label: "Tarjeta y otros",
-          short: "Tarjeta y otros",
-          total: byMethod.tarjeta.total + byMethod.mercadopago.total,
-          count: byMethod.tarjeta.count + byMethod.mercadopago.count,
-          barClass: "bg-ink",
-        },
-      ];
+  const breakdown = [
+    { id: "efectivo", label: PAYMENT_META.efectivo.label, short: PAYMENT_META.efectivo.short, ...byMethod.efectivo, barClass: "bg-matcha-deep" },
+    { id: "tarjeta", label: PAYMENT_META.tarjeta.label, short: PAYMENT_META.tarjeta.short, ...byMethod.tarjeta, barClass: "bg-ink" },
+  ];
 
   const parsed = counted.trim() === "" ? null : Number(counted);
   const valid = parsed !== null && Number.isFinite(parsed) && parsed >= 0;
@@ -108,7 +80,13 @@ export function CashCloseModule() {
   const handleConfirm = async () => {
     if (!valid || parsed === null) return;
     const saved = await submit(
-      () => closeCash(parsed, notes.trim() || undefined),
+      () =>
+        closeCash(
+          Math.max(Math.round((parsed - fondo) * 100) / 100, 0),
+          [notes.trim(), parsed < fondo ? "En el cajón había menos que el fondo de apertura." : ""]
+            .filter(Boolean)
+            .join(" ") || undefined,
+        ),
       {
         title: "Corte registrado",
         detail:
@@ -120,6 +98,11 @@ export function CashCloseModule() {
       },
     );
     if (saved !== null) {
+      setCurtain([
+        `${money(totalDay, currency)} vendidos`,
+        `${todayOrders.length} ticket${todayOrders.length === 1 ? "" : "s"}`,
+        difference === 0 ? "Caja cuadrada ✓" : `Diferencia ${diffLabel(difference)}`,
+      ]);
       setCounted("");
       setNotes("");
     }
@@ -129,62 +112,50 @@ export function CashCloseModule() {
     .sort((a, b) => b.dateKey.localeCompare(a.dateKey))
     .slice(0, 12);
 
+  const curtainView = curtain ? (
+    <ClosingCurtain
+      name={state.me.fullName}
+      tz={tz}
+      chips={curtain}
+      onDone={() => setCurtain(null)}
+    />
+  ) : null;
+
   return (
     <div className="space-y-6">
+      {curtainView}
       <PageHeader
         eyebrow="Cierre del día · conciliación"
         title="Corte de caja"
-        desc="Al cerrar el turno se separa lo cobrado en efectivo de tarjeta y pagos digitales, y se concilia contra lo contado en el cajón. Mientras el corte esté cerrado, el punto de venta no cobra."
+        desc="Separa lo cobrado en efectivo y con tarjeta, y compara el efectivo del cajón contra lo esperado. Después del corte no se pueden registrar más ventas del día."
       />
 
-      <div
-        className={cx(
-          "grid grid-cols-2 gap-3",
-          mpOn ? "lg:grid-cols-4" : "lg:grid-cols-3",
-        )}
-      >
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
-          label="Venta total de hoy"
+          label="Venta total del día"
           value={money(totalDay, currency)}
           hint={
             tipsTotal > 0
               ? `Incluye ${money(tipsTotal, currency)} de propina`
-              : `${todayOrders.length} ticket${todayOrders.length === 1 ? "" : "s"} del día`
+              : `${todayOrders.length} ticket${todayOrders.length === 1 ? "" : "s"}`
           }
           tone="matcha"
         />
         <Stat
-          label="Efectivo esperado"
-          value={money(expectedCash, currency)}
-          hint={
-            tipsCash > 0
-              ? `Incluye ${money(tipsCash, currency)} de propina`
-              : `${byMethod.efectivo.count} ticket${byMethod.efectivo.count === 1 ? "" : "s"} en efectivo`
-          }
+          label="Ventas en efectivo"
+          value={money(cashSales, currency)}
+          hint={`${byMethod.efectivo.count} ticket${byMethod.efectivo.count === 1 ? "" : "s"}`}
         />
-        {mpOn ? (
-          <>
-            <Stat
-              label="Tarjeta"
-              value={money(byMethod.tarjeta.total, currency)}
-              hint={`${byMethod.tarjeta.count} ticket${byMethod.tarjeta.count === 1 ? "" : "s"}`}
-            />
-            <Stat
-              label="Mercado Pago"
-              value={money(byMethod.mercadopago.total, currency)}
-              hint={`${byMethod.mercadopago.count} ticket${byMethod.mercadopago.count === 1 ? "" : "s"}`}
-            />
-          </>
-        ) : (
-          <Stat
-            label="Tarjeta y otros"
-            value={money(
-              byMethod.tarjeta.total + byMethod.mercadopago.total,
-              currency,
-            )}
-            hint="Pagos no en efectivo"
-          />
-        )}
+        <Stat
+          label="Ventas con tarjeta"
+          value={money(byMethod.tarjeta.total, currency)}
+          hint={`${byMethod.tarjeta.count} ticket${byMethod.tarjeta.count === 1 ? "" : "s"}`}
+        />
+        <Stat
+          label="Efectivo esperado en caja"
+          value={money(expectedCash, currency)}
+          hint={fondo > 0 ? `Fondo ${money(fondo, currency)} + ventas en efectivo` : "Sin fondo de apertura registrado"}
+        />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
@@ -204,19 +175,19 @@ export function CashCloseModule() {
 
               <dl className="mt-4 divide-y divide-line">
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="text-sm font-bold text-ink">Efectivo esperado</dt>
+                  <dt className="text-sm font-bold text-ink">Efectivo de ventas esperado</dt>
                   <dd className="display text-lg text-ink">
                     {money(todayClose.expectedCash, currency)}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="text-sm font-bold text-ink">Efectivo contado</dt>
+                  <dt className="text-sm font-bold text-ink">Efectivo de ventas contado</dt>
                   <dd className="display text-lg text-ink">
                     {money(todayClose.countedCash, currency)}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="text-sm font-bold text-ink">Tarjeta y otros</dt>
+                  <dt className="text-sm font-bold text-ink">Tarjeta</dt>
                   <dd className="display text-lg text-ink">
                     {money(todayClose.expectedCard, currency)}
                   </dd>
@@ -257,7 +228,7 @@ export function CashCloseModule() {
                 <ConfirmButton
                   label="Reabrir turno"
                   confirmLabel="Sí, reabrir"
-                  question="Se borra el corte de hoy."
+                  question="Se eliminará el corte de hoy."
                   variant="ghost"
                   size="md"
                   disabled={busy}
@@ -270,52 +241,47 @@ export function CashCloseModule() {
                 />
                 <p className="mt-2 text-xs leading-5 text-muted">
                   Al reabrir se elimina el registro del corte y el punto de venta
-                  vuelve a cobrar. Cuando termines, hay que cerrar de nuevo.
+                  vuelve a cobrar. Al terminar, se debe hacer el corte de nuevo.
                 </p>
               </div>
               ) : (
                 <p className="mt-5 border-t border-line pt-4 text-xs leading-5 text-muted">
-                  Si hay que corregir algo después del corte, pide a un
-                  administrador que reabra el turno.
+                  Para corregir algo después del corte, solicita a un
+                  administrador que lo reabra.
                 </p>
               )}
             </>
           ) : (
             <>
               <h2 className="display mt-2 text-xl text-ink">
-                Concilia el efectivo del turno
+                Conciliación de efectivo
               </h2>
 
               <dl className="mt-4 divide-y divide-line">
                 <div className="flex items-center justify-between gap-3 py-2.5">
-                  <dt className="text-sm font-bold text-ink">Efectivo esperado</dt>
-                  <dd className="display text-lg text-ink">
-                    {money(expectedCash, currency)}
-                  </dd>
+                  <dt className="text-sm text-ink">Fondo de apertura</dt>
+                  <dd className="text-sm font-bold text-ink">{money(fondo, currency)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="text-sm text-ink">Ventas en efectivo</dt>
+                  <dd className="text-sm font-bold text-ink">{money(cashSales, currency)}</dd>
                 </div>
                 {tipsCash > 0 ? (
                   <div className="flex items-center justify-between gap-3 py-2.5">
-                    <dt className="text-sm font-bold text-ink">
-                      Propina en efectivo
-                    </dt>
+                    <dt className="text-sm text-ink">Propina en efectivo</dt>
                     <dd className="text-xs text-muted">
-                      {money(tipsCash, currency)} del cajón son propina
+                      {money(tipsCash, currency)} incluidos en las ventas
                     </dd>
                   </div>
                 ) : null}
-                {state.settings.cashFloat > 0 ? (
-                  <div className="flex items-center justify-between gap-3 py-2.5">
-                    <dt className="text-sm font-bold text-ink">Fondo de caja</dt>
-                    <dd className="text-xs text-muted">
-                      {money(state.settings.cashFloat, currency)} se quedan como
-                      fondo
-                    </dd>
-                  </div>
-                ) : null}
+                <div className="flex items-center justify-between gap-3 py-2.5">
+                  <dt className="text-sm font-bold text-ink">Efectivo esperado en caja</dt>
+                  <dd className="display text-lg text-ink">{money(expectedCash, currency)}</dd>
+                </div>
               </dl>
 
               <div className="mt-4">
-                <Field label="Efectivo contado">
+                <Field label="Efectivo contado en caja (incluye el fondo)">
                   <Input
                     type="text"
                     inputMode="decimal"
@@ -335,19 +301,19 @@ export function CashCloseModule() {
               <div className="mt-3 min-h-[1.5rem]">
                 {!valid ? (
                   <p className="text-sm text-muted">
-                    Captura el efectivo contado para conciliar
+                    Captura el efectivo contado en la caja.
                   </p>
                 ) : difference === 0 ? (
                   <p className="text-sm font-bold text-matcha-deep">
-                    Cuadra perfecto ✓
+                    El efectivo coincide ✓
                   </p>
                 ) : difference > 0 ? (
                   <p className="text-sm font-bold text-amber">
-                    Sobran {money(difference, currency)}
+                    Sobrante de {money(difference, currency)}
                   </p>
                 ) : (
                   <p className="text-sm font-bold text-amber">
-                    Faltan {money(Math.abs(difference), currency)}
+                    Faltante de {money(Math.abs(difference), currency)}
                   </p>
                 )}
               </div>
@@ -372,8 +338,8 @@ export function CashCloseModule() {
                 {busy ? "Guardando…" : "Confirmar corte del día"}
               </Button>
               <p className="mt-2.5 text-xs leading-5 text-muted">
-                Al cerrar el corte se pausa el cobro en el punto de venta hasta
-                reabrir el turno.
+                Después del corte no se pueden registrar más ventas del día. Solo un
+                administrador puede reabrirlo.
               </p>
             </>
           )}
@@ -383,7 +349,7 @@ export function CashCloseModule() {
         <Card>
           <p className="eyebrow">Desglose por método</p>
           <h2 className="display mt-2 text-xl text-ink">
-            Cómo se cobró el día de hoy
+            Ventas del día por forma de pago
           </h2>
 
           <div className="mt-4 space-y-3.5">
@@ -444,13 +410,12 @@ export function CashCloseModule() {
             </div>
             {totalDay === 0 ? (
               <p className="mt-3 text-xs text-muted">
-                Aún no hay ventas hoy; cobra algo en el punto de venta para ver el
-                desglose.
+                No hay ventas registradas en el día.
               </p>
             ) : (
               <p className="mt-3 text-xs leading-5 text-muted">
-                Sólo el efectivo se concilia contra el cajón; el resto se cruza con
-                los estados de cuenta de la terminal.
+                Solo el efectivo se concilia contra la caja; las ventas con tarjeta
+                se comparan con el reporte de la terminal.
               </p>
             )}
           </div>
@@ -503,8 +468,7 @@ export function CashCloseModule() {
           </div>
         ) : (
           <p className="mt-3 text-sm text-muted">
-            Aún no hay cortes anteriores; el primero aparecerá aquí cuando cierres
-            el día.
+            Aún no hay cortes registrados.
           </p>
         )}
       </div>

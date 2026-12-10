@@ -3,18 +3,41 @@
 @tailwind utilities;
 
 :root {
-  --ink: #191a14;
-  --ink-soft: #262820;
-  --paper: #faf7ef;
-  --cream: #f1ebda;
-  --matcha: #7a8c54;
-  --matcha-deep: #4c5a32;
-  --matcha-light: #dce8c0;
-  --matcha-mist: #eef2e0;
-  --muted: #71705f;
-  --line: rgba(25, 26, 20, 0.1);
-  --amber: #a8741d;
-  --danger: #b03e28;
+  /*
+   * Paleta oficial de TomoMatcha (manual de marca, 29/11/2026). Cada token
+   * apunta a un color de la marca; los tonos «light» y «mist» son aclarados
+   * de Matcha verde para fondos suaves, porque la marca no trae uno tan claro.
+   *   Carbón #231C16 · Green on #393D34 · Snow white #ECE9E2 · Beige #EEE8DA
+   *   Tomo verde #5A7D61 · Matcha verde #88AB8B · Naranja 01 #CF4E2E
+   *   Rojo #C4201F · Tiger #EAB832 · Gris azul #BBC5C4
+   */
+  --ink: #231c16;
+  --ink-soft: #393d34;
+  --paper: #ece9e2;
+  --cream: #eee8da;
+  --matcha: #88ab8b;
+  --matcha-deep: #5a7d61;
+  --matcha-light: #c9dcca;
+  --matcha-mist: #e3ece2;
+  --muted: #6b665d;
+  --line: rgba(35, 28, 22, 0.12);
+  --amber: #cf4e2e;
+  --danger: #c4201f;
+
+  /* Los mismos colores en canales RGB: Tailwind los necesita para las
+   * transparencias (text-paper/70, bg-ink/60…). Con var(--x) a secas esas
+   * clases no se pintaban y los textos claros salían oscuros. */
+  --ink-rgb: 35 28 22;
+  --ink-soft-rgb: 57 61 52;
+  --paper-rgb: 236 233 226;
+  --cream-rgb: 238 232 218;
+  --matcha-rgb: 136 171 139;
+  --matcha-deep-rgb: 90 125 97;
+  --matcha-light-rgb: 201 220 202;
+  --matcha-mist-rgb: 227 236 226;
+  --muted-rgb: 107 102 93;
+  --amber-rgb: 207 78 46;
+  --danger-rgb: 196 32 31;
   /* --font-display y --font-sans los define next/font en <html> */
 }
 

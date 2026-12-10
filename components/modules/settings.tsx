@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
+import { InstructionsPanel } from "@/components/instructions";
 import {
   removeLogo,
   removeStaff,
@@ -17,7 +19,6 @@ import { shortDate, time } from "@/lib/format";
 import type { FeatureFlags, Role } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import {
-  AccessGate,
   Badge,
   Button,
   Card,
@@ -28,6 +29,7 @@ import {
   MediaImage,
   NumberInput,
   PageHeader,
+  QrCode,
   Select,
   Toggle,
 } from "@/components/ui";
@@ -48,7 +50,7 @@ const MODULES: {
     key: "resenasGoogle",
     emoji: "⭐",
     name: "Reseñas de Google",
-    desc: "Muestra el QR para dejar reseña y la calificación del negocio en Inicio y Clientes.",
+    desc: "Genera en Ajustes el QR para dejar reseña, listo para imprimir en barra.",
   },
   {
     key: "mercadoPago",
@@ -97,7 +99,24 @@ export function SettingsModule() {
     googleReviewsCount: state.settings.googleReviewsCount,
   });
 
-  if (state.role === "empleado") return <AccessGate module="Ajustes" />;
+  // El manual vive aquí desde el rediseño de Inicio, y lo ve todo el equipo:
+  // el empleado entra a Ajustes sólo para consultarlo; la configuración sigue
+  // siendo de administración.
+  if (state.role === "empleado") {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Ayuda"
+          title="Manual del sistema"
+          desc="Cómo se usa cada pantalla, paso a paso. La configuración del negocio la cambia un administrador."
+        />
+        <div id="manual" className="scroll-mt-24">
+          <InstructionsPanel />
+        </div>
+        <BastionFooter />
+      </div>
+    );
+  }
 
   const catalogEmpty = state.products.length === 0;
   const pending = state.staff.filter((s) => !s.active);
@@ -108,8 +127,13 @@ export function SettingsModule() {
       <PageHeader
         eyebrow="Configuración del negocio"
         title="Ajustes"
-        desc="Datos del negocio, módulos activos, equipo con acceso y estado de las conexiones."
+        desc="Manual del sistema, datos del negocio, módulos activos, equipo con acceso y estado de las conexiones."
       />
+
+      {/* -------------------------------- Manual -------------------------------- */}
+      <div id="manual" className="scroll-mt-24">
+        <InstructionsPanel />
+      </div>
 
       {/* -------------------------- Equipo pendiente -------------------------- */}
       {pending.length ? (
@@ -197,7 +221,7 @@ export function SettingsModule() {
           <div className="mt-2 grid gap-4">
             <Field
               label="Enlace para dejar reseña"
-              hint="Perfil de empresa de Google → Pedir reseñas → copiar enlace. Con esto se genera el QR de barra."
+              hint="Perfil de empresa de Google → Pedir reseñas → copiar enlace (o search.google.com/local/writereview?placeid=…). Al guardar, aquí abajo aparece el QR para imprimir."
             >
               <Input
                 type="url"
@@ -226,6 +250,35 @@ export function SettingsModule() {
                 />
               </Field>
             </div>
+            {/*
+             * El QR vivía en Inicio; al ocultar Inicio (07/12) se mudó aquí,
+             * junto al enlace que lo genera. Usa el enlace ya guardado, no el
+             * que se está escribiendo, para que lo impreso sea lo vigente.
+             */}
+            {state.flags.resenasGoogle && state.settings.googleReviewUrl ? (
+              <div className="flex items-center gap-4 rounded-xl2 border border-line bg-paper p-4">
+                <div className="shrink-0 rounded-xl bg-white p-2">
+                  <QrCode
+                    value={state.settings.googleReviewUrl}
+                    className="h-28 w-28"
+                    alt="Código QR para dejar una reseña en Google"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs leading-5 text-muted">
+                    Imprímelo y ponlo en barra: al escanearlo, el cliente llega directo a dejar su reseña.
+                  </p>
+                  <a
+                    href={state.settings.googleReviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="focus-ring inline-block rounded-full border border-line px-4 py-2 text-xs font-extrabold text-ink hover:border-matcha"
+                  >
+                    Abrir página de reseñas
+                  </a>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -278,8 +331,8 @@ export function SettingsModule() {
           </div>
         </div>
         <p className="mt-3 text-xs leading-5 text-muted">
-          Los archivos se guardan en Cloudflare R2, no en la base de datos: así las
-          imágenes pesadas no encarecen ni frenan la operación.
+          Las imágenes se guardan en un servicio de almacenamiento aparte de la
+          base de datos, para que no afecten la velocidad del sistema.
         </p>
       </Card>
 
@@ -381,10 +434,10 @@ export function SettingsModule() {
         <p className="eyebrow">Equipo</p>
         <h2 className="display mt-1 text-xl text-ink">Quién puede entrar</h2>
         <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
-          Las cuentas se crean iniciando sesión con Clerk, pero no tienen acceso
-          hasta que las actives aquí. Los administradores ven todo; los empleados
-          entran a Punto de venta, Comandas, Inventario y Productos, sin corte de
-          caja, reportes ni ajustes.
+          Las cuentas se crean al iniciar sesión por primera vez, pero no tienen
+          acceso hasta que se activan aquí. Los administradores ven todo; los
+          empleados entran a Punto de venta, Comandas, Corte de caja, Inventario y
+          Productos, sin reportes ni ajustes.
         </p>
 
         <div className="mt-4 space-y-2.5">
@@ -491,7 +544,7 @@ export function SettingsModule() {
           <li className="flex items-center justify-between gap-3 py-3">
             <span className="min-w-0">
               <span className="block font-bold text-ink">
-                Autenticación · Clerk
+                Inicio de sesión
               </span>
               <span className="text-xs text-muted">
                 Inicio de sesión y cuentas del equipo
@@ -502,29 +555,56 @@ export function SettingsModule() {
           <li className="flex items-center justify-between gap-3 py-3">
             <span className="min-w-0">
               <span className="block font-bold text-ink">
-                Imágenes y media · Cloudflare R2
+                Imágenes
               </span>
               <span className="text-xs text-muted">
-                {state.media.configured
-                  ? state.media.publicBase
-                    ? "Con dominio público configurado"
-                    : "Sirviendo por la aplicación (sin dominio público)"
-                  : "Falta configurar las llaves de R2"}
+                {state.media.configured ? "Fotos de productos y logotipo" : "No disponible en este ambiente"}
               </span>
             </span>
             <Badge tone={state.media.configured ? "matcha" : "amber"}>
-              {state.media.configured ? "Conectado" : "Pendiente"}
+              {state.media.configured ? "Conectado" : "Desactivado"}
             </Badge>
           </li>
         </ul>
         {!state.media.configured ? (
           <p className="mt-3 rounded-xl2 border border-amber/30 bg-amber/5 p-4 text-xs leading-5 text-ink">
-            Sin R2 todo funciona igual, pero no se pueden subir fotos de productos
-            ni el logo. El paso a paso está en{" "}
-            <code className="rounded bg-cream px-1 py-0.5">INSTRUCCIONES.md</code>.
+            La carga de fotos de productos y del logotipo está desactivada en este
+            ambiente. El resto del sistema funciona con normalidad.
           </p>
         ) : null}
       </Card>
+
+      <BastionFooter />
     </div>
+  );
+}
+
+/* ------------------------------ Firma de BASTIÓN ------------------------------ */
+
+/**
+ * Firma del desarrollador al pie de Ajustes, con la marca de agua gigante del
+ * sitio de BASTIÓN pero sobre el fondo de la app, para que se integre. Va sólo aquí, y no en el menú
+ * ni en el punto de venta, para que no le quite espacio a la operación.
+ */
+function BastionFooter() {
+  return (
+    <footer className="mt-16 text-muted sm:mt-20">
+      <p
+        aria-hidden
+        className="select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-none tracking-tight text-ink/[0.05] sm:text-[9rem] lg:text-[12rem]"
+      >
+        BASTIÓN
+      </p>
+      <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-4 text-xs">
+        <p>© {new Date().getFullYear()} BASTIÓN. Todos los derechos reservados.</p>
+        <Image
+          src="/bastion-logo.png"
+          alt="BASTIÓN"
+          width={28}
+          height={28}
+          className="h-7 w-7 shrink-0"
+        />
+      </div>
+    </footer>
   );
 }

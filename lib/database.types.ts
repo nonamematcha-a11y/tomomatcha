@@ -36,7 +36,8 @@ export type MovementReasonDb =
   | "ajuste"
   | "entrada"
   | "merma"
-  | "cancelacion";
+  | "cancelacion"
+  | "preparado";
 
 export type StaffRow = {
   id: string;
@@ -86,6 +87,14 @@ export type IngredientRow = {
   is_packaging: boolean;
   /** Nivel objetivo de resurtido; permite fijar el umbral como porcentaje */
   par_level: number | null;
+  /** Costo por unidad (g, ml o pza), promedio ponderado de las compras (`…0017`). */
+  unit_cost: number;
+  /** Bloque y categoría del inventario de TomoMatcha (`…0018`). */
+  section: "materia_prima" | "preparaciones" | "postres" | "merch";
+  kind: "liquido" | "insumo" | "empaque" | "produccion" | "reposteria" | "venta";
+  supplier: string | null;
+  /** Lo que decía el Excel cuando la cifra se cargó aproximada; null = contada. */
+  review_note: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -153,6 +162,8 @@ export type ProductRecipeItemRow = {
   ingredient_id: string | null;
   is_milk: boolean;
   qty: number;
+  /** `…0019`: «frio» / «caliente» = sólo con esa temperatura; null = siempre. */
+  temperature: "frio" | "caliente" | null;
 }
 
 export type CustomerRow = {
@@ -247,6 +258,36 @@ export type CashCloseRow = {
   created_at: string;
 }
 
+/** Apertura del día con su fondo (`…0014_apertura_turno.sql`). */
+export type ShiftOpenRow = {
+  id: string;
+  date_key: string;
+  opened_at: string;
+  opening_float: number;
+  opened_by: string | null;
+  opened_by_name: string;
+  worker_name: string;
+  closed_at: string | null;
+  closed_by_name: string | null;
+  counted_drawer: number | null;
+  expected_drawer: number | null;
+};
+
+/** Copia de un ticket borrado (`…0013_bitacora_borrados.sql`). */
+export type OrderDeletionRow = {
+  id: string;
+  order_id: string;
+  folio: number;
+  order_created_at: string;
+  status: OrderStatusDb;
+  payment: PaymentDb;
+  total: number;
+  snapshot: Json;
+  deleted_by: string | null;
+  deleted_by_name: string;
+  deleted_at: string;
+}
+
 export type PreparedItemRow = {
   id: string;
   name: string;
@@ -258,6 +299,8 @@ export type PreparedItemRow = {
   acknowledged_at: string | null;
   acknowledged_by: string | null;
   discarded_at: string | null;
+  /** Insumos que gastó el lote (`…0016`): [{ingredientId, name, unit, qty}]. */
+  inputs: Json;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -314,10 +357,23 @@ export type Database = {
       cash_closes: Table<CashCloseRow, "date_key">;
       media_assets: Table<MediaAssetRow, "object_key">;
       prepared_items: Table<PreparedItemRow, "name" | "expires_on">;
+      shift_opens: Table<ShiftOpenRow, "date_key">;
+      order_deletions: Table<
+        OrderDeletionRow,
+        "order_id" | "folio" | "order_created_at" | "status" | "payment" | "snapshot"
+      >;
     };
     Views: { [_ in never]: never };
     Functions: {
       business_day: { Args: { at?: string }; Returns: string };
+      open_shift: {
+        Args: { p_float: number; p_staff_id?: string | null; p_worker?: string | null };
+        Returns: string;
+      };
+      handover_shift: {
+        Args: { p_counted: number; p_staff_id?: string | null; p_next_worker?: string | null };
+        Returns: string;
+      };
       create_order: {
         Args: { payload: Json; p_staff_id?: string | null };
         Returns: string;
@@ -335,6 +391,52 @@ export type Database = {
       delete_order_item: {
         Args: { p_item_id: string; p_staff_id?: string | null };
         Returns: string;
+      };
+      /** Agrega productos a un ticket del día (`…0016`). */
+      add_order_lines: {
+        Args: { p_order_id: string; p_lines: Json; p_staff_id?: string | null };
+        Returns: string;
+      };
+      /** Cambia la cantidad de un renglón y rehace inventario y cuentas. */
+      set_order_item_qty: {
+        Args: { p_item_id: string; p_qty: number; p_staff_id?: string | null };
+        Returns: string;
+      };
+      /** Alta de un lote preparado que descuenta sus insumos. */
+      register_prepared: {
+        Args: { p_payload: Json; p_staff_id?: string | null };
+        Returns: string;
+      };
+      /** Entrada de compra con costo (`…0017`). Devuelve cuántos insumos entraron. */
+      receive_purchase: {
+        Args: { p_items: Json; p_supplier?: string | null; p_staff_id?: string | null };
+        Returns: number;
+      };
+      /** Conteo físico de varios insumos; devuelve sólo los que cambiaron. */
+      count_stock: {
+        Args: { p_counts: Json; p_staff_id?: string | null };
+        Returns: Json;
+      };
+      /** Historial de movimientos de un insumo, el más reciente primero. */
+      ingredient_movements: {
+        Args: { p_ingredient_id: string; p_limit?: number };
+        Returns: {
+          id: string;
+          created_at: string;
+          delta: number;
+          stock_after: number;
+          reason: string;
+          note: string | null;
+          staff_name: string | null;
+          folio: number | null;
+          unit_cost: number | null;
+          supplier: string | null;
+        }[];
+      };
+      /** Consumo neto por insumo en los últimos días (ventas y preparados). */
+      stock_usage: {
+        Args: { p_days?: number };
+        Returns: { ingredient_id: string; used: number }[];
       };
       /**
        * Lo que un ticket consumió y aún no se le ha devuelto, por insumo

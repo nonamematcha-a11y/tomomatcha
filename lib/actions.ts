@@ -31,7 +31,16 @@ import {
   type SalesHistory,
   type SalesHistoryFilters,
   type ServiceMode,
+  PROJECTION_DAYS,
+  INGREDIENT_KINDS,
+  INGREDIENT_SECTIONS,
+  type IngredientKind,
+  type IngredientMovement,
+  type IngredientSection,
 } from "./types";
+
+const INGREDIENT_SECTION_IDS = INGREDIENT_SECTIONS.map((s) => s.id) as readonly IngredientSection[];
+const INGREDIENT_KIND_IDS = Object.keys(INGREDIENT_KINDS) as IngredientKind[];
 
 /* ============================================================================
  * Acciones de operación diaria: cobrar, mover comandas, inventario, clientes y
@@ -55,6 +64,31 @@ const SERVICE_MODES: ServiceMode[] = ["aqui", "llevar"];
 const TEMPERATURES = ["caliente", "frio"] as const;
 const SWEETNESS = [0, 25, 50, 75, 100];
 
+/** Valida los renglones de un cobro: sólo ids, cantidades y elecciones. */
+function parseLines(raw: CheckoutPayload["lines"]) {
+  return raw.map((line) => {
+    const sweetness = line.modifiers?.sweetness;
+    if (sweetness !== undefined && !SWEETNESS.includes(sweetness)) {
+      throw new ValidationError("El nivel de dulzor no es válido.");
+    }
+    return {
+      productId: reqId(line.productId, "El producto"),
+      qty: reqNumber(line.qty, "La cantidad", { min: 1, max: 99 }),
+      milkId: line.modifiers?.milkId
+        ? reqId(line.modifiers.milkId, "La leche")
+        : null,
+      sweetness: sweetness ?? null,
+      temperature: line.modifiers?.temperature
+        ? oneOf(line.modifiers.temperature, TEMPERATURES, "La temperatura")
+        : null,
+      extraIds: (line.modifiers?.extraIds ?? [])
+        .slice(0, 12)
+        .map((id) => reqId(id, "El extra")),
+      notes: optText(line.modifiers?.notes, 200),
+    };
+  });
+}
+
 export async function checkout(
   payload: CheckoutPayload,
 ): Promise<ActionResult<{ orderId: string; folio: number }>> {
@@ -66,27 +100,7 @@ export async function checkout(
       throw new ValidationError("Demasiados renglones en un solo ticket.");
     }
 
-    const lines = payload.lines.map((line) => {
-      const sweetness = line.modifiers?.sweetness;
-      if (sweetness !== undefined && !SWEETNESS.includes(sweetness)) {
-        throw new ValidationError("El nivel de dulzor no es válido.");
-      }
-      return {
-        productId: reqId(line.productId, "El producto"),
-        qty: reqNumber(line.qty, "La cantidad", { min: 1, max: 99 }),
-        milkId: line.modifiers?.milkId
-          ? reqId(line.modifiers.milkId, "La leche")
-          : null,
-        sweetness: sweetness ?? null,
-        temperature: line.modifiers?.temperature
-          ? oneOf(line.modifiers.temperature, TEMPERATURES, "La temperatura")
-          : null,
-        extraIds: (line.modifiers?.extraIds ?? [])
-          .slice(0, 12)
-          .map((id) => reqId(id, "El extra")),
-        notes: optText(line.modifiers?.notes, 200),
-      };
-    });
+    const lines = parseLines(payload.lines);
 
     const supabase = db();
     const { data, error } = await supabase.rpc("create_order", {
@@ -120,6 +134,22 @@ export async function checkout(
     if (error) throw new Error(error.message);
 
     const orderId = data as unknown as string;
+
+    /*
+     * Nombre para llamar al cliente en barra. Se guarda en `customer_name`,
+     * el mismo campo que ya pinta la comanda, sólo si el ticket no quedó
+     * ligado a un cliente de lealtad (ese nombre manda). Es un dato de
+     * cortesía: si fallara, la venta ya quedó bien hecha y no se revierte.
+     */
+    const pickupName = optText(payload.pickupName, 40);
+    if (pickupName) {
+      await supabase
+        .from("orders")
+        .update({ customer_name: pickupName })
+        .eq("id", orderId)
+        .is("customer_id", null);
+    }
+
     const created = await supabase
       .from("orders")
       .select("folio")
@@ -153,7 +183,12 @@ export async function moveOrder(
       throw new ValidationError("Un ticket cancelado ya no se mueve.");
     }
 
-    const index = ORDER_FLOW.indexOf(current.data.status);
+    // Un ticket viejo «en preparación» o «listo» cuenta como «por hacer».
+    const status =
+      current.data.status === "preparando" || current.data.status === "listo"
+        ? "nuevo"
+        : current.data.status;
+    const index = ORDER_FLOW.indexOf(status);
     const next =
       ORDER_FLOW[
         Math.min(Math.max(index + (direction === -1 ? -1 : 1), 0), ORDER_FLOW.length - 1)
@@ -224,6 +259,43 @@ export async function deleteOrderItem(
   return run(requireAdmin, async (staff) => {
     const { error } = await db().rpc("delete_order_item", {
       p_item_id: reqId(itemId, "El renglón"),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
+ * Agrega productos a un ticket del día. Igual que en el cobro, llegan sólo ids
+ * y cantidades: el precio lo pone `add_order_lines`.
+ */
+export async function addOrderLines(
+  orderId: string,
+  lines: CheckoutPayload["lines"],
+): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async (staff) => {
+    if (!lines?.length) throw new ValidationError("Elige qué producto agregar.");
+    if (lines.length > 30) throw new ValidationError("Demasiados renglones a la vez.");
+    const { error } = await db().rpc("add_order_lines", {
+      p_order_id: reqId(orderId, "El ticket"),
+      p_lines: parseLines(lines),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/** Cambia cuántas piezas lleva un renglón; inventario y cuentas se rehacen en SQL. */
+export async function setOrderItemQty(
+  itemId: string,
+  qty: number,
+): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async (staff) => {
+    const { error } = await db().rpc("set_order_item_qty", {
+      p_item_id: reqId(itemId, "El renglón"),
+      p_qty: Math.round(reqNumber(qty, "La cantidad", { min: 1, max: 99 })),
       p_staff_id: staff.id,
     });
     if (error) throw new Error(error.message);
@@ -314,6 +386,9 @@ export async function setStock(
 
     if (current.error || !current.data) throw new Error("El insumo no existe.");
 
+    // Contarlo es justo lo que pedía la marca «Revisar».
+    await supabase.from("ingredients").update({ review_note: null }).eq("id", id).not("review_note", "is", null);
+
     const delta = Math.round((target - num(current.data.stock)) * 1000) / 1000;
     if (delta === 0) return target;
 
@@ -343,6 +418,11 @@ export interface IngredientInput {
   parLevel?: number | null;
   /** Sólo al crear: existencia inicial */
   stock?: number;
+  /** Costo por unidad capturado a mano (por g, ml o pza). Las compras lo recalculan. */
+  unitCost?: number | null;
+  section?: IngredientSection;
+  kind?: IngredientKind;
+  supplier?: string | null;
 }
 
 export async function saveIngredient(
@@ -356,10 +436,16 @@ export async function saveIngredient(
       min_stock: reqNumber(input.min, "El umbral de alerta", { min: 0 }),
       weekly_use: reqNumber(input.weeklyUse ?? 0, "El uso semanal", { min: 0 }),
       is_packaging: !!input.isPackaging,
+      section: oneOf(input.section ?? "materia_prima", INGREDIENT_SECTION_IDS, "La sección"),
+      kind: oneOf(input.kind ?? "insumo", INGREDIENT_KIND_IDS, "La categoría"),
+      supplier: optText(input.supplier, 80),
       par_level:
         input.parLevel === null || input.parLevel === undefined
           ? null
           : reqNumber(input.parLevel, "El nivel objetivo", { min: 0 }),
+      ...(input.unitCost === null || input.unitCost === undefined
+        ? {}
+        : { unit_cost: reqNumber(input.unitCost, "El costo por unidad", { min: 0, max: 100_000 }) }),
     };
 
     if (input.id) {
@@ -647,6 +733,48 @@ export async function closeCash(
   });
 }
 
+/**
+ * Inicia el día con el fondo de caja contado. Cualquier persona activa del
+ * equipo puede abrir (quien llega primero abre la tienda); cerrar sigue siendo
+ * de administradores.
+ */
+export async function openShift(
+  openingFloat: number,
+  workerName?: string,
+): Promise<ActionResult<undefined>> {
+  return run(requireStaff, async (staff) => {
+    const { error } = await db().rpc("open_shift", {
+      p_float: reqNumber(openingFloat, "El fondo de caja", { min: 0, max: 1_000_000 }),
+      p_staff_id: staff.id,
+      p_worker: optText(workerName, 80) ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
+ * Relevo a mitad del día: cierra el turno abierto con el efectivo contado y
+ * abre el de quien entra con ese mismo efectivo de fondo. No es el corte del
+ * día; cualquier persona activa del equipo puede entregar la caja.
+ */
+export async function handoverShift(
+  counted: number,
+  nextWorker: string,
+): Promise<ActionResult<undefined>> {
+  return run(requireStaff, async (staff) => {
+    const next = optText(nextWorker, 80);
+    if (!next) throw new Error("Escribe quién recibe el turno");
+    const { error } = await db().rpc("handover_shift", {
+      p_counted: reqNumber(counted, "El efectivo contado", { min: 0, max: 1_000_000 }),
+      p_staff_id: staff.id,
+      p_next_worker: next,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
 /** Reabre el turno del día borrando el corte, para poder seguir cobrando. */
 export async function reopenCash(): Promise<ActionResult<undefined>> {
   return run(requireAdmin, async () => {
@@ -674,6 +802,8 @@ export interface PreparedItemInput {
   producedOn: string;
   expiresOn: string;
   notes?: string;
+  /** Sólo al dar de alta: insumos que se gastaron y se descuentan del inventario. */
+  inputs?: { ingredientId: string; qty: number }[];
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -720,13 +850,26 @@ export async function savePreparedItem(
       return id;
     }
 
-    const { data, error } = await supabase
-      .from("prepared_items")
-      .insert({ ...patch, created_by: staff.id })
-      .select("id")
-      .single();
+    // Alta: `register_prepared` crea el lote y descuenta sus insumos en la
+    // misma transacción.
+    const inputs = (input.inputs ?? []).slice(0, 20).map((it) => ({
+      ingredientId: reqId(it.ingredientId, "El insumo"),
+      qty: reqNumber(it.qty, "La cantidad del insumo", { min: 0, max: 1_000_000 }),
+    }));
+    const { data, error } = await supabase.rpc("register_prepared", {
+      p_payload: {
+        name: patch.name,
+        qty: patch.qty,
+        unit: patch.unit,
+        producedOn: patch.produced_on,
+        expiresOn: patch.expires_on,
+        notes: patch.notes,
+        inputs,
+      },
+      p_staff_id: staff.id,
+    });
     if (error) throw new Error(error.message);
-    return data!.id;
+    return data as string;
   });
 }
 
@@ -762,5 +905,230 @@ export async function discardPreparedItem(
       .eq("id", reqId(itemId, "El producto preparado"));
     if (error) throw new Error(error.message);
     return undefined;
+  });
+}
+
+/* ------------------------- Proyección de inventario ------------------------- */
+
+/**
+ * Cuánto se gastó de cada insumo en los últimos días (ventas y preparados,
+ * menos devoluciones). Es una pregunta: no cambia nada ni rehace el estado.
+ */
+export async function stockUsage(): Promise<QueryResult<Record<string, number>>> {
+  return query(requireStaff, async () => {
+    const { data, error } = await db().rpc("stock_usage", { p_days: PROJECTION_DAYS });
+    if (error) throw new Error(error.message);
+    const out: Record<string, number> = {};
+    for (const row of data ?? []) out[row.ingredient_id] = num(row.used);
+    return out;
+  });
+}
+
+/* ------------------------- Compras, conteo e historial ------------------------- */
+
+export interface PurchaseLine {
+  ingredientId: string;
+  /** Cantidad que llegó, en la unidad del insumo. */
+  qty: number;
+  /** Lo que se pagó por esa cantidad. Opcional: sin total no cambia el costo. */
+  total?: number | null;
+}
+
+/**
+ * Registra una compra: suma lo que llegó y actualiza el costo por unidad de
+ * cada insumo (promedio ponderado) en una sola transacción.
+ */
+export async function receivePurchase(
+  lines: PurchaseLine[],
+  supplier?: string,
+): Promise<ActionResult<number>> {
+  return run(requireStaff, async (staff) => {
+    if (!Array.isArray(lines) || !lines.length) {
+      throw new ValidationError("Agrega al menos un insumo a la compra.");
+    }
+    if (lines.length > 60) throw new ValidationError("Demasiados renglones en una compra.");
+    const items = lines.map((l) => ({
+      ingredientId: reqId(l.ingredientId, "El insumo"),
+      qty: reqNumber(l.qty, "La cantidad", { min: 0.001, max: 1_000_000 }),
+      total:
+        l.total === null || l.total === undefined
+          ? null
+          : reqNumber(l.total, "El total pagado", { min: 0, max: 10_000_000 }),
+    }));
+    const { data, error } = await db().rpc("receive_purchase", {
+      p_items: items,
+      p_supplier: optText(supplier, 80),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return num(data);
+  });
+}
+
+export interface CountLine {
+  ingredientId: string;
+  counted: number;
+}
+
+/** Conteo físico de varios insumos a la vez; devuelve cuántos cambiaron. */
+export async function countStock(lines: CountLine[]): Promise<ActionResult<number>> {
+  return run(requireStaff, async (staff) => {
+    if (!Array.isArray(lines) || !lines.length) {
+      throw new ValidationError("Escribe al menos un conteo.");
+    }
+    if (lines.length > 500) throw new ValidationError("Demasiados insumos en un conteo.");
+    const counts = lines.map((l) => ({
+      ingredientId: reqId(l.ingredientId, "El insumo"),
+      counted: reqNumber(l.counted, "El conteo", { min: 0, max: 1_000_000 }),
+    }));
+    const { data, error } = await db().rpc("count_stock", {
+      p_counts: counts,
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) ? data.length : 0;
+  });
+}
+
+const MOVEMENT_KINDS = ["venta", "ajuste", "entrada", "merma", "cancelacion", "preparado"] as const;
+
+/** Historial de un insumo: una pregunta, no cambia nada. */
+export async function ingredientHistory(
+  ingredientId: string,
+): Promise<QueryResult<IngredientMovement[]>> {
+  return query(requireStaff, async () => {
+    const { data, error } = await db().rpc("ingredient_movements", {
+      p_ingredient_id: reqId(ingredientId, "El insumo"),
+      p_limit: 80,
+    });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((m) => ({
+      id: m.id,
+      createdAt: m.created_at,
+      delta: num(m.delta),
+      stockAfter: num(m.stock_after),
+      reason: (MOVEMENT_KINDS as readonly string[]).includes(m.reason)
+        ? (m.reason as IngredientMovement["reason"])
+        : "ajuste",
+      note: m.note,
+      staffName: m.staff_name,
+      folio: m.folio,
+      unitCost: m.unit_cost === null ? null : num(m.unit_cost),
+      supplier: m.supplier,
+    }));
+  });
+}
+
+/* ---------------------------------------------------------------------------
+ * Importar inventario desde Excel
+ * ---------------------------------------------------------------------------
+ * Lo que la pantalla ya comparó y la persona confirmó. Tres partes, en este
+ * orden: datos del insumo (mínimo, proveedor, categoría, sección), insumos
+ * nuevos y, al final, las cantidades, que entran con `count_stock` como un
+ * conteo físico (movimiento «ajuste», quita la marca «Por verificar»). Nada
+ * se borra. Solo administración, porque cambia datos del catálogo.
+ */
+export interface InventoryImportInput {
+  updates: {
+    id: string;
+    min?: number;
+    supplier?: string | null;
+    kind?: IngredientKind;
+    section?: IngredientSection;
+  }[];
+  creates: {
+    name: string;
+    unit: "g" | "ml" | "pza";
+    stock: number;
+    min: number;
+    supplier: string | null;
+    kind: IngredientKind;
+    section: IngredientSection;
+  }[];
+  counts: CountLine[];
+}
+
+export async function applyInventoryImport(
+  input: InventoryImportInput,
+): Promise<ActionResult<{ updated: number; created: number; counted: number }>> {
+  return run(requireAdmin, async (staff) => {
+    const updates = Array.isArray(input?.updates) ? input.updates : [];
+    const creates = Array.isArray(input?.creates) ? input.creates : [];
+    const counts = Array.isArray(input?.counts) ? input.counts : [];
+    if (updates.length + creates.length + counts.length === 0) {
+      throw new ValidationError("No hay cambios que aplicar.");
+    }
+    if (updates.length > 500 || creates.length > 200 || counts.length > 500) {
+      throw new ValidationError("El archivo trae demasiados renglones.");
+    }
+    const supabase = db();
+
+    // Se valida todo antes de escribir nada.
+    const patches = updates.map((u) => {
+      const patch: {
+        min_stock?: number;
+        supplier?: string | null;
+        kind?: IngredientKind;
+        section?: IngredientSection;
+      } = {};
+      if (u.min !== undefined) patch.min_stock = reqNumber(u.min, "El mínimo", { min: 0, max: 1_000_000 });
+      if (u.supplier !== undefined) patch.supplier = optText(u.supplier, 80);
+      if (u.kind !== undefined) patch.kind = oneOf(u.kind, INGREDIENT_KIND_IDS, "La categoría");
+      if (u.section !== undefined) patch.section = oneOf(u.section, INGREDIENT_SECTION_IDS, "La sección");
+      return { id: reqId(u.id, "El insumo"), patch };
+    });
+    const rows = creates.map((c) => ({
+      name: reqText(c.name, "El nombre del insumo", 120),
+      unit: oneOf(c.unit, ["g", "ml", "pza"] as const, "La unidad"),
+      stock: reqNumber(c.stock, "La existencia", { min: 0, max: 1_000_000 }),
+      min_stock: reqNumber(c.min, "El mínimo", { min: 0, max: 1_000_000 }),
+      weekly_use: 0,
+      supplier: optText(c.supplier, 80),
+      kind: oneOf(c.kind, INGREDIENT_KIND_IDS, "La categoría"),
+      section: oneOf(c.section, INGREDIENT_SECTION_IDS, "La sección"),
+      is_packaging: false,
+    }));
+    const lines = counts.map((l) => ({
+      ingredientId: reqId(l.ingredientId, "El insumo"),
+      counted: reqNumber(l.counted, "El conteo", { min: 0, max: 1_000_000 }),
+    }));
+
+    let updated = 0;
+    for (const { id, patch } of patches) {
+      if (!Object.keys(patch).length) continue;
+      const { error } = await supabase.from("ingredients").update(patch).eq("id", id);
+      if (error) throw new Error(error.message);
+      updated++;
+    }
+
+    let created = 0;
+    for (const row of rows) {
+      const { data, error } = await supabase.from("ingredients").insert(row).select("id").single();
+      if (error) throw new Error(error.message);
+      created++;
+      if (row.stock > 0 && data) {
+        const { error: mErr } = await supabase.from("inventory_movements").insert({
+          ingredient_id: data.id,
+          delta: row.stock,
+          stock_after: row.stock,
+          reason: "entrada",
+          staff_id: staff.id,
+          note: "Alta desde Excel",
+        });
+        if (mErr) throw new Error(mErr.message);
+      }
+    }
+
+    let counted = 0;
+    if (lines.length) {
+      const { data, error } = await supabase.rpc("count_stock", {
+        p_counts: lines,
+        p_staff_id: staff.id,
+      });
+      if (error) throw new Error(error.message);
+      counted = Array.isArray(data) ? data.length : 0;
+    }
+
+    return { updated, created, counted };
   });
 }

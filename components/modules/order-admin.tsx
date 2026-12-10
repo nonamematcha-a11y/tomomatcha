@@ -1,13 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { deleteOrder, deleteOrderItem } from "@/lib/actions";
+import {
+  addOrderLines,
+  deleteOrder,
+  deleteOrderItem,
+  setOrderItemQty,
+} from "@/lib/actions";
 import { useStore } from "@/lib/store";
-import { dayKey, money, time } from "@/lib/format";
+import { dayKey, dayKeyLabel, money, time } from "@/lib/format";
 import { PAYMENT_META, STATUS_META, type Order } from "@/lib/types";
 import {
   AccessGate,
   Badge,
+  Button,
   Card,
   ConfirmButton,
   EmptyState,
@@ -28,9 +34,134 @@ import {
  * producto que se vendió, y mientras el producto exista no se puede borrar el
  * insumo de su receta.
  *
- * Sólo administradores, por lo mismo: es la única parte del sistema que destruye
- * histórico sin dejar rastro.
+ * Sólo administradores, por lo mismo. Desde `…0013_bitacora_borrados.sql` cada
+ * ticket borrado deja una copia (quién, cuándo y qué tenía) que se lista al
+ * final de esta pantalla: un borrado por error ya no desaparece sin explicación.
+ *
+ * Desde `…0016` un ticket del día también se corrige hacia arriba: agregar un
+ * producto olvidado o cambiar cuántos se llevaron. El precio lo pone la base y
+ * el inventario se ajusta igual que en una venta. Con el corte hecho, nada.
  * ========================================================================== */
+
+/** Formulario corto para sumar un producto a un ticket ya cobrado. */
+function AddLine({ orderId, folio }: { orderId: string; folio: number }) {
+  const { state, currency, submit, busy } = useStore();
+  const products = state.products
+    .filter((p) => p.active)
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const [productId, setProductId] = useState("");
+  const [qty, setQty] = useState(1);
+  const [milkId, setMilkId] = useState("");
+  const product = products.find((p) => p.id === productId);
+  const milks = state.milks.filter((m) => m.available);
+
+  const add = async () => {
+    if (!product) return;
+    const ok = await submit(
+      () =>
+        addOrderLines(orderId, [
+          {
+            key: product.id,
+            productId: product.id,
+            qty,
+            modifiers: {
+              milkId: product.mods.milk && milkId ? milkId : undefined,
+              extraIds: [],
+            },
+          },
+        ]),
+      {
+        title: "Producto agregado",
+        detail: `${qty}× ${product.name} · ticket #${folio}`,
+      },
+    );
+    if (ok !== null) {
+      setProductId("");
+      setQty(1);
+      setMilkId("");
+    }
+  };
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl2 border border-dashed border-line px-3.5 py-3">
+      <span className="text-xs font-extrabold text-ink">Agregar</span>
+      <select
+        aria-label="Producto a agregar"
+        value={productId}
+        onChange={(e) => {
+          setProductId(e.target.value);
+          setMilkId("");
+        }}
+        className="focus-ring min-w-0 flex-1 rounded-full border border-line bg-white px-3 py-2 text-xs font-bold text-ink"
+      >
+        <option value="">Elige un producto…</option>
+        {products.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.emoji} {p.name} · {money(p.price, currency)}
+          </option>
+        ))}
+      </select>
+      {product?.mods.milk && milks.length ? (
+        <select
+          aria-label="Leche"
+          value={milkId}
+          onChange={(e) => setMilkId(e.target.value)}
+          className="focus-ring rounded-full border border-line bg-white px-3 py-2 text-xs font-bold text-ink"
+        >
+          <option value="">Leche de la casa</option>
+          {milks.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+              {m.surcharge ? ` +${money(m.surcharge, currency)}` : ""}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <QtyStepper value={qty} onChange={setQty} disabled={busy} />
+      <Button size="sm" variant="matcha" disabled={!product || busy} onClick={() => void add()}>
+        Agregar
+      </Button>
+    </div>
+  );
+}
+
+function QtyStepper({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  disabled?: boolean;
+}) {
+  const btn =
+    "focus-ring grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-sm font-extrabold text-ink transition hover:border-matcha disabled:opacity-40";
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-label="Uno menos"
+        className={btn}
+        disabled={disabled || value <= 1}
+        onClick={() => onChange(value - 1)}
+      >
+        −
+      </button>
+      <span className="w-6 text-center text-sm font-extrabold tabular-nums text-ink">
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label="Uno más"
+        className={btn}
+        disabled={disabled || value >= 99}
+        onClick={() => onChange(value + 1)}
+      >
+        +
+      </button>
+    </span>
+  );
+}
 
 function OrderRow({ order }: { order: Order }) {
   const { state, currency, tz, submit, busy } = useStore();
@@ -38,6 +169,16 @@ function OrderRow({ order }: { order: Order }) {
 
   const cancelled = order.status === "cancelado";
   const single = order.items.length <= 1;
+  const closed = state.cashCloses.some(
+    (c) => c.dateKey === dayKey(order.createdAt, tz),
+  );
+  const editable = !cancelled && !closed;
+
+  const changeQty = (itemId: string, name: string, qty: number) =>
+    void submit(() => setOrderItemQty(itemId, qty), {
+      title: "Cantidad actualizada",
+      detail: `${qty}× ${name} · ticket #${order.folio}`,
+    });
 
   return (
     <Card>
@@ -105,7 +246,8 @@ function OrderRow({ order }: { order: Order }) {
                   {item.emoji}
                 </span>
                 <span className="font-bold">
-                  {item.qty}× {item.name}
+                  {editable ? "" : `${item.qty}× `}
+                  {item.name}
                 </span>
                 {item.modifiers.milkName ? (
                   <span className="ml-2 text-xs text-muted">
@@ -113,6 +255,13 @@ function OrderRow({ order }: { order: Order }) {
                   </span>
                 ) : null}
               </span>
+              {editable ? (
+                <QtyStepper
+                  value={item.qty}
+                  disabled={busy}
+                  onChange={(n) => changeQty(item.id, item.name, n)}
+                />
+              ) : null}
               <span className="text-xs font-extrabold text-muted">
                 {money((item.unitPrice + item.modsPrice) * item.qty, currency)}
               </span>
@@ -143,6 +292,8 @@ function OrderRow({ order }: { order: Order }) {
         </ul>
       ) : null}
 
+      {open && editable ? <AddLine orderId={order.id} folio={order.folio} /> : null}
+
       {open && order.tip > 0 ? (
         <p className="mt-2 text-xs text-muted">
           Incluye {money(order.tip, currency)} de propina, que se conserva al
@@ -150,7 +301,7 @@ function OrderRow({ order }: { order: Order }) {
         </p>
       ) : null}
 
-      {open && state.cashCloses.some((c) => c.dateKey === dayKey(order.createdAt, tz)) ? (
+      {open && closed ? (
         <p className="mt-2 text-xs font-bold text-danger">
           El corte de este día ya se cerró: el ticket ya no se puede modificar.
         </p>
@@ -161,14 +312,22 @@ function OrderRow({ order }: { order: Order }) {
 
 export function OrderAdminModule() {
   const { state, currency, tz } = useStore();
-  const [onlyToday, setOnlyToday] = useState(false);
+  // Día a mostrar: "todos" o una clave de día operativo (YYYY-MM-DD).
+  const [day, setDay] = useState<string>("todos");
+  const [showDeleted, setShowDeleted] = useState(false);
 
   if (state.role === "empleado") {
     return <AccessGate module="Administración de pedidos" />;
   }
 
+  const onlyToday = day === state.todayKey;
+  // Días con ventas dentro de lo cargado, del más reciente al más viejo.
+  const days = [...new Set(state.orders.map((o) => dayKey(o.createdAt, tz)))].sort(
+    (a, b) => b.localeCompare(a),
+  );
+
   const orders = [...state.orders]
-    .filter((o) => !onlyToday || dayKey(o.createdAt, tz) === state.todayKey)
+    .filter((o) => day === "todos" || dayKey(o.createdAt, tz) === day)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const sales = orders.filter((o) => o.status !== "cancelado");
@@ -183,22 +342,21 @@ export function OrderAdminModule() {
       <PageHeader
         eyebrow="Solo administración"
         title="Administración de pedidos"
-        desc="Quita un producto suelto de un ticket, o borra el ticket completo. A diferencia de anular, aquí el dato desaparece de la base: sirve para deshacer capturas de prueba."
+        desc="Corrige un ticket del día: agrega un producto, cambia cantidades o quita uno suelto. También puedes borrar el ticket completo. A diferencia de anular, el ticket sale de ventas y reportes; queda una copia en «Tickets borrados» al final de la pantalla."
         actions={
-          <button
-            type="button"
-            onClick={() => setOnlyToday((v) => !v)}
-            aria-pressed={onlyToday}
-            className={cx(
-              "focus-ring inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition",
-              onlyToday
-                ? "bg-ink text-paper"
-                : "border border-line bg-white text-ink hover:border-matcha hover:text-matcha-deep",
-            )}
+          <select
+            aria-label="Día a mostrar"
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+            className="focus-ring rounded-full border border-line bg-white px-4 py-2 text-xs font-extrabold text-ink"
           >
-            {onlyToday ? <span aria-hidden>✓</span> : null}
-            Solo hoy
-          </button>
+            <option value="todos">Últimos días (todo lo cargado)</option>
+            {days.map((k) => (
+              <option key={k} value={k}>
+                {k === state.todayKey ? "Hoy" : dayKeyLabel(k)}
+              </option>
+            ))}
+          </select>
         }
       />
 
@@ -206,7 +364,13 @@ export function OrderAdminModule() {
         <Stat
           label="Tickets"
           value={orders.length}
-          hint={onlyToday ? "de hoy" : "del histórico cargado"}
+          hint={
+            day === "todos"
+              ? "de los últimos días"
+              : onlyToday
+                ? "de hoy"
+                : dayKeyLabel(day)
+          }
         />
         <Stat label="Productos" value={productos} hint="Renglones cobrados" />
         <Stat
@@ -235,10 +399,67 @@ export function OrderAdminModule() {
       ) : (
         <EmptyState
           emoji="🧾"
-          title={onlyToday ? "Hoy no hay pedidos" : "Todavía no hay pedidos"}
+          title={
+            day === "todos" ? "Todavía no hay pedidos" : "Ese día no hay pedidos"
+          }
           desc="En cuanto se cobre en el punto de venta, los tickets aparecerán aquí para poder corregirlos."
         />
       )}
+
+      <p className="text-xs leading-5 text-muted">
+        Aquí se ven los tickets de los últimos días. Para fechas anteriores usa
+        el historial en Reportes.
+      </p>
+
+      {/* ------------------------- Bitácora de borrados ------------------------- */}
+      {state.deletions.length ? (
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowDeleted((v) => !v)}
+            aria-expanded={showDeleted}
+            className="focus-ring inline-flex items-center gap-2 rounded-full text-xs font-extrabold text-muted hover:text-ink"
+          >
+            Tickets borrados ({state.deletions.length})
+            <span aria-hidden>{showDeleted ? "▴" : "▾"}</span>
+          </button>
+          {showDeleted ? (
+            <ul className="mt-3 space-y-2">
+              {state.deletions.map((d) => (
+                <li
+                  key={d.id}
+                  className="rounded-xl2 border border-line bg-white px-4 py-3"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-sm font-extrabold text-ink">
+                      #{d.folio}
+                      <span className="ml-2 text-xs font-normal text-muted">
+                        vendido {dayKeyLabel(dayKey(d.orderCreatedAt, tz))} ·{" "}
+                        {time(d.orderCreatedAt, tz)}
+                      </span>
+                    </p>
+                    <p className="text-sm font-extrabold text-ink">
+                      {money(d.total, currency)}
+                      <span className="ml-2 text-[11px] font-bold text-muted">
+                        {PAYMENT_META[d.payment].short}
+                      </span>
+                    </p>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    {d.items
+                      .map((it) => `${it.qty}× ${it.name} ${money(it.amount, currency)}`)
+                      .join(" · ") || "Sin renglones"}
+                  </p>
+                  <p className="mt-1 text-[11px] font-bold text-danger">
+                    Borrado por {d.deletedBy} · {dayKeyLabel(dayKey(d.deletedAt, tz))}{" "}
+                    {time(d.deletedAt, tz)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
