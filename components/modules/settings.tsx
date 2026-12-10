@@ -582,20 +582,20 @@ export function SettingsModule() {
 /* ------------------------------ Firma de BASTIÓN ------------------------------ */
 
 /**
- * Firma del desarrollador al pie de Ajustes, con la misma estética del sitio de
- * BASTIÓN (fondo oscuro, marca de agua gigante). Va sólo aquí, y no en el menú
+ * Firma del desarrollador al pie de Ajustes, con la marca de agua gigante del
+ * sitio de BASTIÓN pero sobre el fondo de la app, para que se integre. Va sólo aquí, y no en el menú
  * ni en el punto de venta, para que no le quite espacio a la operación.
  */
 function BastionFooter() {
   return (
-    <footer className="relative mt-4 overflow-hidden rounded-[28px] bg-[#111111] px-5 pb-5 pt-20 text-white/70 sm:px-8 sm:pt-28 lg:pt-36">
+    <footer className="relative mt-2 overflow-hidden px-1 pb-2 pt-20 text-muted sm:pt-28 lg:pt-36">
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-[-0.12em] select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-none tracking-tight text-white/[0.05] sm:text-[9rem] lg:text-[12rem]"
+        className="pointer-events-none absolute inset-x-0 bottom-[-0.12em] select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-none tracking-tight text-ink/[0.05] sm:text-[9rem] lg:text-[12rem]"
       >
         BASTIÓN
       </span>
-      <div className="relative flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-xs">
+      <div className="relative flex items-center justify-between gap-4 border-t border-line pt-4 text-xs">
         <p>© {new Date().getFullYear()} BASTIÓN. Todos los derechos reservados.</p>
         <Image
           src="/bastion-logo.png"
