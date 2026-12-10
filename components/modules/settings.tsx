@@ -588,14 +588,14 @@ export function SettingsModule() {
  */
 function BastionFooter() {
   return (
-    <footer className="relative mt-2 overflow-hidden px-1 pb-2 pt-20 text-muted sm:pt-28 lg:pt-36">
-      <span
+    <footer className="mt-6 text-muted">
+      <p
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-[-0.12em] select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-none tracking-tight text-ink/[0.05] sm:text-[9rem] lg:text-[12rem]"
+        className="select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-[0.8] tracking-tight text-ink/[0.05] sm:text-[9rem] lg:text-[12rem]"
       >
         BASTIÓN
-      </span>
-      <div className="relative flex items-center justify-between gap-4 border-b border-line pb-4 text-xs">
+      </p>
+      <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-4 text-xs">
         <p>© {new Date().getFullYear()} BASTIÓN. Todos los derechos reservados.</p>
         <Image
           src="/bastion-logo.png"
