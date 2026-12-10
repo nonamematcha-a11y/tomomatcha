@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { InstructionsPanel } from "@/components/instructions";
 import {
@@ -112,6 +113,7 @@ export function SettingsModule() {
         <div id="manual" className="scroll-mt-24">
           <InstructionsPanel />
         </div>
+        <BastionFooter />
       </div>
     );
   }
@@ -571,6 +573,38 @@ export function SettingsModule() {
           </p>
         ) : null}
       </Card>
+
+      <BastionFooter />
     </div>
+  );
+}
+
+/* ------------------------------ Firma de BASTIÓN ------------------------------ */
+
+/**
+ * Firma del desarrollador al pie de Ajustes, con la misma estética del sitio de
+ * BASTIÓN (fondo oscuro, marca de agua gigante). Va sólo aquí, y no en el menú
+ * ni en el punto de venta, para que no le quite espacio a la operación.
+ */
+function BastionFooter() {
+  return (
+    <footer className="relative mt-4 overflow-hidden rounded-[28px] bg-[#111111] px-5 pb-5 pt-20 text-white/70 sm:px-8 sm:pt-28 lg:pt-36">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-[-0.12em] select-none whitespace-nowrap text-center font-sans text-[16vw] font-black leading-none tracking-tight text-white/[0.05] sm:text-[9rem] lg:text-[12rem]"
+      >
+        BASTIÓN
+      </span>
+      <div className="relative flex items-center justify-between gap-4 border-t border-white/10 pt-4 text-xs">
+        <p>© {new Date().getFullYear()} BASTIÓN. Todos los derechos reservados.</p>
+        <Image
+          src="/bastion-logo.png"
+          alt="BASTIÓN"
+          width={28}
+          height={28}
+          className="h-7 w-7 shrink-0"
+        />
+      </div>
+    </footer>
   );
 }
