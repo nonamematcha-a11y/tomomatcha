@@ -595,7 +595,7 @@ function BastionFooter() {
       >
         BASTIÓN
       </span>
-      <div className="relative flex items-center justify-between gap-4 border-t border-line pt-4 text-xs">
+      <div className="relative flex items-center justify-between gap-4 border-b border-line pb-4 text-xs">
         <p>© {new Date().getFullYear()} BASTIÓN. Todos los derechos reservados.</p>
         <Image
           src="/bastion-logo.png"
