@@ -212,7 +212,7 @@ function buildSections(ctx: ManualContext): Section[] {
           items: [
             {
               term: "Número verde junto a un módulo",
-              desc: "Algo requiere atención: comandas activas, insumos por resurtir, lotes por vencer o cuentas del equipo pendientes de activar.",
+              desc: "Algo requiere atención: comandas activas, insumos por resurtir (solo los lunes), lotes por vencer o cuentas del equipo pendientes de activar.",
             },
             {
               term: "«Guardando» con un punto que late",

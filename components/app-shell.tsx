@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { useDerived, useStore } from "@/lib/store";
 import { ShiftStartOverlay } from "@/components/modules/shift";
-import { longDate } from "@/lib/format";
+import { isPurchaseDay, longDate } from "@/lib/format";
 import { daysUntil } from "@/lib/types";
 import { SHOW_INICIO_UI, SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Icons, type IconName } from "./icons";
@@ -132,7 +132,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (
       item.href === "/inventario" &&
       lowStock.length > 0 &&
-      state.flags.inventario
+      state.flags.inventario &&
+      isPurchaseDay(tz)
     ) {
       return String(lowStock.length);
     }
