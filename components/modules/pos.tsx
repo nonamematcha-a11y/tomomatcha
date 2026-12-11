@@ -825,6 +825,10 @@ export function PosModule() {
 
   const change = Math.round((received - total) * 100) / 100;
 
+  // Billetes con los que suelen pagar; solo se ofrecen los que cubren el total
+  // y, como máximo, cuatro. Si el total pasa de $1,000 no hay atajo.
+  const quickBills = [50, 100, 200, 500, 1000].filter((b) => b >= total).slice(0, 4);
+
   /*
    * Pantalla de cobro: el total como protagonista, controles segmentados y los
    * dos métodos de pago como botones grandes para tocarlos sin fallar.
@@ -882,6 +886,140 @@ export function PosModule() {
               ? "Se descuentan vasos, tapas y demás empaque."
               : "No se descuenta empaque: se sirve en loza."}
           </p>
+        ) : null}
+      </div>
+
+      {/*
+       * Pago justo debajo de «¿Dónde se consume?»: al final de la pantalla el
+       * campo de efectivo quedaba fuera de vista en el iPad y el cambio no se
+       * veía. Descuento y propina van después y el cambio se recalcula solo.
+       */}
+      <div>
+        <p className="eyebrow">Método de pago</p>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          {paymentOptions.map((opt) => {
+            const selected = activePayment === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setPayment(opt.id)}
+                aria-pressed={selected}
+                className={cx(
+                  "focus-ring relative flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-3xl border-2 px-3 py-5 transition motion-reduce:transition-none",
+                  selected
+                    ? "border-matcha-deep bg-matcha-deep text-paper shadow-pop"
+                    : "border-line bg-white text-ink hover:-translate-y-0.5 hover:border-matcha hover:shadow-card motion-reduce:hover:translate-y-0",
+                )}
+              >
+                {selected ? (
+                  <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-matcha-light text-xs font-extrabold text-ink">
+                    ✓
+                  </span>
+                ) : null}
+                <span aria-hidden className="text-5xl leading-none">
+                  {opt.emoji}
+                </span>
+                <span className="display text-xl">{PAYMENT_META[opt.id].label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {activePayment === "efectivo" ? (
+          <div className="mt-3 space-y-2">
+            {/* Recibido ocupa casi todo el ancho; «Exacto» al lado, más chico. */}
+            <div className="flex items-stretch gap-2">
+              <div className="relative flex-1">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-muted"
+                >
+                  $
+                </span>
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-label="Efectivo recibido"
+                  placeholder="Recibido"
+                  value={cashReceived}
+                  onChange={(e) => {
+                    const text = numericText(e.target.value);
+                    if (text !== null) setCashReceived(text);
+                  }}
+                  className="h-14 rounded-2xl !pl-9 text-lg font-extrabold"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setCashReceived(String(total))}
+                aria-pressed={cashReceived !== "" && received === total}
+                className={cx(
+                  "focus-ring w-28 shrink-0 rounded-2xl border-2 text-sm font-extrabold transition",
+                  cashReceived !== "" && received === total
+                    ? "border-matcha-deep bg-matcha-deep text-paper"
+                    : "border-line bg-white text-ink hover:border-matcha",
+                )}
+              >
+                Exacto
+              </button>
+            </div>
+            {/* Billetes rápidos: los que alcanzan a cubrir el total. */}
+            <div className="flex flex-wrap gap-2">
+              {quickBills.map((bill) => (
+                <button
+                  key={bill}
+                  type="button"
+                  onClick={() => setCashReceived(String(bill))}
+                  aria-pressed={cashReceived !== "" && received === bill}
+                  className={cx(
+                    "focus-ring min-w-[4.5rem] flex-1 rounded-full border-2 px-3 py-2 text-sm font-extrabold tabular-nums transition",
+                    cashReceived !== "" && received === bill
+                      ? "border-matcha-deep bg-matcha-deep text-paper"
+                      : "border-line bg-white text-ink hover:border-matcha",
+                  )}
+                >
+                  {money(bill, currency)}
+                </button>
+              ))}
+            </div>
+
+            {/* El cambio, grande y en vivo: es lo que se le regresa al cliente. */}
+            {cart.length ? (
+              <div
+                aria-live="polite"
+                className={cx(
+                  "flex items-center justify-between rounded-2xl border-2 px-5 py-4",
+                  cashReceived === ""
+                    ? "border-dashed border-line bg-cream/60"
+                    : cashOk
+                      ? "border-matcha-deep bg-matcha-mist"
+                      : "border-danger bg-danger/10",
+                )}
+              >
+                <span className="text-sm font-extrabold text-ink">
+                  {cashReceived === ""
+                    ? "¿Con cuánto paga?"
+                    : cashOk
+                      ? `Pagó ${money(received, currency)} · Su cambio`
+                      : "Faltan"}
+                </span>
+                <span
+                  className={cx(
+                    "display text-3xl tabular-nums",
+                    cashReceived !== "" && !cashOk ? "text-danger" : "text-ink",
+                  )}
+                >
+                  {cashReceived === ""
+                    ? "—"
+                    : cashOk
+                      ? money(change, currency)
+                      : money(Math.round((total - received) * 100) / 100, currency)}
+                </span>
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
@@ -988,87 +1126,6 @@ export function PosModule() {
           )}
         </div>
       ) : null}
-
-      {/* --------------------------------- Pago ---------------------------------- */}
-      <div>
-        <p className="eyebrow">Método de pago</p>
-        <div className="mt-2 grid grid-cols-2 gap-3">
-          {paymentOptions.map((opt) => {
-            const selected = activePayment === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setPayment(opt.id)}
-                aria-pressed={selected}
-                className={cx(
-                  "focus-ring relative flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-3xl border-2 px-3 py-5 transition motion-reduce:transition-none",
-                  selected
-                    ? "border-matcha-deep bg-matcha-deep text-paper shadow-pop"
-                    : "border-line bg-white text-ink hover:-translate-y-0.5 hover:border-matcha hover:shadow-card motion-reduce:hover:translate-y-0",
-                )}
-              >
-                {selected ? (
-                  <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-matcha-light text-xs font-extrabold text-ink">
-                    ✓
-                  </span>
-                ) : null}
-                <span aria-hidden className="text-5xl leading-none">
-                  {opt.emoji}
-                </span>
-                <span className="display text-xl">{PAYMENT_META[opt.id].label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {activePayment === "efectivo" ? (
-          <div className="mt-3 space-y-2">
-            {/* Recibido ocupa casi todo el ancho; «Exacto» al lado, más chico. */}
-            <div className="flex items-stretch gap-2">
-              <div className="relative flex-1">
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-muted"
-                >
-                  $
-                </span>
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  aria-label="Efectivo recibido"
-                  placeholder="Recibido"
-                  value={cashReceived}
-                  onChange={(e) => {
-                    const text = numericText(e.target.value);
-                    if (text !== null) setCashReceived(text);
-                  }}
-                  className="h-14 rounded-2xl !pl-9 text-lg font-extrabold"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setCashReceived(String(total))}
-                aria-pressed={cashReceived !== "" && received === total}
-                className={cx(
-                  "focus-ring w-28 shrink-0 rounded-2xl border-2 text-sm font-extrabold transition",
-                  cashReceived !== "" && received === total
-                    ? "border-matcha-deep bg-matcha-deep text-paper"
-                    : "border-line bg-white text-ink hover:border-matcha",
-                )}
-              >
-                Exacto
-              </button>
-            </div>
-            {cart.length && cashReceived !== "" && !cashOk ? (
-              <p className="text-sm font-extrabold text-danger">
-                Faltan {money(Math.round((total - received) * 100) / 100, currency)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
 
       <button
         type="button"
