@@ -804,6 +804,11 @@ export interface PreparedItemInput {
   notes?: string;
   /** Sólo al dar de alta: insumos que se gastaron y se descuentan del inventario. */
   inputs?: { ingredientId: string; qty: number }[];
+  /**
+   * Sólo al dar de alta: insumo de Producción o Repostería al que se suma lo
+   * que salió del lote. Vacío = el lote no entra a ningún insumo.
+   */
+  outputIngredientId?: string | null;
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -856,6 +861,9 @@ export async function savePreparedItem(
       ingredientId: reqId(it.ingredientId, "El insumo"),
       qty: reqNumber(it.qty, "La cantidad del insumo", { min: 0, max: 1_000_000 }),
     }));
+    const outputIngredientId = input.outputIngredientId
+      ? reqId(input.outputIngredientId, "El insumo que produce el lote")
+      : null;
     const { data, error } = await supabase.rpc("register_prepared", {
       p_payload: {
         name: patch.name,
@@ -865,6 +873,7 @@ export async function savePreparedItem(
         expiresOn: patch.expires_on,
         notes: patch.notes,
         inputs,
+        outputIngredientId,
       },
       p_staff_id: staff.id,
     });

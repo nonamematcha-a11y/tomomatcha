@@ -594,7 +594,7 @@ La ventana «Nuevo insumo» va en preguntas:
 ### 12.9 Cosas que hay que saber
 - **Cada venta descuenta exactamente lo que dice la receta, aunque la existencia quede en negativo.** Una existencia negativa significa que se vendió más de lo capturado (casi siempre porque no se contó o no se registró una compra). Se arregla contando.
 - **Una venta nunca se bloquea por falta de insumos.**
-- **Lote preparado**: al registrar un lote en Productos preparados con sus insumos, esos insumos salen del inventario (motivo «preparado»).
+- **Lote preparado**: al registrar un lote en Productos preparados con sus insumos, esos insumos salen del inventario (motivo «preparado»). Si el lote se ligó a un insumo, la cantidad del lote entra a ese insumo (motivo «entrada»).
 - Cancelar, borrar un ticket o quitar un renglón devuelven exactamente lo que ese ticket descontó y aún no se le había devuelto: nada se devuelve dos veces.
 - La existencia guarda hasta 3 decimales; la pantalla muestra 2.
 - Apagar Inventario en Ajustes hace que las ventas no descuenten y que las cancelaciones no devuelvan nada de esas ventas.
@@ -631,11 +631,13 @@ Se abre tocando **«Compra sugerida»** en el resumen. Junta lo que conviene com
 
 ## 13. PRODUCTOS PREPARADOS — lotes hechos en casa y caducidades [Solo administradores]
 
-Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. La pantalla se llama **«Preparados»** (en el menú, «Productos preparados»). Cada lote tiene fecha en que se hizo y fecha en que caduca; el sistema cuenta los días. Al registrar un lote se pueden anotar los **insumos que se usaron** y esos salen del inventario. No se vende desde el punto de venta. Lo ve solo el administrador; el empleado ve el candado.
+Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. La pantalla se llama **«Preparados»** (en el menú, «Productos preparados»). Cada lote tiene fecha en que se hizo y fecha en que caduca; el sistema cuenta los días. Al registrar un lote se pueden anotar los **insumos que se usaron** y esos salen del inventario, y elegir **a qué insumo se suma** lo que salió para que entre al inventario. No se vende desde el punto de venta. Lo ve solo el administrador; el empleado ve el candado.
 
 ### 13.1 Registrar un lote
 **«+ Nuevo lote»** abre tres preguntas:
 1. **«¿Qué preparaste?»** (nombre, máx. 120).
+   - **«¿A qué insumo se suma?»** (solo al dar de alta y si Inventario está encendido): lista de insumos de **Producción** y **Repostería** (mermeladas, jarabes, merengue, galletas) más «No se suma a ningún insumo», que es la opción por omisión. Al elegir uno, lo que salió del lote **se suma a ese insumo** en Inventario (movimiento «entrada», nota «Lote preparado: [nombre]») y el lote toma la unidad del insumo; los botones de las otras unidades se apagan. Si el nombre estaba vacío, se llena con el del insumo. Si escribes el nombre de un lote que ya ligaste antes, se propone el mismo insumo. Un lote no puede usar como ingrediente el mismo insumo que produce.
+   - Así funciona la cadena: el lote suma al insumo (por ejemplo, 500 ml a Mermelada de fresa) y cada venta de un producto que tenga ese insumo en su **receta** lo descuenta. Si el producto no lo tiene en la receta, la venta no lo descuenta: hay que agregarlo en Productos > Editar producto. Las ventas descuentan del insumo en total, no de un lote específico; la caducidad se sigue viendo por lote aquí.
 2. **«¿Cuánto salió?»**: la cantidad y la unidad con botones **Piezas / Gramos / Mililitros** (por omisión, 1 pieza).
 3. **«¿Cuánto dura?»**: atajos **1, 3, 5, 7 o 15 días** (por omisión 5) o **«📅 Otra fecha»** para elegirla en el calendario. Abajo se ve en vivo «Caduca el [día y fecha] · Faltan N días».
 - **«Más opciones»** (cerrado; si ya hay insumos propuestos dice cuántos):
@@ -643,7 +645,7 @@ Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. La p
   - **Insumos que usaste** (solo al dar de alta y si Inventario está encendido): «+ Agregar insumo», el insumo y la cantidad; la × quita la fila. Si escribes el nombre de algo que ya hiciste antes, al salir del campo se proponen los insumos de la última vez. Filas vacías o en 0 se ignoran.
   - **Notas** (dónde está guardado, de qué tanda; máx. 400).
 - **«Registrar lote»**. Aviso «Lote registrado · Faltan N días». Los insumos se descuentan en ese momento (motivo «preparado»); no se bloquea si no alcanza la existencia.
-- Editar un lote **no vuelve a descontar** ni devuelve insumos, y desechar tampoco los regresa. Si se capturó mal, corrige con «Contar» en Inventario.
+- Editar un lote **no vuelve a descontar** ni devuelve insumos, no cambia lo que se sumó al insumo ligado y no permite cambiar el insumo ligado. Desechar tampoco regresa ni quita nada del inventario. Si se capturó mal, corrige con «Contar» en Inventario.
 
 ### 13.2 La pantalla
 - Arriba, si hay lotes que caducan hoy, mañana o ya caducaron y nadie los ha revisado, una franja roja **«⚠ Revisa este lote / estos N lotes»** con «✓ Ya lo revisé» y «Desechar» en cada uno. **No desaparece sola.**
@@ -653,7 +655,7 @@ Para mermeladas, jarabes, roles, pasteles y todo lo que se elabora en casa. La p
   - El nombre y la cuenta regresiva en palabras: **«Faltan N días»**, «Caduca mañana», «Caduca hoy» o «Caducó hace N días».
   - Cantidad y «caduca el [día y fecha]».
   - Una barra que se va vaciando entre «Hecho [fecha]» y «Caduca [fecha]».
-  - Si aplica, «Usó …» con los insumos y las notas.
+  - Si aplica, «Usó …» con los insumos, «Se sumó a [insumo] en Inventario» y las notas.
 - Colores (semáforo): verde con 4 días o más; naranja con 2 o 3; rojo con 0 o 1 (hoy o mañana); rojo lleno si ya caducó.
 
 ### 13.3 Botones de cada lote
@@ -808,7 +810,7 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 - Anotar comentarios en movimientos de inventario, archivar insumos, catálogo de proveedores u órdenes de compra, importar inventario o productos, exportar productos. (El inventario sí se descarga para Excel, el historial está en la ficha de cada insumo y las compras guardan proveedor y costo, sección 12.)
 - Pausar un producto automáticamente cuando se acaba un insumo.
 - Reordenar productos, duplicarlos, cambio masivo de precios, disponibilidad por horario.
-- Vender los productos preparados desde la caja, o que un lote preparado sume existencia a un insumo (solo descuenta lo que se usó para hacerlo).
+- Vender los productos preparados desde la caja, o descontar las ventas de un lote específico (se descuentan del insumo ligado en total).
 - Avisos de stock por correo, mensaje o notificación del teléfono (solo dentro de la aplicación).
 
 **Reportes**

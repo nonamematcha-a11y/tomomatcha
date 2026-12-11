@@ -80,6 +80,7 @@ function emptyForm(todayKey: string): PreparedItemInput {
     expiresOn: addDays(todayKey, 5),
     notes: "",
     inputs: [],
+    outputIngredientId: null,
   };
 }
 
@@ -130,6 +131,7 @@ export function PreparedModule() {
       producedOn: item.producedOn,
       expiresOn: item.expiresOn,
       notes: item.notes,
+      outputIngredientId: item.outputIngredientId,
     });
 
   const ack = (item: PreparedItem) =>
@@ -266,8 +268,11 @@ function LotCard({
   onAck: () => void;
   onDiscard: () => void;
 }) {
-  const { busy } = useStore();
+  const { busy, state } = useStore();
   const meta = LEVEL[level];
+  const outputName = item.outputIngredientId
+    ? state.ingredients.find((i) => i.id === item.outputIngredientId)?.name ?? null
+    : null;
   const isUrgent = level === "critico" || level === "caducado";
   const life = Math.max(daysUntil(item.expiresOn, item.producedOn), 1);
   const left = Math.min(Math.max(days, 0), life) / life;
@@ -312,11 +317,12 @@ function LotCard({
         </p>
       </div>
 
-      {item.inputs.length || item.notes ? (
+      {item.inputs.length || item.notes || outputName ? (
         <div className="space-y-0.5 text-xs text-muted">
           {item.inputs.length ? (
             <p>Usó {item.inputs.map((i) => `${unitLabel(i.qty, i.unit)} de ${i.name}`).join(", ")}</p>
           ) : null}
+          {outputName ? <p>Se sumó a {outputName} en Inventario</p> : null}
           {item.notes ? <p className="italic">«{item.notes}»</p> : null}
         </div>
       ) : null}
@@ -353,6 +359,16 @@ function LotForm({
 }) {
   const { state, submit, busy } = useStore();
   const [more, setMore] = useState(false);
+
+  // Si este lote ya se hizo antes y se sumó a un insumo, se propone el mismo.
+  const suggestOutput = (name: string) => {
+    const key = name.trim().toLowerCase();
+    if (!key) return null;
+    const last = state.preparedItems.find(
+      (p) => p.name.trim().toLowerCase() === key && p.outputIngredientId,
+    );
+    return last ? state.ingredients.find((i) => i.id === last.outputIngredientId) ?? null : null;
+  };
   const [customDate, setCustomDate] = useState(false);
   const today = state.todayKey;
 
@@ -391,17 +407,49 @@ function LotForm({
               maxLength={120}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               onBlur={() => {
-                if (form.id || form.inputs?.length) return;
-                const suggested = suggestInputs(form.name);
-                if (suggested?.length) setForm({ ...form, inputs: suggested });
+                if (form.id) return;
+                const next = { ...form };
+                if (!form.inputs?.length) {
+                  const suggested = suggestInputs(form.name);
+                  if (suggested?.length) next.inputs = suggested;
+                }
+                if (!form.outputIngredientId) {
+                  const output = suggestOutput(form.name);
+                  if (output) {
+                    next.outputIngredientId = output.id;
+                    next.unit = output.unit;
+                  }
+                }
+                setForm(next);
               }}
               placeholder="Ej. Mermelada de fresa"
               className="mt-2 text-base"
             />
           </label>
 
+          {!form.id && state.flags.inventario ? (
+            <OutputPicker
+              value={form.outputIngredientId ?? null}
+              onChange={(id) => {
+                const ing = id ? state.ingredients.find((i) => i.id === id) : null;
+                setForm({
+                  ...form,
+                  outputIngredientId: id,
+                  unit: ing ? ing.unit : form.unit,
+                  name: form.name.trim() || !ing ? form.name : ing.name,
+                });
+              }}
+            />
+          ) : null}
+
           <div>
             <p className="text-sm font-extrabold text-ink">¿Cuánto salió?</p>
+            {form.id && form.outputIngredientId ? (
+              <p className="mt-0.5 text-[11px] leading-4 text-muted">
+                Este lote ya se sumó al inventario. Si cambias la cantidad aquí, corrige
+                la existencia con Contar en Inventario.
+              </p>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <QtyField
                 label="Cantidad"
@@ -415,10 +463,12 @@ function LotForm({
                     key={u.id}
                     type="button"
                     aria-pressed={form.unit === u.id}
+                    disabled={!form.id && !!form.outputIngredientId && form.unit !== u.id}
                     onClick={() => setForm({ ...form, unit: u.id })}
                     className={cx(
                       "focus-ring rounded-full px-3 py-1.5 text-xs font-extrabold transition",
                       form.unit === u.id ? "bg-ink text-paper" : "text-muted hover:text-ink",
+                      "disabled:cursor-not-allowed disabled:opacity-40",
                     )}
                   >
                     {u.label}
@@ -549,6 +599,53 @@ function LotForm({
         </div>
       ) : null}
     </Modal>
+  );
+}
+
+/* --------------------------- Insumo que produce ----------------------------- */
+
+/**
+ * A qué insumo se suma lo que salió del lote. Sólo se ofrecen insumos de
+ * Producción y Repostería (mermeladas, jarabes, merengue, galletas): ligar un
+ * lote a un vaso o a la leche sería un error de captura. Al elegir uno, el lote
+ * toma su unidad para que no se sumen gramos a mililitros.
+ */
+function OutputPicker({
+  value,
+  onChange,
+}: {
+  value: string | null;
+  onChange: (id: string | null) => void;
+}) {
+  const { state } = useStore();
+  const options = state.ingredients
+    .filter((i) => i.kind === "produccion" || i.kind === "reposteria")
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const chosen = options.find((i) => i.id === value);
+
+  return (
+    <label className="block">
+      <span className="text-sm font-extrabold text-ink">¿A qué insumo se suma?</span>
+      <Select
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value || null)}
+        className="mt-2"
+      >
+        <option value="">No se suma a ningún insumo</option>
+        {options.map((ing) => (
+          <option key={ing.id} value={ing.id}>
+            {ing.name}
+          </option>
+        ))}
+      </Select>
+      <span className="mt-1 block text-[11px] leading-4 text-muted">
+        {chosen
+          ? `Lo que salió se suma a ${chosen.name} en Inventario, y cada venta que lo lleve en su receta lo descuenta.`
+          : options.length
+            ? "Elige uno para que lo que salió entre al inventario. Solo aparecen insumos de Producción y Repostería."
+            : "No hay insumos de Producción o Repostería. Dalos de alta en Inventario para poder ligarlos."}
+      </span>
+    </label>
   );
 }
 
