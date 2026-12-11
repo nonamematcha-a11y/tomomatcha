@@ -264,7 +264,7 @@ function buildSections(ctx: ManualContext): Section[] {
               : []),
             "Marca la propina: 10 %, 15 %, 20 %, «Sin propina» o escribe el monto exacto.",
             `Elige el método de pago: efectivo, tarjeta${ctx.mercadoPagoOn ? " o Mercado Pago" : ""}.`,
-            "Si es efectivo, escribe con cuánto paga el cliente (o usa los botones Exacto / $200 / $500): el sistema calcula el cambio.",
+            "Si es efectivo, escribe con cuánto paga el cliente o toca Exacto o un billete ($50, $100, $200…): el cambio sale en grande justo debajo.",
             "Pulsa «Cobrar». Aparece el folio de la venta y el ticket queda registrado.",
           ],
         },

@@ -159,10 +159,10 @@ Dónde quedó lo que mostraba:
 **Fase 2 · Ticket final y pago**
 - A la izquierda queda el ticket final (solo lectura; para cambiarlo, «← Editar orden») con subtotal, descuento, propina y total. A la derecha, el cobro: arriba el **total a cobrar en grande** y debajo:
 1. **¿Dónde se consume?** Elige «Para aquí» o «Para llevar». Ver 5.4: no es un detalle estético.
-2. **Descuento** (opcional): escribe el porcentaje en el campo «Descuento» (vacío = sin descuento). «Quitar» lo borra. Si pasa de 100 % se aplica 100 % y lo avisa. En el ticket queda como «Descuento N%». Ya no hay botones de promoción fijos.
-3. **Propina**: «Sin propina» (viene así por omisión), 10 %, 15 %, 20 %, o escribe otro porcentaje en «Otro %».
-4. **Método de pago**: dos botones grandes, «Efectivo» y «Tarjeta». Mercado Pago ya no se ofrece en la caja (las ventas viejas con ese método siguen en reportes y cortes).
-5. Si es **Efectivo**: escribe en «Recibido» lo que entregó el cliente, o toca «Exacto» (a un lado del campo) si pagó justo. El cambio aparece en grande dentro del recuadro del total. Si lo recibido es menor que el total muestra «Faltan $X» en rojo y **no deja cobrar**.
+2. **Método de pago**, justo debajo: dos botones grandes, «Efectivo» y «Tarjeta» (viene en Efectivo). Mercado Pago ya no se ofrece en la caja (las ventas viejas con ese método siguen en reportes y cortes).
+3. Si es **Efectivo**: escribe en «Recibido» lo que entregó el cliente, toca «Exacto» (a un lado del campo) si pagó justo, o toca uno de los **billetes rápidos** ($50, $100, $200, $500, $1,000; solo salen los que cubren el total, máximo cuatro). Debajo hay un recuadro grande con el cambio: sin monto dice «¿Con cuánto paga?»; con monto suficiente dice «Pagó $X · Su cambio» y el cambio en grande (también aparece dentro del recuadro del total); si lo recibido es menor que el total, el recuadro se pone rojo con «Faltan $X» y **no deja cobrar**.
+4. **Descuento** (opcional): escribe el porcentaje en el campo «Descuento» (vacío = sin descuento). «Quitar» lo borra. Si pasa de 100 % se aplica 100 % y lo avisa. En el ticket queda como «Descuento N%». Ya no hay botones de promoción fijos. Si se aplica después de capturar el efectivo, el cambio se recalcula solo.
+5. **Propina**: «Sin propina» (viene así por omisión), 10 %, 15 %, 20 %, o escribe otro porcentaje en «Otro %». También recalcula el cambio.
 6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada» y el total, con los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
 
 ### 5.3 Cómo se calcula el total
