@@ -18,7 +18,15 @@ import { useDerived, useStore } from "@/lib/store";
 import { buildXlsx, colName, type XlsxSheet, type XlsxStyle } from "@/lib/xlsx-lite";
 import { readFirstSheet } from "@/lib/xlsx-read";
 import { analyzeImport, type ImportAnalysis, type ImportChange } from "@/lib/inventory-import";
-import { dayKeyLabel, money, shortDate, time, unitLabel, weekday } from "@/lib/format";
+import {
+  dayKeyLabel,
+  isPurchaseDay,
+  money,
+  shortDate,
+  time,
+  unitLabel,
+  weekday,
+} from "@/lib/format";
 import {
   INGREDIENT_KINDS,
   INGREDIENT_SECTIONS,
@@ -191,7 +199,7 @@ type Tab = "existencias" | "costos";
  *      producto según su receta y cuánto deja.
  */
 export function InventoryModule() {
-  const { state, currency } = useStore();
+  const { state, currency, tz } = useStore();
   const { lowStock } = useDerived();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<StockFilter>("todos");
@@ -470,7 +478,7 @@ export function InventoryModule() {
         }
       />
 
-      {state.flags.inventario && !empty ? (
+      {state.flags.inventario && !empty && isPurchaseDay(tz) ? (
         <StockAlert
           items={lowStock}
           onView={() => {
@@ -2645,7 +2653,7 @@ function StockAlert({ items, onView }: { items: Ingredient[]; onView: () => void
       <span aria-hidden>📦</span>
       <p className="min-w-0 flex-1 truncate text-ink">
         <strong className="font-extrabold">
-          {items.length} insumo{items.length === 1 ? "" : "s"} por resurtir:
+          Compras urgentes · {items.length} insumo{items.length === 1 ? "" : "s"} por resurtir:
         </strong>{" "}
         {names}
         {extra}

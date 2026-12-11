@@ -91,6 +91,17 @@ export function todayKey(tz = DEFAULT_TZ): string {
   return dayKey(new Date(), tz);
 }
 
+/**
+ * Lunes es el día de compras: el aviso de insumos por resurtir sólo sale ese
+ * día. Se mide en la zona horaria del negocio, no en la del navegador, para que
+ * dos cajas no vean días distintos.
+ */
+export function isPurchaseDay(tz = DEFAULT_TZ, now: Date = new Date()): boolean {
+  return (
+    new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(now) === "Mon"
+  );
+}
+
 /** Las claves de los últimos `count` días operativos, del más viejo al más nuevo. */
 export function lastDayKeys(count: number, tz = DEFAULT_TZ): string[] {
   const keys: string[] = [];
