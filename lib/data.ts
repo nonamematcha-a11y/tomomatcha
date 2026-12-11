@@ -147,6 +147,7 @@ function toPreparedItem(row: PreparedItemRow): PreparedItem {
     acknowledgedAt: row.acknowledged_at,
     discardedAt: row.discarded_at,
     inputs: parsePreparedInputs(row.inputs),
+    outputIngredientId: row.output_ingredient_id ?? null,
   };
 }
 

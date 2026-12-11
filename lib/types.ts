@@ -270,6 +270,8 @@ export interface PreparedItem {
   discardedAt: string | null;
   /** Insumos que se gastaron al elaborarlo (se descontaron del inventario). */
   inputs: PreparedInput[];
+  /** Insumo al que se sumó lo que salió del lote, o `null` si no se ligó. */
+  outputIngredientId: string | null;
 }
 
 /** Un insumo usado en un lote preparado, tal como quedó al registrarlo. */

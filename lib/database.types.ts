@@ -301,6 +301,8 @@ export type PreparedItemRow = {
   discarded_at: string | null;
   /** Insumos que gastó el lote (`…0016`): [{ingredientId, name, unit, qty}]. */
   inputs: Json;
+  /** Insumo al que se sumó el lote al registrarlo (`…0020`), si se eligió uno. */
+  output_ingredient_id: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
