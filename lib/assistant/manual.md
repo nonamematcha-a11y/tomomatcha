@@ -162,7 +162,12 @@ Dónde quedó lo que mostraba:
 2. **Método de pago**: dos botones grandes, «Efectivo» y «Tarjeta» (viene en Efectivo). Mercado Pago ya no se ofrece en la caja (las ventas viejas con ese método siguen en reportes y cortes).
 3. **Descuento** (opcional): escribe el porcentaje en el campo «Descuento» (vacío = sin descuento). «Quitar» lo borra. Si pasa de 100 % se aplica 100 % y lo avisa. En el ticket queda como «Descuento N%». Ya no hay botones de promoción fijos.
 4. **Propina**: «Sin propina» (viene así por omisión), 10 %, 15 %, 20 %, o escribe otro porcentaje en «Otro %».
-5. **¿Con cuánto paga?** (solo si es Efectivo, al final, justo arriba de «Cobrar»): una sola casilla donde se escribe lo que entregó el cliente. En cuanto se escribe, debajo aparece **«Cambio $X»** en grande. Si es menos que el total, el recuadro se pone rojo con «Faltan $X» y **no deja cobrar**. Si el cliente paga justo, se escribe el mismo monto del total (el cambio sale $0). Ya no hay botón «Exacto» ni billetes rápidos, y el cambio ya no sale en el recuadro del total.
+5. **¿Con cuánto paga?** (solo si es Efectivo o pago dividido, al final, justo arriba de «Cobrar»): una sola casilla donde se escribe lo que entregó el cliente. En cuanto se escribe, debajo aparece **«Cambio $X»** en grande. Si es menos que el total, el recuadro se pone rojo con «Faltan $X» y **no deja cobrar**. Si el cliente paga justo, se escribe el mismo monto del total (el cambio sale $0). Ya no hay botón «Exacto» ni billetes rápidos, y el cambio ya no sale en el recuadro del total.
+- **Dividir pago y Dividir cuenta** (arriba a la derecha, debajo de «Cambiar turno» y «Cerrar día»; solo aparecen en la fase «Ticket y pago» con productos en la orden):
+  - **«💵💳 Dividir pago»**: para cuando el cliente paga una parte con tarjeta y el resto en efectivo. Se escribe solo la parte **con tarjeta**; el efectivo se calcula solo (total menos tarjeta). La tarjeta debe ser mayor a $0 y menor que el total (si todo es con tarjeta, se elige Tarjeta). «Aplicar» deja el método en **pago dividido**: los botones Efectivo y Tarjeta se desmarcan y aparece un recuadro verde «Pago dividido · Tarjeta $X · Efectivo $Y» con «Quitar». «¿Con cuánto paga? · efectivo $Y» queda lleno con la parte en efectivo justa, así que se puede cobrar de inmediato; si el cliente entrega más, se cambia el monto y sale el cambio de esa parte. En la terminal se cobra solo la parte con tarjeta.
+  - **«👥 Dividir cuenta»**: reparte el total en partes iguales entre 2 y 20 personas (botones − y +; si sobran centavos van a la primera persona). Cada persona tiene «💵 Efectivo» o «💳 Tarjeta». Abajo se ve cuánto suma cada lado. «Aplicar» deja el ticket en Efectivo si todos pagan en efectivo, en Tarjeta si todos pagan con tarjeta, o en pago dividido con la suma de cada lado. La parte en efectivo queda capturada justa en «¿Con cuánto paga?». Sigue siendo **un solo ticket**; la división es del pago.
+  - Si después del pago dividido se cambia el descuento o la propina y la parte con tarjeta ya no es menor que el total, aparece un aviso rojo y no deja cobrar hasta ajustarlo en «Dividir pago».
+  - En el ticket el método sale como **«Mixto»** («Efectivo y tarjeta»). En el corte, en el cambio de turno, en Inicio y en Reportes cada parte se suma a su método: la parte en efectivo al efectivo esperado del cajón y la parte con tarjeta a tarjeta. Por eso un ticket mixto cuenta en las dos columnas. La propina de un ticket mixto se reparte en proporción para saber cuánta quedó en el cajón. En el filtro del histórico, un ticket mixto aparece tanto en Efectivo como en Tarjeta.
 6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada» y el total, con los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
 
 ### 5.3 Cómo se calcula el total
@@ -191,7 +196,8 @@ Dónde quedó lo que mostraba:
 - Editar el precio de un producto al vender, o cobrar un monto distinto del calculado.
 - Escribir un descuento libre (solo los tres de la lista).
 - Propina en pesos (solo en porcentaje, de 0 a 100 %).
-- Pagar un mismo ticket con dos métodos distintos (cada ticket lleva un solo método).
+- Combinar más de dos formas de pago en un ticket: el pago dividido es solo tarjeta + efectivo.
+- Dividir una cuenta en varios tickets separados: «Dividir cuenta» reparte el pago, pero sigue siendo un solo ticket y una sola comanda.
 - Vender un producto pausado o inactivo (no aparece en el catálogo).
 - Cobrar con el corte del día ya hecho.
 - Guardar un ticket «para después»: el ticket en armado vive en la pantalla. **Si sales de Punto de venta a otro módulo o recargas la página, el ticket en armado se pierde.** Termina el cobro antes de irte.
@@ -234,8 +240,8 @@ Cierra el día: separa lo cobrado en efectivo de lo cobrado con tarjeta o pagos 
 ### 7.1 La pantalla
 Cabecera: «Corte de caja». Cuatro tarjetas de resumen:
 - **Venta total del día**: suma de todos los tickets del día no cancelados, con propina (dice cuánta propina incluye).
-- **Ventas en efectivo**: lo cobrado en efectivo (incluye la propina en efectivo).
-- **Ventas con tarjeta**: lo cobrado con tarjeta. Si algún ticket viejo quedó como «Mercado Pago», se suma aquí, porque la terminal de Mercado Pago cobra con tarjeta.
+- **Ventas en efectivo**: lo cobrado en efectivo (incluye la propina en efectivo y la parte en efectivo de los pagos divididos).
+- **Ventas con tarjeta**: lo cobrado con tarjeta, incluida la parte con tarjeta de los pagos divididos. Un ticket con pago dividido cuenta en los dos renglones. Si algún ticket viejo quedó como «Mercado Pago», se suma aquí, porque la terminal de Mercado Pago cobra con tarjeta.
 - **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
 
 En «Cierre de hoy», **«Conciliación de efectivo»**: Fondo de apertura (el del primer turno del día), Ventas en efectivo, Propina en efectivo (si hubo) y **Efectivo esperado en caja**. A la derecha, «Ventas del día por forma de pago» con Efectivo y Tarjeta.
@@ -797,7 +803,7 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 - Modificar tickets de más de ~9 días desde ninguna pantalla, ni de un día con corte hecho.
 
 **En la caja**
-- Editar precios al vender, descuento en pesos (el descuento es solo en porcentaje), propina en pesos, pagar un ticket con dos métodos, cuentas abiertas o por mesa, dividir la cuenta, guardar un ticket «para después», cobrar sin internet.
+- Editar precios al vender, descuento en pesos (el descuento es solo en porcentaje), propina en pesos, cuentas abiertas o por mesa, partir una cuenta en tickets separados, guardar un ticket «para después», cobrar sin internet.
 - Imprimir tickets o comandas.
 - Bloquear una venta por falta de insumos.
 

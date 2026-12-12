@@ -210,7 +210,12 @@ export type OrderStatus =
   | "entregado"
   | "cancelado";
 
-export type PaymentMethod = "efectivo" | "tarjeta" | "mercadopago";
+/**
+ * «mixto» = una parte con tarjeta y el resto en efectivo (`…0021`). Cuánto fue
+ * con tarjeta vive en `cardAmount`; para sumar por método usa `cashPart` y
+ * `cardPart`, nunca `payment` solo.
+ */
+export type PaymentMethod = "efectivo" | "tarjeta" | "mercadopago" | "mixto";
 
 /** Dónde se consume el pedido. Decide si se gasta empaque o no. */
 export type ServiceMode = "aqui" | "llevar";
@@ -234,6 +239,10 @@ export interface Order {
   tip: number;
   total: number;
   payment: PaymentMethod;
+  /** Sólo en pago «mixto»: cuánto se pagó con tarjeta. El resto fue efectivo. */
+  cardAmount?: number;
+  /** Con cuánto pagó en efectivo, si se capturó. */
+  cashReceived?: number;
   status: OrderStatus;
   serviceMode: ServiceMode;
   createdAt: string;
@@ -399,6 +408,8 @@ export interface CheckoutPayload {
   tip?: number;
   customerId?: string;
   cashReceived?: number;
+  /** Sólo con pago «mixto»: la parte con tarjeta. El servidor la valida. */
+  cardAmount?: number;
   /** Nombre para llamar al cliente en barra; sale en la comanda. */
   pickupName?: string;
 }
@@ -471,7 +482,23 @@ export const PAYMENT_META: Record<
   efectivo: { label: "Efectivo", short: "Efectivo" },
   tarjeta: { label: "Tarjeta", short: "Tarjeta" },
   mercadopago: { label: "Mercado Pago", short: "Mercado Pago" },
+  mixto: { label: "Efectivo y tarjeta", short: "Mixto" },
 };
+
+/**
+ * Cuánto de un ticket entró al cajón y cuánto a la terminal. Mercado Pago
+ * cuenta como tarjeta, igual que en el corte. Mismo criterio que
+ * `order_cash_part` / `order_card_part` en la base.
+ */
+export function cashPart(o: { payment: PaymentMethod; total: number; cardAmount?: number | null }): number {
+  if (o.payment === "efectivo") return o.total;
+  if (o.payment === "mixto") return Math.max(0, Math.round((o.total - (o.cardAmount ?? 0)) * 100) / 100);
+  return 0;
+}
+
+export function cardPart(o: { payment: PaymentMethod; total: number; cardAmount?: number | null }): number {
+  return Math.round((o.total - cashPart(o)) * 100) / 100;
+}
 
 export const SWEETNESS_STEPS: Sweetness[] = [0, 25, 50, 75, 100];
 
@@ -623,6 +650,7 @@ export interface SalesHistoryOrder {
   discountLabel?: string;
   tip: number;
   total: number;
+  cardAmount?: number;
   units: number;
   customerName?: string;
   createdByName?: string;

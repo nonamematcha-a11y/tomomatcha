@@ -65,6 +65,7 @@ const PAYMENT_STYLE: Record<PaymentMethod, { emoji: string; color: string }> = {
   efectivo: { emoji: "💵", color: "#5a7d61" },
   tarjeta: { emoji: "💳", color: "#231c16" },
   mercadopago: { emoji: "📱", color: "#eab832" },
+  mixto: { emoji: "💵💳", color: "#88ab8b" },
 };
 
 /* ------------------------------ Fechas y rangos ------------------------------ */
@@ -772,7 +773,8 @@ function PaymentCard({ summary }: { summary: SalesHistory | null }) {
   const total = summary?.totals.total ?? 0;
   const methods = (Object.keys(PAYMENT_META) as PaymentMethod[])
     .map((m) => ({ method: m, amount: summary?.totals.byPayment[m] ?? 0 }))
-    .filter((m) => m.method !== "mercadopago" || m.amount > 0);
+    // «Mixto» no tiene columna propia: su dinero ya está en efectivo y tarjeta.
+    .filter((m) => m.method !== "mixto" && (m.method !== "mercadopago" || m.amount > 0));
 
   return (
     <Card>

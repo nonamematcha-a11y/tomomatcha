@@ -23,7 +23,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useDerived, useStore } from "@/lib/store";
 import { money, shortDate, time, weekday } from "@/lib/format";
-import { STATUS_META, daysUntil, expiryLevel } from "@/lib/types";
+import { STATUS_META, cardPart, cashPart, daysUntil, expiryLevel } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Icons } from "@/components/icons";
 import { AccessGate, Badge, Card, QrCode, cx } from "@/components/ui";
@@ -131,10 +131,17 @@ export function DashboardModule() {
   // Cómo se cobró hoy. Mercado Pago sólo aparece si hubo alguno.
   const byPayment = (["efectivo", "tarjeta", "mercadopago"] as const)
     .map((method) => {
-      const list = todayOrders.filter((o) => o.payment === method);
+      // El pago dividido reparte su parte entre efectivo y tarjeta.
+      const part = (o: (typeof todayOrders)[number]) =>
+        method === "efectivo"
+          ? cashPart(o)
+          : method === "tarjeta"
+            ? o.payment === "mercadopago" ? 0 : cardPart(o)
+            : o.payment === "mercadopago" ? o.total : 0;
+      const list = todayOrders.filter((o) => part(o) > 0);
       return {
         method,
-        total: list.reduce((sum, o) => sum + o.total, 0),
+        total: list.reduce((sum, o) => sum + part(o), 0),
         count: list.length,
       };
     })

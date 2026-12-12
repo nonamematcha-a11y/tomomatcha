@@ -4,7 +4,7 @@ import { useState } from "react";
 import { closeCash, reopenCash } from "@/lib/actions";
 import { useDerived, useStore } from "@/lib/store";
 import { money, shortDate, time, weekday } from "@/lib/format";
-import { PAYMENT_META } from "@/lib/types";
+import { PAYMENT_META, cardPart, cashPart } from "@/lib/types";
 import {
   Badge,
   Button,
@@ -36,12 +36,22 @@ export function CashCloseModule() {
   // El punto de venta solo cobra en efectivo o con tarjeta (la terminal de
   // Mercado Pago es tarjeta). Tickets viejos marcados «Mercado Pago» se suman
   // a tarjeta para que el corte cuadre con lo que se ve en la caja.
+  // Un ticket con pago dividido suma su parte a cada método y cuenta en los dos.
   const byMethod = { efectivo: { total: 0, count: 0 }, tarjeta: { total: 0, count: 0 } };
   for (const o of todayOrders) {
-    const key = o.payment === "efectivo" ? "efectivo" : "tarjeta";
-    byMethod[key].total += o.total;
-    byMethod[key].count += 1;
+    const cash = cashPart(o);
+    const card = cardPart(o);
+    if (cash > 0 || o.payment === "efectivo") {
+      byMethod.efectivo.total += cash;
+      byMethod.efectivo.count += 1;
+    }
+    if (card > 0 || (o.payment !== "efectivo" && o.payment !== "mixto")) {
+      byMethod.tarjeta.total += card;
+      byMethod.tarjeta.count += 1;
+    }
   }
+  byMethod.efectivo.total = Math.round(byMethod.efectivo.total * 100) / 100;
+  byMethod.tarjeta.total = Math.round(byMethod.tarjeta.total * 100) / 100;
   const cashSales = byMethod.efectivo.total;
   const totalDay = todaySales;
 
@@ -55,9 +65,17 @@ export function CashCloseModule() {
   // La propina va dentro del efectivo esperado, porque físicamente está en el
   // cajón. Se muestra aparte para saber qué parte de lo contado se reparte.
   const tipsTotal = todayOrders.reduce((sum, o) => sum + o.tip, 0);
-  const tipsCash = todayOrders
-    .filter((o) => o.payment === "efectivo")
-    .reduce((sum, o) => sum + o.tip, 0);
+  // En un pago dividido la propina se reparte en proporción, como en la base.
+  const tipsCash = todayOrders.reduce(
+    (sum, o) =>
+      sum +
+      (o.payment === "efectivo"
+        ? o.tip
+        : o.payment === "mixto" && o.total > 0
+          ? Math.round(((o.tip * cashPart(o)) / o.total) * 100) / 100
+          : 0),
+    0,
+  );
 
   const breakdown = [
     { id: "efectivo", label: PAYMENT_META.efectivo.label, short: PAYMENT_META.efectivo.short, ...byMethod.efectivo, barClass: "bg-matcha-deep" },

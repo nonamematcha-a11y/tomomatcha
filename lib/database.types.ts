@@ -29,7 +29,7 @@ export type OrderStatusDb =
   | "listo"
   | "entregado"
   | "cancelado";
-export type PaymentDb = "efectivo" | "tarjeta" | "mercadopago";
+export type PaymentDb = "efectivo" | "tarjeta" | "mercadopago" | "mixto";
 export type ServiceModeDb = "aqui" | "llevar";
 export type MovementReasonDb =
   | "venta"
@@ -194,6 +194,8 @@ export type OrderRow = {
   status: OrderStatusDb;
   service_mode: ServiceModeDb;
   cash_received: number | null;
+  /** Parte pagada con tarjeta en un pago «mixto» (`…0021`). */
+  card_amount: number | null;
   customer_id: string | null;
   customer_name: string | null;
   points_earned: number | null;

@@ -27,6 +27,7 @@ import {
   greetingFor,
 } from "@/components/shift-animations";
 import { useDerived, useStore } from "@/lib/store";
+import { cardPart, cashPart } from "@/lib/types";
 import { money, time } from "@/lib/format";
 import { cx, Input, Modal, numericText } from "@/components/ui";
 
@@ -201,12 +202,9 @@ export function ShiftCloseModal({
   // cambia de manos, no entra ni sale del cajón.
   const fondo = state.todayShifts[0]?.openingFloat ?? 0;
 
-  const cashSales = todayOrders
-    .filter((o) => o.payment === "efectivo")
-    .reduce((sum, o) => sum + o.total, 0);
-  const otherSales = todayOrders
-    .filter((o) => o.payment !== "efectivo")
-    .reduce((sum, o) => sum + o.total, 0);
+  // Un pago dividido aporta su parte a cada lado.
+  const cashSales = todayOrders.reduce((sum, o) => sum + cashPart(o), 0);
+  const otherSales = todayOrders.reduce((sum, o) => sum + cardPart(o), 0);
   const tips = todayOrders.reduce((sum, o) => sum + o.tip, 0);
   const expectedDrawer = Math.round((fondo + cashSales) * 100) / 100;
 
