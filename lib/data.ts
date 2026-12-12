@@ -317,6 +317,8 @@ function toOrder(row: OrderRow, items: OrderItem[]): Order {
     tip: num(row.tip),
     total: num(row.total),
     payment: row.payment,
+    cardAmount: row.card_amount === null || row.card_amount === undefined ? undefined : num(row.card_amount),
+    cashReceived: row.cash_received === null || row.cash_received === undefined ? undefined : num(row.cash_received),
     status: row.status,
     serviceMode: row.service_mode,
     createdAt: row.created_at,
@@ -675,7 +677,7 @@ const STATUS_IDS: OrderStatus[] = [
   "entregado",
   "cancelado",
 ];
-const PAYMENT_IDS: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago"];
+const PAYMENT_IDS: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago", "mixto"];
 
 /*
  * El resultado llega como un único `jsonb`, así que no hay tipos de fila que
@@ -719,6 +721,8 @@ function toSalesTotals(raw: unknown): SalesTotals {
       efectivo: num(row.efectivo),
       tarjeta: num(row.tarjeta),
       mercadopago: num(row.mercadopago),
+      // Un ticket mixto ya está repartido entre efectivo y tarjeta.
+      mixto: 0,
     },
   };
 }
@@ -757,6 +761,7 @@ function toHistoryOrder(raw: unknown): SalesHistoryOrder {
     discountLabel: jsonText(row.discountLabel) ?? undefined,
     tip: num(row.tip),
     total: num(row.total),
+    cardAmount: row.cardAmount === null || row.cardAmount === undefined ? undefined : num(row.cardAmount),
     units: jsonInt(row.units),
     customerName: jsonText(row.customerName) ?? undefined,
     createdByName: jsonText(row.createdByName) ?? undefined,

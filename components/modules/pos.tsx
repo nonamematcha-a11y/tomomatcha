@@ -144,6 +144,11 @@ export function PosModule() {
   // descuenta empaque de más y no de menos, que es el error menos costoso.
   const [serviceMode, setServiceMode] = useState<ServiceMode>("llevar");
   const [cashReceived, setCashReceived] = useState("");
+  // Pago dividido: cuánto va con tarjeta (texto tal cual se escribió). Sólo
+  // cuenta cuando el método es «mixto»; el resto es efectivo.
+  const [cardSplit, setCardSplit] = useState("");
+  const [splitPayOpen, setSplitPayOpen] = useState(false);
+  const [splitBillOpen, setSplitBillOpen] = useState(false);
   // Propina: siempre un porcentaje sobre el consumo, sea uno de los sugeridos
   // o uno escrito a mano. Nunca las dos cosas a la vez, para que la caja no
   // tenga que adivinar cuál gana. Arranca en 0 en cada venta.
@@ -329,7 +334,16 @@ export function PosModule() {
   const activePayment: PaymentMethod =
     payment === "mercadopago" ? "efectivo" : payment;
   const received = Number(cashReceived) || 0;
-  const cashOk = activePayment !== "efectivo" || received >= total;
+  // En pago dividido la tarjeta cubre una parte y el efectivo el resto. Si el
+  // total cambia (descuento, propina) y la tarjeta ya no deja resto, el pago
+  // dividido deja de ser válido hasta corregirlo.
+  const cardAmount =
+    activePayment === "mixto" ? Math.round((Number(cardSplit) || 0) * 100) / 100 : 0;
+  const splitOk = activePayment !== "mixto" || (cardAmount > 0 && cardAmount < total);
+  const cashDue =
+    activePayment === "mixto" ? Math.round((total - cardAmount) * 100) / 100 : total;
+  const paysCash = activePayment === "efectivo" || activePayment === "mixto";
+  const cashOk = !paysCash || received >= cashDue;
 
   // Solo efectivo y tarjeta: Mercado Pago se quitó del cobro a pedido de la
   // dueña. Las ventas viejas con ese método siguen intactas en reportes.
@@ -467,7 +481,7 @@ export function PosModule() {
   /* --------------------------------- Cobro --------------------------------- */
 
   const canCharge =
-    cart.length > 0 && !cashClosedToday && cashOk && !tipOverflow && !busy;
+    cart.length > 0 && !cashClosedToday && cashOk && splitOk && !tipOverflow && !busy;
 
   const handleCheckout = async () => {
     if (!canCharge) return;
@@ -490,13 +504,16 @@ export function PosModule() {
               ? customerId
               : undefined,
           cashReceived:
-            activePayment === "efectivo" && cashReceived !== ""
-              ? received
-              : undefined,
+            paysCash && cashReceived !== "" ? received : undefined,
+          cardAmount: pay === "mixto" ? cardAmount : undefined,
         }),
       {
         title: (data) => `Venta #${data.folio} registrada`,
-        detail: `${money(chargedTotal, currency)} · ${PAYMENT_META[pay].short}${name ? ` · ${name}` : ""}`,
+        detail: `${money(chargedTotal, currency)} · ${
+          pay === "mixto"
+            ? `${money(cardAmount, currency)} tarjeta + ${money(cashDue, currency)} efectivo`
+            : PAYMENT_META[pay].short
+        }${name ? ` · ${name}` : ""}`,
       },
     );
 
@@ -511,6 +528,7 @@ export function PosModule() {
     setPayment("efectivo");
     setServiceMode("llevar");
     setCashReceived("");
+    setCardSplit("");
     setTipPct(0);
     setTipCustomPct("");
     setMobileTicketOpen(false);
@@ -823,7 +841,7 @@ export function PosModule() {
     </div>
   );
 
-  const change = Math.round((received - total) * 100) / 100;
+  const change = Math.round((received - cashDue) * 100) / 100;
 
   /*
    * Pantalla de cobro: el total como protagonista, controles segmentados y los
@@ -894,7 +912,10 @@ export function PosModule() {
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => setPayment(opt.id)}
+                onClick={() => {
+                  setPayment(opt.id);
+                  setCardSplit("");
+                }}
                 aria-pressed={selected}
                 className={cx(
                   "focus-ring relative flex min-h-[8.5rem] flex-col items-center justify-center gap-2 rounded-3xl border-2 px-3 py-5 transition motion-reduce:transition-none",
@@ -918,6 +939,33 @@ export function PosModule() {
         </div>
 
       </div>
+
+      {activePayment === "mixto" ? (
+        <div className="-mt-2 rounded-2xl border-2 border-matcha-deep bg-matcha-mist px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-extrabold text-ink">💵💳 Pago dividido</p>
+            <button
+              type="button"
+              onClick={() => {
+                setPayment("efectivo");
+                setCardSplit("");
+              }}
+              className="focus-ring rounded-full px-3 py-1 text-xs font-extrabold text-muted hover:bg-white hover:text-danger"
+            >
+              Quitar
+            </button>
+          </div>
+          <p className="mt-1 text-sm tabular-nums text-ink">
+            Tarjeta <strong>{money(cardAmount, currency)}</strong> · Efectivo{" "}
+            <strong>{money(Math.max(0, cashDue), currency)}</strong>
+          </p>
+          {!splitOk ? (
+            <p className="mt-1 text-xs font-bold text-danger">
+              La parte con tarjeta debe ser menor que el total. Ajústala en «Dividir pago».
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Descuento: solo se escribe el porcentaje (vacío = sin descuento). */}
       <div>
@@ -1023,9 +1071,12 @@ export function PosModule() {
         </div>
       ) : null}
 
-      {activePayment === "efectivo" ? (
+      {paysCash ? (
         <div>
-          <p className="eyebrow">¿Con cuánto paga?</p>
+          <p className="eyebrow">
+            ¿Con cuánto paga?
+            {activePayment === "mixto" ? ` · efectivo ${money(Math.max(0, cashDue), currency)}` : ""}
+          </p>
           <div className="relative mt-2">
             <span
               aria-hidden
@@ -1067,7 +1118,7 @@ export function PosModule() {
               >
                 {cashOk
                   ? money(change, currency)
-                  : money(Math.round((total - received) * 100) / 100, currency)}
+                  : money(Math.round((cashDue - received) * 100) / 100, currency)}
               </span>
             </div>
           ) : null}
@@ -1154,9 +1205,65 @@ export function PosModule() {
                 <span aria-hidden>{cashClosedToday ? "📊" : "🌙"}</span>
                 {cashClosedToday ? "Resultados del día" : "Cerrar día"}
               </button>
+              {/* En «Ticket y pago», debajo de turno y cierre: las dos formas
+                  de partir un cobro. */}
+              {phase === "cobro" && cart.length > 0 && !cashClosedToday ? (
+                <div className="flex w-full flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSplitPayOpen(true)}
+                    className={cx(
+                      "focus-ring inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 text-xs font-extrabold transition",
+                      activePayment === "mixto"
+                        ? "border-matcha-deep bg-matcha-deep text-paper"
+                        : "border-line bg-white text-ink hover:border-matcha",
+                    )}
+                  >
+                    <span aria-hidden>💵💳</span>
+                    Dividir pago
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSplitBillOpen(true)}
+                    className="focus-ring inline-flex items-center gap-2 rounded-full border-2 border-line bg-white px-4 py-2 text-xs font-extrabold text-ink transition hover:border-matcha"
+                  >
+                    <span aria-hidden>👥</span>
+                    Dividir cuenta
+                  </button>
+                </div>
+              ) : null}
             </div>
           ) : null
         }
+      />
+
+      <SplitPaymentModal
+        open={splitPayOpen}
+        total={total}
+        initialCard={activePayment === "mixto" ? cardSplit : ""}
+        onClose={() => setSplitPayOpen(false)}
+        onApply={(card) => {
+          setPayment("mixto");
+          setCardSplit(String(card));
+          setCashReceived("");
+          setSplitPayOpen(false);
+        }}
+      />
+      <SplitBillModal
+        open={splitBillOpen}
+        total={total}
+        onClose={() => setSplitBillOpen(false)}
+        onApply={(card, cash) => {
+          if (card > 0 && cash > 0) {
+            setPayment("mixto");
+            setCardSplit(String(card));
+          } else {
+            setPayment(card > 0 ? "tarjeta" : "efectivo");
+            setCardSplit("");
+          }
+          setCashReceived("");
+          setSplitBillOpen(false);
+        }}
       />
 
       {/* Turno: sin apertura no se vende; el cierre enseña los resultados. */}
@@ -1707,5 +1814,220 @@ export function PosModule() {
         ) : null}
       </Modal>
     </div>
+  );
+}
+
+/* ------------------------------ Dividir el cobro ----------------------------- */
+
+/**
+ * Pago dividido: el cliente paga una parte con tarjeta y el resto en
+ * efectivo. Se escribe sólo la parte con tarjeta (es la que se teclea en la
+ * terminal); el efectivo se calcula y después se captura con cuánto paga.
+ */
+function SplitPaymentModal({
+  open,
+  total,
+  initialCard,
+  onClose,
+  onApply,
+}: {
+  open: boolean;
+  total: number;
+  initialCard: string;
+  onClose: () => void;
+  onApply: (card: number) => void;
+}) {
+  const { currency } = useStore();
+  const [card, setCard] = useState(initialCard);
+  const [seenOpen, setSeenOpen] = useState(false);
+  // Al abrir, parte de lo que ya estaba elegido.
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    if (open) setCard(initialCard);
+  }
+
+  const cardNum = Math.round((Number(card) || 0) * 100) / 100;
+  const cash = Math.round((total - cardNum) * 100) / 100;
+  const valid = cardNum > 0 && cardNum < total;
+
+  return (
+    <Modal open={open} onClose={onClose} title="Dividir pago">
+      <div className="space-y-4">
+        <p className="text-sm leading-6 text-muted">
+          Para cuando el cliente paga una parte con tarjeta y el resto en efectivo.
+          Total del ticket: <strong className="text-ink">{money(total, currency)}</strong>.
+        </p>
+        <label className="block">
+          <span className="eyebrow">💳 Con tarjeta</span>
+          <div className="relative mt-2">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-muted"
+            >
+              $
+            </span>
+            <Input
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              autoFocus
+              aria-label="Parte con tarjeta"
+              placeholder="Cuánto va con tarjeta"
+              value={card}
+              onChange={(e) => {
+                const text = numericText(e.target.value);
+                if (text !== null) setCard(text);
+              }}
+              className="h-14 rounded-2xl !pl-9 text-lg font-extrabold"
+            />
+          </div>
+        </label>
+        <div
+          className={cx(
+            "flex items-center justify-between rounded-2xl border-2 px-5 py-3",
+            card === "" ? "border-dashed border-line" : valid ? "border-matcha-deep bg-matcha-mist" : "border-danger bg-danger/10",
+          )}
+        >
+          <span className="text-sm font-extrabold text-ink">💵 En efectivo</span>
+          <span className={cx("display text-3xl tabular-nums", card !== "" && !valid && "text-danger")}>
+            {card === "" ? "—" : money(Math.max(0, cash), currency)}
+          </span>
+        </div>
+        {card !== "" && !valid ? (
+          <p className="text-xs font-bold text-danger">
+            La parte con tarjeta debe ser mayor a $0 y menor que el total. Si pagan todo con
+            tarjeta, elige Tarjeta en el método de pago.
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button disabled={!valid} onClick={() => onApply(cardNum)}>
+            Aplicar
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Dividir la cuenta entre N personas: reparte el total en partes iguales (los
+ * centavos que sobran van a la primera) y cada quien dice si paga en efectivo
+ * o con tarjeta. Al aplicar, el ticket queda en Efectivo, Tarjeta o, si hubo
+ * de los dos, en pago dividido con la suma de cada lado. Sigue siendo un solo
+ * ticket: la división es del pago, no de la venta.
+ */
+function SplitBillModal({
+  open,
+  total,
+  onClose,
+  onApply,
+}: {
+  open: boolean;
+  total: number;
+  onClose: () => void;
+  onApply: (card: number, cash: number) => void;
+}) {
+  const { currency } = useStore();
+  const [people, setPeople] = useState(2);
+  const [methods, setMethods] = useState<("efectivo" | "tarjeta")[]>(["efectivo", "efectivo"]);
+  const [seenOpen, setSeenOpen] = useState(false);
+  if (open !== seenOpen) {
+    setSeenOpen(open);
+    if (open) {
+      setPeople(2);
+      setMethods(["efectivo", "efectivo"]);
+    }
+  }
+
+  const cents = Math.round(total * 100);
+  const base = Math.floor(cents / people);
+  const extra = cents - base * people;
+  const shares = Array.from({ length: people }, (_, i) => (base + (i < extra ? 1 : 0)) / 100);
+  const card = Math.round(shares.reduce((s, v, i) => s + (methods[i] === "tarjeta" ? v : 0), 0) * 100) / 100;
+  const cash = Math.round((total - card) * 100) / 100;
+
+  const setCount = (n: number) => {
+    const next = Math.max(2, Math.min(20, n));
+    setPeople(next);
+    setMethods((m) => Array.from({ length: next }, (_, i) => m[i] ?? "efectivo"));
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="Dividir cuenta">
+      <div className="space-y-4">
+        <p className="text-sm leading-6 text-muted">
+          Reparte <strong className="text-ink">{money(total, currency)}</strong> en partes
+          iguales y marca cómo paga cada quien.
+        </p>
+        <div className="flex items-center justify-between rounded-2xl border border-line bg-white px-4 py-3">
+          <span className="text-sm font-extrabold text-ink">👥 Personas</span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Una persona menos"
+              onClick={() => setCount(people - 1)}
+              disabled={people <= 2}
+              className="focus-ring h-10 w-10 rounded-full border-2 border-line text-lg font-extrabold text-ink disabled:opacity-40"
+            >
+              −
+            </button>
+            <span className="display w-8 text-center text-2xl tabular-nums">{people}</span>
+            <button
+              type="button"
+              aria-label="Una persona más"
+              onClick={() => setCount(people + 1)}
+              disabled={people >= 20}
+              className="focus-ring h-10 w-10 rounded-full border-2 border-line text-lg font-extrabold text-ink disabled:opacity-40"
+            >
+              +
+            </button>
+          </div>
+        </div>
+        <ul className="max-h-72 space-y-2 overflow-y-auto">
+          {shares.map((amount, i) => (
+            <li
+              key={i}
+              className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-2.5"
+            >
+              <span className="text-sm text-ink">
+                Persona {i + 1} ·{" "}
+                <strong className="tabular-nums">{money(amount, currency)}</strong>
+              </span>
+              <div className="flex gap-1">
+                {(["efectivo", "tarjeta"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={methods[i] === m}
+                    onClick={() =>
+                      setMethods((prev) => prev.map((v, j) => (j === i ? m : v)))
+                    }
+                    className={cx(
+                      "focus-ring rounded-full px-3 py-1.5 text-xs font-extrabold transition",
+                      methods[i] === m ? "bg-matcha-deep text-paper" : "bg-cream text-muted hover:text-ink",
+                    )}
+                  >
+                    {m === "efectivo" ? "💵 Efectivo" : "💳 Tarjeta"}
+                  </button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="rounded-2xl bg-matcha-mist px-4 py-3 text-sm tabular-nums text-ink">
+          💳 Tarjeta <strong>{money(card, currency)}</strong> · 💵 Efectivo{" "}
+          <strong>{money(cash, currency)}</strong>
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button onClick={() => onApply(card, cash)}>Aplicar</Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

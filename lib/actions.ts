@@ -59,7 +59,7 @@ export async function refreshState(): Promise<ActionResult<undefined>> {
 
 /* -------------------------------- Punto de venta ----------------------------- */
 
-const PAYMENTS: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago"];
+const PAYMENTS: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago", "mixto"];
 const SERVICE_MODES: ServiceMode[] = ["aqui", "llevar"];
 const TEMPERATURES = ["caliente", "frio"] as const;
 const SWEETNESS = [0, 25, 50, 75, 100];
@@ -127,6 +127,12 @@ export async function checkout(
           payload.cashReceived === undefined || payload.cashReceived === null
             ? null
             : reqNumber(payload.cashReceived, "El efectivo recibido"),
+        // Sólo en pago dividido. Que sea mayor a cero y menor que el total lo
+        // valida `create_order`, que es quien conoce el total de verdad.
+        cardAmount:
+          payload.payment === "mixto"
+            ? reqNumber(payload.cardAmount, "La parte con tarjeta", { min: 0.01 })
+            : null,
       },
       p_staff_id: staff.id,
     });
