@@ -32,7 +32,7 @@ Convenciones:
 **Cuatro cosas que el sistema hace solo cada vez que se cobra:** crea la comanda con su folio, descuenta los insumos según la receta del producto (si Inventario está encendido), separa la propina del consumo y actualiza el resumen, los reportes y el corte de caja.
 
 **Lo que más se pregunta y su respuesta corta:**
-- «No me deja cobrar»: casi siempre es una de estas cuatro cosas: (1) la caja del día ya está cerrada (corte hecho), (2) el pago es en efectivo y falta capturar «Recibido» o tocar «Exacto», (3) el ticket está vacío, (4) la propina escrita pasa del 100 %. Ver sección 6 (lista de revisión).
+- «No me deja cobrar»: casi siempre es una de estas cuatro cosas: (1) la caja del día ya está cerrada (corte hecho), (2) el pago es en efectivo y falta escribir «¿Con cuánto paga?», (3) el ticket está vacío, (4) la propina escrita pasa del 100 %. Ver sección 6 (lista de revisión).
 - «No puedo entrar a un módulo»: sale un candado 🔒 porque ese módulo es solo para administradores. Un administrador puede cambiar el rol en Ajustes → Equipo.
 - «Cobré mal»: un administrador cancela el ticket (Comandas o Administración de pedidos) mientras el corte de ese día no esté hecho.
 - «Se me olvidó registrar un día»: el sistema no permite registrar ventas ni cortes de fechas pasadas. Ver sección 18.1.
@@ -159,10 +159,10 @@ Dónde quedó lo que mostraba:
 **Fase 2 · Ticket final y pago**
 - A la izquierda queda el ticket final (solo lectura; para cambiarlo, «← Editar orden») con subtotal, descuento, propina y total. A la derecha, el cobro: arriba el **total a cobrar en grande** y debajo:
 1. **¿Dónde se consume?** Elige «Para aquí» o «Para llevar». Ver 5.4: no es un detalle estético.
-2. **Método de pago**, justo debajo: dos botones grandes, «Efectivo» y «Tarjeta» (viene en Efectivo). Mercado Pago ya no se ofrece en la caja (las ventas viejas con ese método siguen en reportes y cortes).
-3. Si es **Efectivo**: escribe en «Recibido» lo que entregó el cliente, toca «Exacto» (a un lado del campo) si pagó justo, o toca uno de los **billetes rápidos** ($50, $100, $200, $500, $1,000; solo salen los que cubren el total, máximo cuatro). Debajo hay un recuadro grande con el cambio: sin monto dice «¿Con cuánto paga?»; con monto suficiente dice «Pagó $X · Su cambio» y el cambio en grande (también aparece dentro del recuadro del total); si lo recibido es menor que el total, el recuadro se pone rojo con «Faltan $X» y **no deja cobrar**.
-4. **Descuento** (opcional): escribe el porcentaje en el campo «Descuento» (vacío = sin descuento). «Quitar» lo borra. Si pasa de 100 % se aplica 100 % y lo avisa. En el ticket queda como «Descuento N%». Ya no hay botones de promoción fijos. Si se aplica después de capturar el efectivo, el cambio se recalcula solo.
-5. **Propina**: «Sin propina» (viene así por omisión), 10 %, 15 %, 20 %, o escribe otro porcentaje en «Otro %». También recalcula el cambio.
+2. **Método de pago**: dos botones grandes, «Efectivo» y «Tarjeta» (viene en Efectivo). Mercado Pago ya no se ofrece en la caja (las ventas viejas con ese método siguen en reportes y cortes).
+3. **Descuento** (opcional): escribe el porcentaje en el campo «Descuento» (vacío = sin descuento). «Quitar» lo borra. Si pasa de 100 % se aplica 100 % y lo avisa. En el ticket queda como «Descuento N%». Ya no hay botones de promoción fijos.
+4. **Propina**: «Sin propina» (viene así por omisión), 10 %, 15 %, 20 %, o escribe otro porcentaje en «Otro %».
+5. **¿Con cuánto paga?** (solo si es Efectivo, al final, justo arriba de «Cobrar»): una sola casilla donde se escribe lo que entregó el cliente. En cuanto se escribe, debajo aparece **«Cambio $X»** en grande. Si es menos que el total, el recuadro se pone rojo con «Faltan $X» y **no deja cobrar**. Si el cliente paga justo, se escribe el mismo monto del total (el cambio sale $0). Ya no hay botón «Exacto» ni billetes rápidos, y el cambio ya no sale en el recuadro del total.
 6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada» y el total, con los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
 
 ### 5.3 Cómo se calcula el total
@@ -216,7 +216,7 @@ Dónde quedó lo que mostraba:
 Revisar en este orden:
 1. **¿Hay una franja ámbar arriba que dice «La caja de hoy está cerrada»?** El corte de hoy ya se registró. Un administrador debe entrar a Corte de caja y pulsar «Reabrir turno». (Después habrá que hacer el corte otra vez.)
 2. **¿El ticket tiene productos?** Sin renglones el botón «Cobrar» está desactivado.
-3. **¿El pago es en efectivo?** El botón se activa hasta que «Recibido» sea igual o mayor que el total. Toca «Exacto» si el cliente pagó justo. Si dice «Faltan $X» en rojo, falta dinero o falta capturar el monto.
+3. **¿El pago es en efectivo?** El botón se activa hasta que «¿Con cuánto paga?» sea igual o mayor que el total. Si el cliente pagó justo, escribe el mismo monto del total. Si dice «Faltan $X» en rojo, falta dinero o falta capturar el monto.
 4. **¿Escribiste un porcentaje de propina mayor a 100?** Corrige el porcentaje: el máximo es 100 %.
 5. **¿Aparece «Guardando…» / «Cobrando…»?** Hay otra acción en proceso; espera a que termine.
 6. **¿La lista de productos está vacía?** Faltan productos activos: administrador → Productos.
