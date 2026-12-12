@@ -825,10 +825,6 @@ export function PosModule() {
 
   const change = Math.round((received - total) * 100) / 100;
 
-  // Billetes con los que suelen pagar; solo se ofrecen los que cubren el total
-  // y, como máximo, cuatro. Si el total pasa de $1,000 no hay atajo.
-  const quickBills = [50, 100, 200, 500, 1000].filter((b) => b >= total).slice(0, 4);
-
   /*
    * Pantalla de cobro: el total como protagonista, controles segmentados y los
    * dos métodos de pago como botones grandes para tocarlos sin fallar.
@@ -853,11 +849,6 @@ export function PosModule() {
             {discountAmount > 0 ? `Descuento −${money(discountAmount, currency)}` : ""}
             {discountAmount > 0 && tip > 0 ? " · " : ""}
             {tip > 0 ? `Propina +${money(tip, currency)}` : ""}
-          </p>
-        ) : null}
-        {activePayment === "efectivo" && cashReceived !== "" && cashOk ? (
-          <p className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-matcha-light px-4 py-1.5 text-sm font-extrabold text-ink">
-            Cambio <span className="display text-lg tabular-nums">{money(change, currency)}</span>
           </p>
         ) : null}
       </div>
@@ -890,9 +881,9 @@ export function PosModule() {
       </div>
 
       {/*
-       * Pago justo debajo de «¿Dónde se consume?»: al final de la pantalla el
-       * campo de efectivo quedaba fuera de vista en el iPad y el cambio no se
-       * veía. Descuento y propina van después y el cambio se recalcula solo.
+       * Orden pedido por TOMO: dónde se consume, método de pago, descuento,
+       * propina y al final «¿Con cuánto paga?» con el cambio. El efectivo va al
+       * último porque es lo último que pasa en la barra.
        */}
       <div>
         <p className="eyebrow">Método de pago</p>
@@ -926,101 +917,6 @@ export function PosModule() {
           })}
         </div>
 
-        {activePayment === "efectivo" ? (
-          <div className="mt-3 space-y-2">
-            {/* Recibido ocupa casi todo el ancho; «Exacto» al lado, más chico. */}
-            <div className="flex items-stretch gap-2">
-              <div className="relative flex-1">
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-muted"
-                >
-                  $
-                </span>
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  aria-label="Efectivo recibido"
-                  placeholder="Recibido"
-                  value={cashReceived}
-                  onChange={(e) => {
-                    const text = numericText(e.target.value);
-                    if (text !== null) setCashReceived(text);
-                  }}
-                  className="h-14 rounded-2xl !pl-9 text-lg font-extrabold"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setCashReceived(String(total))}
-                aria-pressed={cashReceived !== "" && received === total}
-                className={cx(
-                  "focus-ring w-28 shrink-0 rounded-2xl border-2 text-sm font-extrabold transition",
-                  cashReceived !== "" && received === total
-                    ? "border-matcha-deep bg-matcha-deep text-paper"
-                    : "border-line bg-white text-ink hover:border-matcha",
-                )}
-              >
-                Exacto
-              </button>
-            </div>
-            {/* Billetes rápidos: los que alcanzan a cubrir el total. */}
-            <div className="flex flex-wrap gap-2">
-              {quickBills.map((bill) => (
-                <button
-                  key={bill}
-                  type="button"
-                  onClick={() => setCashReceived(String(bill))}
-                  aria-pressed={cashReceived !== "" && received === bill}
-                  className={cx(
-                    "focus-ring min-w-[4.5rem] flex-1 rounded-full border-2 px-3 py-2 text-sm font-extrabold tabular-nums transition",
-                    cashReceived !== "" && received === bill
-                      ? "border-matcha-deep bg-matcha-deep text-paper"
-                      : "border-line bg-white text-ink hover:border-matcha",
-                  )}
-                >
-                  {money(bill, currency)}
-                </button>
-              ))}
-            </div>
-
-            {/* El cambio, grande y en vivo: es lo que se le regresa al cliente. */}
-            {cart.length ? (
-              <div
-                aria-live="polite"
-                className={cx(
-                  "flex items-center justify-between rounded-2xl border-2 px-5 py-4",
-                  cashReceived === ""
-                    ? "border-dashed border-line bg-cream/60"
-                    : cashOk
-                      ? "border-matcha-deep bg-matcha-mist"
-                      : "border-danger bg-danger/10",
-                )}
-              >
-                <span className="text-sm font-extrabold text-ink">
-                  {cashReceived === ""
-                    ? "¿Con cuánto paga?"
-                    : cashOk
-                      ? `Pagó ${money(received, currency)} · Su cambio`
-                      : "Faltan"}
-                </span>
-                <span
-                  className={cx(
-                    "display text-3xl tabular-nums",
-                    cashReceived !== "" && !cashOk ? "text-danger" : "text-ink",
-                  )}
-                >
-                  {cashReceived === ""
-                    ? "—"
-                    : cashOk
-                      ? money(change, currency)
-                      : money(Math.round((total - received) * 100) / 100, currency)}
-                </span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
       </div>
 
       {/* Descuento: solo se escribe el porcentaje (vacío = sin descuento). */}
@@ -1124,6 +1020,57 @@ export function PosModule() {
               .
             </p>
           )}
+        </div>
+      ) : null}
+
+      {activePayment === "efectivo" ? (
+        <div>
+          <p className="eyebrow">¿Con cuánto paga?</p>
+          <div className="relative mt-2">
+            <span
+              aria-hidden
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-muted"
+            >
+              $
+            </span>
+            <Input
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              aria-label="Con cuánto paga"
+              placeholder="Con cuánto paga"
+              value={cashReceived}
+              onChange={(e) => {
+                const text = numericText(e.target.value);
+                if (text !== null) setCashReceived(text);
+              }}
+              className="h-14 rounded-2xl !pl-9 text-lg font-extrabold"
+            />
+          </div>
+          {/* El cambio aparece en cuanto se escribe el monto. */}
+          {cart.length && cashReceived !== "" ? (
+            <div
+              aria-live="polite"
+              className={cx(
+                "mt-2 flex items-center justify-between rounded-2xl border-2 px-5 py-3",
+                cashOk ? "border-matcha-deep bg-matcha-mist" : "border-danger bg-danger/10",
+              )}
+            >
+              <span className="text-sm font-extrabold text-ink">
+                {cashOk ? "Cambio" : "Faltan"}
+              </span>
+              <span
+                className={cx(
+                  "display text-3xl tabular-nums",
+                  cashOk ? "text-ink" : "text-danger",
+                )}
+              >
+                {cashOk
+                  ? money(change, currency)
+                  : money(Math.round((total - received) * 100) / 100, currency)}
+              </span>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
