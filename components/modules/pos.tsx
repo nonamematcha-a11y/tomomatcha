@@ -1245,7 +1245,9 @@ export function PosModule() {
         onApply={(card) => {
           setPayment("mixto");
           setCardSplit(String(card));
-          setCashReceived("");
+          // La parte en efectivo queda capturada justa para poder cobrar de
+          // inmediato; si pagan con más, se cambia el monto y sale el cambio.
+          setCashReceived(String(Math.round((total - card) * 100) / 100));
           setSplitPayOpen(false);
         }}
       />
@@ -1261,7 +1263,8 @@ export function PosModule() {
             setPayment(card > 0 ? "tarjeta" : "efectivo");
             setCardSplit("");
           }
-          setCashReceived("");
+          // Igual que en Dividir pago: el efectivo queda justo y se puede cobrar.
+          setCashReceived(cash > 0 ? String(cash) : "");
           setSplitBillOpen(false);
         }}
       />
