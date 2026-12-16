@@ -182,7 +182,7 @@ Dónde quedó lo que mostraba:
 - Los precios no se pueden editar en la caja. El servidor los vuelve a leer del menú al cobrar (precio del producto, cargo de la leche, precio de los extras). Para cambiar un precio hay que hacerlo en Productos (administrador).
 
 ### 5.4 Para aquí, aquí en plástico o para llevar (importa para el inventario)
-«¿Dónde se consume?» tiene tres opciones (viene en «Para llevar»):
+«¿Dónde se consume?» tiene tres opciones, con etiqueta corta en la caja («Aquí», «Aquí plástico», «Llevar»; viene en «Llevar»):
 - **🍽️ Para aquí**: se sirve en vidrio o loza. **No se descuenta nada de empaque.** Debajo dice «No se descuenta empaque: se sirve en vidrio o loza.»
 - **🥤 Aquí en plástico**: se sirve aquí en vaso de plástico con popote. Se descuenta el empaque **excepto** lo marcado como «No va en Para aquí en plástico» (tapas y porta vasos). Debajo dice «Se descuentan vaso y popote, sin tapa.»
 - **🛍️ Para llevar**: se descuenta todo el empaque de la receta (vaso, tapa, popote). Debajo dice «Se descuentan vasos, tapas y demás empaque.»
