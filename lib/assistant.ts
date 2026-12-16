@@ -88,6 +88,7 @@ const SCREENS: [prefix: string, name: string][] = [
   ["/reportes", "Reportes"],
   ["/clientes", "Clientes y lealtad"],
   ["/pedidos", "Administración de pedidos"],
+  ["/frecuentes", "Clientes frecuentes"],
   ["/corte", "Corte de caja"],
   ["/ajustes", "Ajustes"],
 ];

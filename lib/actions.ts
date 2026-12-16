@@ -15,7 +15,7 @@ import {
   type QueryResult,
 } from "./action-utils";
 import { requireAdmin, requireStaff } from "./auth";
-import { loadSalesHistory, loadSettingsRow } from "./data";
+import { loadFrequentCustomers, loadSalesHistory, loadSettingsRow } from "./data";
 import { dayKey } from "./format";
 import { db, num } from "./supabase";
 import type { MovementReasonDb } from "./database.types";
@@ -29,6 +29,7 @@ import {
   type OrderStatus,
   type PaymentMethod,
   type SalesHistory,
+  type FrequentCustomer,
   type SalesHistoryFilters,
   type ServiceMode,
   PROJECTION_DAYS,
@@ -1184,4 +1185,13 @@ export async function applyInventoryImport(
 
     return { updated, created, counted };
   });
+}
+
+/**
+ * Clientes que vuelven, agrupados por el nombre del ticket. Es una consulta:
+ * no cambia nada, así que va por `query`. La ve todo el equipo, porque sirve
+ * en la barra para saber qué pide alguien que viene seguido.
+ */
+export async function frequentCustomers(): Promise<QueryResult<FrequentCustomer[]>> {
+  return query(requireStaff, () => loadFrequentCustomers());
 }

@@ -753,6 +753,15 @@ Reordenar productos (solo categorías se reordenan), duplicar un producto, cambi
 
 ---
 
+## 14.5 CLIENTES FRECUENTES [Todos]
+
+Menú: Administración > **«Clientes frecuentes»** (para el empleado aparece en el menú aunque no vea el resto de Administración). Sirve para saber qué pide normalmente alguien que viene seguido y ver el top de clientes.
+- **De dónde sale**: del nombre que se escribe al cobrar en «¿A nombre de?». No hay que dar de alta a nadie. Junta los tickets de los **últimos 180 días** que tengan nombre y que no estén cancelados, agrupados por nombre **sin distinguir mayúsculas ni acentos** («sofía», «Sofia» y «SOFÍA» son la misma persona). Por eso hay que escribir **nombre y apellido**: «Sofía» sola junta a todas las Sofías.
+- **Qué muestra cada tarjeta**: el nombre (como se escribió la última vez), «Última vez» con la fecha, número de **visitas** y cuánto ha gastado; **«Lo que más pide»** (hasta tres productos, el primero resaltado, con cuántas veces) y **«Última vez:»** con lo que pidió en su visita más reciente.
+- **Orden**: de más visitas a menos; empate, la visita más reciente primero. Los tres primeros llevan 🥇🥈🥉 (si no se está buscando).
+- Arriba: buscador «Buscar por nombre» (sin acentos ni mayúsculas) y «Actualizar». Debajo del buscador: cuántos nombres hay y cuántos tienen dos visitas o más. Se muestran hasta 100 tarjetas; para encontrar a alguien más, búscalo.
+- No es el programa de lealtad: no da puntos ni tarjeta. No se puede editar ni borrar a un cliente aquí; si un nombre se escribió mal en un ticket, ese ticket queda como otra persona.
+
 ## 15. CLIENTES Y LEALTAD — NO DISPONIBLE EN LA VERSIÓN ACTUAL
 
 **Estado actual:** el programa de lealtad está construido pero **oculto en la interfaz**. Si el CONTEXTO EN VIVO dice «OCULTO», esto es lo que aplica:

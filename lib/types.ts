@@ -734,3 +734,25 @@ export interface SalesHistory {
   limit: number;
   offset: number;
 }
+
+/* --------------------------- Clientes frecuentes --------------------------- */
+
+/**
+ * Quien vuelve seguido, armado con el nombre que se escribe en «¿A nombre
+ * de?» al cobrar. No es la base de clientes de lealtad: es lo que ya queda en
+ * cada ticket, agrupado por nombre (sin distinguir mayúsculas ni acentos).
+ */
+export interface FrequentCustomer {
+  /** Nombre como se escribió la última vez. */
+  name: string;
+  visits: number;
+  spent: number;
+  lastVisit: string;
+  /** Lo que más pide, de más a menos. */
+  favorites: { name: string; qty: number }[];
+  /** Lo que pidió la última vez. */
+  lastOrder: { name: string; qty: number }[];
+}
+
+/** Ventana del historial de clientes frecuentes, en días. */
+export const FREQUENT_DAYS = 180;
