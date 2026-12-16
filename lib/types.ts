@@ -337,6 +337,18 @@ export interface CashClose {
   orders: number;
   notes?: string;
   closedBy: string;
+  /** Gastos pagados con efectivo del cajón ese día (`…0022`). */
+  expenses: number;
+}
+
+/** Dinero que salió del cajón durante el día (`…0022_gastos_efectivo.sql`). */
+export interface CashExpense {
+  id: string;
+  dateKey: string;
+  amount: number;
+  concept: string;
+  createdAt: string;
+  createdBy: string;
 }
 
 export interface FeatureFlags {
@@ -385,6 +397,8 @@ export interface AppState {
   todayShift: ShiftOpen | null;
   /** Todos los turnos de hoy, del primero al último. */
   todayShifts: ShiftOpen[];
+  /** Gastos en efectivo de hoy; restan del efectivo esperado en el cajón. */
+  todayExpenses: CashExpense[];
   /** Últimos tickets borrados; sólo se envían a administradores. */
   deletions: OrderDeletion[];
   /** Configuración de infraestructura visible para la interfaz */

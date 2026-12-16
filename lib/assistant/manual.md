@@ -242,7 +242,8 @@ Cabecera: «Corte de caja». Cuatro tarjetas de resumen:
 - **Venta total del día**: suma de todos los tickets del día no cancelados, con propina (dice cuánta propina incluye).
 - **Ventas en efectivo**: lo cobrado en efectivo (incluye la propina en efectivo y la parte en efectivo de los pagos divididos).
 - **Ventas con tarjeta**: lo cobrado con tarjeta, incluida la parte con tarjeta de los pagos divididos. Un ticket con pago dividido cuenta en los dos renglones. Si algún ticket viejo quedó como «Mercado Pago», se suma aquí, porque la terminal de Mercado Pago cobra con tarjeta.
-- **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
+- **Gastos en efectivo** (recuadro «🧾 Gastos en efectivo», en Corte de caja y en la ventana «Cerrar día»): si durante el día salió dinero del cajón para pagar algo (hielo, garrafón, un proveedor), se toca **«+ Registrar gasto»**, se escribe en qué se gastó y el monto, y **«Guardar»**. Cualquier persona activa puede registrarlo. Cada gasto se lista con hora y quién lo anotó, y tiene «Quitar» por si se capturó mal. Con el día cerrado ya no se puede agregar ni quitar. Los gastos **restan** del efectivo esperado; en la conciliación aparece «Gastos en efectivo −$X». En el cambio de turno se restan los gastos registrados durante ese turno. El corte guarda el total de gastos aparte.
+- **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo − gastos en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
 
 En «Cierre de hoy», **«Conciliación de efectivo»**: Fondo de apertura (el del primer turno del día), Ventas en efectivo, Propina en efectivo (si hubo) y **Efectivo esperado en caja**. A la derecha, «Ventas del día por forma de pago» con Efectivo y Tarjeta.
 

@@ -39,6 +39,7 @@ import type {
 } from "./types";
 import type {
   ShiftOpenRow,
+  CashExpenseRow,
   OrderDeletionRow,
   CashCloseRow,
   CategoryRow,
@@ -73,6 +74,8 @@ const CUSTOMER_LIMIT = 1000;
 const CASH_CLOSE_LIMIT = 60;
 /** Tickets borrados que se muestran en Administración de pedidos. */
 const DELETION_LIMIT = 50;
+/** Gastos recientes; sólo se muestran los de hoy, pero así no depende de la zona horaria. */
+const EXPENSE_LIMIT = 100;
 const PREPARED_LIMIT = 200;
 
 /* ------------------------------- Traductores -------------------------------- */
@@ -206,6 +209,7 @@ function toCashClose(row: CashCloseRow): CashClose {
     orders: row.orders_count,
     notes: row.notes ?? undefined,
     closedBy: row.closed_by_name || "Equipo",
+    expenses: num(row.expenses ?? 0),
   };
 }
 
@@ -523,6 +527,7 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     staffRows,
     deletions,
     shiftOpens,
+    expenses,
   ] = await Promise.all([
     supabase
       .from("ingredients")
@@ -582,6 +587,12 @@ export async function loadAppState(me: Staff): Promise<AppState> {
       .select("*")
       .order("opened_at", { ascending: false })
       .limit(20),
+    // Gastos de los últimos días; abajo se quedan los de `todayKey`.
+    supabase
+      .from("cash_expenses")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(EXPENSE_LIMIT),
   ]);
 
   if (ingredients.error) {
@@ -614,6 +625,9 @@ export async function loadAppState(me: Staff): Promise<AppState> {
       `No se pudo leer la bitácora de borrados: ${deletions.error.message}`,
     );
   }
+  if (expenses.error) {
+    throw new Error(`No se pudieron leer los gastos: ${expenses.error.message}`);
+  }
   if (staffRows.error) {
     throw new Error(`No se pudo leer el equipo: ${staffRows.error.message}`);
   }
@@ -640,6 +654,17 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     todayKey,
     todayShifts,
     todayShift: todayShifts.find((t) => t.closedAt === null) ?? null,
+    todayExpenses: ((expenses.data ?? []) as CashExpenseRow[])
+      .filter((r) => r.date_key === todayKey)
+      .map((r) => ({
+        id: r.id,
+        dateKey: r.date_key,
+        amount: num(r.amount),
+        concept: r.concept,
+        createdAt: r.created_at,
+        createdBy: r.created_by_name || "Equipo",
+      }))
+      .sort((x, y) => x.createdAt.localeCompare(y.createdAt)),
     me,
     role: me.role,
     settings,

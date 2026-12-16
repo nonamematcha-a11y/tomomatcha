@@ -740,6 +740,37 @@ export async function closeCash(
 }
 
 /**
+ * Registra dinero que salió del cajón (una compra, un pago a proveedor). Lo
+ * puede hacer cualquier persona activa, como cerrar el día: es quien está en
+ * la barra la que paga. Resta del efectivo esperado del cierre y del turno.
+ */
+export async function registerExpense(
+  amount: number,
+  concept: string,
+): Promise<ActionResult<undefined>> {
+  return run(requireStaff, async (staff) => {
+    const { error } = await db().rpc("register_expense", {
+      p_amount: reqNumber(amount, "El monto del gasto", { min: 0.01, max: 1_000_000 }),
+      p_concept: reqText(concept, "En qué se gastó", 120),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/** Quita un gasto capturado por error, mientras el día no se haya cerrado. */
+export async function deleteExpense(id: string): Promise<ActionResult<undefined>> {
+  return run(requireStaff, async () => {
+    const { error } = await db().rpc("delete_expense", {
+      p_id: reqId(id, "El gasto"),
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
  * Inicia el día con el fondo de caja contado. Cualquier persona activa del
  * equipo puede abrir (quien llega primero abre la tienda); cerrar sigue siendo
  * de administradores.
