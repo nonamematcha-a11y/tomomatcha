@@ -45,7 +45,7 @@ const NAV: NavItem[] = [
       ]
     : []),
   { href: "/frecuentes", label: "Clientes frecuentes", short: "Clientes", icon: "clientes", employee: true },
-  { href: "/pedidos", label: "Administración de pedidos", short: "Pedidos", icon: "comandas", employee: false },
+  { href: "/pedidos", label: "Administración de pedidos", short: "Pedidos", icon: "comandas", employee: true },
   { href: "/corte", label: "Corte de caja", short: "Corte", icon: "corte", employee: true },
   { href: "/ajustes", label: "Ajustes", short: "Ajustes", icon: "ajustes", employee: true },
 ];

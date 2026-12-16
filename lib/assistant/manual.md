@@ -80,7 +80,9 @@ Convenciones:
 | Productos: precios, recetas, categorías, leches, extras, fotos, crear y borrar | No | Sí |
 | Productos preparados (caducidades) | No | Sí |
 | Reportes e histórico de ventas, descargar CSV | No | Sí |
-| Administración de pedidos (quitar renglones, borrar tickets) | No | Sí |
+| Administración de pedidos: consultar tickets de los últimos días | Sí | Sí |
+| Administración de pedidos: agregar, cambiar cantidades, quitar renglones, borrar tickets | No | Sí |
+| Clientes frecuentes | Sí | Sí |
 | Corte de caja: hacer el corte del día | Sí | Sí |
 | Corte de caja: reabrir el turno y ver cortes anteriores | No | Sí |
 | Ajustes (negocio, módulos, equipo, logo) | No | Sí |
@@ -426,7 +428,9 @@ Comandas carga los últimos ~9 días de ventas más todos los pedidos abiertos d
 
 ---
 
-## 11. ADMINISTRACIÓN DE PEDIDOS — corregir y borrar [Solo administradores]
+## 11. ADMINISTRACIÓN DE PEDIDOS — corregir y borrar [Consultar: todos; corregir y borrar: solo administradores]
+
+**Empleado**: entra a la misma ruta, pero la pantalla se llama «Tickets» con encabezado «Consulta». Ve la lista de tickets de los últimos días con el selector de día, los totales y el detalle de cada ticket (productos, precio, pago con los montos si fue mixto, descuento). **No** ve «Borrar ticket», «Quitar», los contadores de cantidad, «Agregar producto» ni la bitácora de «Tickets borrados». Para corregir algo debe pedírselo a quien tiene la cuenta de administrador.
 
 Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve para corregir capturas: agregar un producto que faltó, cambiar cantidades, quitar un producto suelto o borrar el ticket completo.
 
