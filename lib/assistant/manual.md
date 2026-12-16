@@ -80,7 +80,9 @@ Convenciones:
 | Productos: precios, recetas, categorías, leches, extras, fotos, crear y borrar | No | Sí |
 | Productos preparados (caducidades) | No | Sí |
 | Reportes e histórico de ventas, descargar CSV | No | Sí |
-| Administración de pedidos (quitar renglones, borrar tickets) | No | Sí |
+| Administración de pedidos: consultar tickets de los últimos días | Sí | Sí |
+| Administración de pedidos: agregar, cambiar cantidades, quitar renglones, borrar tickets | No | Sí |
+| Clientes frecuentes | Sí | Sí |
 | Corte de caja: hacer el corte del día | Sí | Sí |
 | Corte de caja: reabrir el turno y ver cortes anteriores | No | Sí |
 | Ajustes (negocio, módulos, equipo, logo) | No | Sí |
@@ -167,7 +169,7 @@ Dónde quedó lo que mostraba:
   - **«💵💳 Dividir pago»**: para cuando el cliente paga una parte con tarjeta y el resto en efectivo. Se escribe solo la parte **con tarjeta**; el efectivo se calcula solo (total menos tarjeta). La tarjeta debe ser mayor a $0 y menor que el total (si todo es con tarjeta, se elige Tarjeta). «Aplicar» deja el método en **pago dividido**: los botones Efectivo y Tarjeta se desmarcan y aparece un recuadro verde «Pago dividido · Tarjeta $X · Efectivo $Y» con «Quitar». «¿Con cuánto paga? · efectivo $Y» queda lleno con la parte en efectivo justa, así que se puede cobrar de inmediato; si el cliente entrega más, se cambia el monto y sale el cambio de esa parte. En la terminal se cobra solo la parte con tarjeta.
   - **«👥 Dividir cuenta»**: reparte el total en partes iguales entre 2 y 20 personas (botones − y +; si sobran centavos van a la primera persona). Cada persona tiene «💵 Efectivo» o «💳 Tarjeta». Abajo se ve cuánto suma cada lado. «Aplicar» deja el ticket en Efectivo si todos pagan en efectivo, en Tarjeta si todos pagan con tarjeta, o en pago dividido con la suma de cada lado. La parte en efectivo queda capturada justa en «¿Con cuánto paga?». Sigue siendo **un solo ticket**; la división es del pago.
   - Si después del pago dividido se cambia el descuento o la propina y la parte con tarjeta ya no es menor que el total, aparece un aviso rojo y no deja cobrar hasta ajustarlo en «Dividir pago».
-  - En el ticket el método sale como **«Mixto»** («Efectivo y tarjeta»). En el corte, en el cambio de turno, en Inicio y en Reportes cada parte se suma a su método: la parte en efectivo al efectivo esperado del cajón y la parte con tarjeta a tarjeta. Por eso un ticket mixto cuenta en las dos columnas. La propina de un ticket mixto se reparte en proporción para saber cuánta quedó en el cajón. En el filtro del histórico, un ticket mixto aparece tanto en Efectivo como en Tarjeta.
+  - En el ticket el método sale como **«Mixto»** («Efectivo y tarjeta») y se ve cuánto fue de cada uno: en la comanda («💳 Tarjeta $X · 💵 Efectivo $Y»), en Administración de pedidos («Mixto (💳 $X · 💵 $Y)») y en el histórico de Reportes. En el corte, en el cambio de turno, en Inicio y en Reportes cada parte se suma a su método: la parte en efectivo al efectivo esperado del cajón y la parte con tarjeta a tarjeta. Por eso un ticket mixto cuenta en las dos columnas. La propina de un ticket mixto se reparte en proporción para saber cuánta quedó en el cajón. En el filtro del histórico, un ticket mixto aparece tanto en Efectivo como en Tarjeta.
 6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada» y el total, con los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
 
 ### 5.3 Cómo se calcula el total
@@ -179,9 +181,13 @@ Dónde quedó lo que mostraba:
 - La propina no puede pasar del 100 % del consumo. Si se escribe más, el sistema muestra «La propina no puede pasar del 100% del consumo.» y no deja cobrar.
 - Los precios no se pueden editar en la caja. El servidor los vuelve a leer del menú al cobrar (precio del producto, cargo de la leche, precio de los extras). Para cambiar un precio hay que hacerlo en Productos (administrador).
 
-### 5.4 Para aquí o para llevar (importa para el inventario)
-- **Para llevar** descuenta, además de los ingredientes, el **empaque** (vasos, tapas, popotes, bolsas: los insumos marcados «Es empaque»). En bebidas con frío/caliente, se descuenta el empaque de la temperatura elegida (vaso frío o vaso caliente, según la receta del producto).
-- **Para aquí** no descuenta empaque: se sirve en loza. Con Inventario encendido y empaque registrado, el ticket lo recuerda con una línea: «Se descuentan vasos, tapas y demás empaque.» o «No se descuenta empaque: se sirve en loza.»
+### 5.4 Para aquí, aquí en plástico o para llevar (importa para el inventario)
+«¿Dónde se consume?» tiene tres opciones, con etiqueta corta en la caja («Aquí», «Aquí plástico», «Llevar»; viene en «Llevar»):
+- **🍽️ Para aquí**: se sirve en vidrio o loza. **No se descuenta nada de empaque.** Debajo dice «No se descuenta empaque: se sirve en vidrio o loza.»
+- **🥤 Aquí en plástico**: se sirve aquí en vaso de plástico con popote. Se descuenta el empaque **excepto** lo marcado como «No va en Para aquí en plástico» (tapas y porta vasos). Debajo dice «Se descuentan vaso y popote, sin tapa.»
+- **🛍️ Para llevar**: se descuenta todo el empaque de la receta (vaso, tapa, popote). Debajo dice «Se descuentan vasos, tapas y demás empaque.»
+El empaque es cualquier insumo marcado «Empaque para llevar» en Inventario. Dentro del empaque, la marca «No va en Para aquí en plástico» (🧢) es para tapas y porta vasos; al actualizar el sistema se marcaron solos los insumos de empaque cuyo nombre empieza con «Tapa» o «Porta vaso». En la comanda y en los tickets se ve «Aquí», «Aquí plástico» o «Llevar». Editar, quitar productos o cancelar respetan el modo con el que se cobró.
+- En bebidas con frío/caliente, se descuenta el empaque de la temperatura elegida (vaso frío o vaso caliente, según la receta del producto).
 - La caja siempre arranca en «Para llevar» y **vuelve a «Para llevar» después de cada venta**. Es a propósito: si el cajero olvida cambiarlo, el sistema descuenta empaque de más y no de menos, que es el error más barato de corregir en el conteo.
 
 ### 5.5 Qué ocurre al cobrar (todo junto o nada)
@@ -242,7 +248,8 @@ Cabecera: «Corte de caja». Cuatro tarjetas de resumen:
 - **Venta total del día**: suma de todos los tickets del día no cancelados, con propina (dice cuánta propina incluye).
 - **Ventas en efectivo**: lo cobrado en efectivo (incluye la propina en efectivo y la parte en efectivo de los pagos divididos).
 - **Ventas con tarjeta**: lo cobrado con tarjeta, incluida la parte con tarjeta de los pagos divididos. Un ticket con pago dividido cuenta en los dos renglones. Si algún ticket viejo quedó como «Mercado Pago», se suma aquí, porque la terminal de Mercado Pago cobra con tarjeta.
-- **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
+- **Gastos en efectivo** (recuadro «🧾 Gastos en efectivo», en Corte de caja y en la ventana «Cerrar día»): si durante el día salió dinero del cajón para pagar algo (hielo, garrafón, un proveedor), se toca **«+ Registrar gasto»**, se escribe en qué se gastó y el monto, y **«Guardar»**. Cualquier persona activa puede registrarlo. Cada gasto se lista con hora y quién lo anotó, y tiene «Quitar» por si se capturó mal. Con el día cerrado ya no se puede agregar ni quitar. Los gastos **restan** del efectivo esperado; en la conciliación aparece «Gastos en efectivo −$X». En el cambio de turno se restan los gastos registrados durante ese turno. El corte guarda el total de gastos aparte.
+- **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo − gastos en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
 
 En «Cierre de hoy», **«Conciliación de efectivo»**: Fondo de apertura (el del primer turno del día), Ventas en efectivo, Propina en efectivo (si hubo) y **Efectivo esperado en caja**. A la derecha, «Ventas del día por forma de pago» con Efectivo y Tarjeta.
 
@@ -394,7 +401,7 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 - Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale primero, **grande, en mayúsculas y resaltado en amarillo**, para llamarlo al entregar.
 - Debajo, la etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
 - Renglones: cantidad × producto con su importe a la derecha y, debajo, el desglose con los precios del momento del cobro (producto, leche «sin costo» o «+$X», cada extra «+$X» y «$precio × N» si hay más de uno). Luego «Sin azúcar» o «N% dulzor» y «Caliente» o «Frío». Las notas del cajero salen en cursiva con 📝.
-- Pie: total; si hubo propina, «incluye $X de propina»; el método de pago.
+- Pie: total; si hubo propina, «incluye $X de propina»; si hubo descuento, «· descuento N% (−$X)»; el método de pago. Si el pago fue dividido, debajo sale un recuadro verde «💳 Tarjeta $X · 💵 Efectivo $Y» con cuánto fue de cada uno.
 
 ### 10.3 Cómo avanza un pedido
 1. **Por hacer** → botón **«Marcar entregado»**.
@@ -421,7 +428,9 @@ Comandas carga los últimos ~9 días de ventas más todos los pedidos abiertos d
 
 ---
 
-## 11. ADMINISTRACIÓN DE PEDIDOS — corregir y borrar [Solo administradores]
+## 11. ADMINISTRACIÓN DE PEDIDOS — corregir y borrar [Consultar: todos; corregir y borrar: solo administradores]
+
+**Empleado**: entra a la misma ruta, pero la pantalla se llama «Tickets» con encabezado «Consulta». Ve la lista de tickets de los últimos días con el selector de día, los totales y el detalle de cada ticket (productos, precio, pago con los montos si fue mixto, descuento). **No** ve «Borrar ticket», «Quitar», los contadores de cantidad, «Agregar producto» ni la bitácora de «Tickets borrados». Para corregir algo debe pedírselo a quien tiene la cuenta de administrador.
 
 Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve para corregir capturas: agregar un producto que faltó, cambiar cantidades, quitar un producto suelto o borrar el ticket completo.
 
@@ -544,6 +553,7 @@ Se abre al tocar un insumo. De arriba abajo:
 
 ### 12.4 Conteo físico (todo de una vez)
 «🧮 Conteo físico» abre la lista de **todos** los insumos, separada por sección (franjas del color de cada sección) y en orden alfabético dentro de cada una. Los que están por verificar llevan «Por verificar» y el dato original. Arriba dice «Captura la existencia física de cada insumo. Si coincide con el sistema, selecciona «✓ Coincide».»
+- **Peso del envase**: si el insumo tiene capturado «Peso del envase vacío» (en su ficha, al editarlo), su renglón muestra el botón **«⚖️ Peso con envase»** y un campo «envases» (viene en 1). Así se escribe lo que marca la báscula con todo y bolsa, bote o biberón, y el sistema resta el envase por cada uno pesado: aparece «= X netos». Si se toca el botón cambia a «Ya sin envase» y la cifra se guarda tal cual. «✓ Coincide» siempre usa la cifra del sistema, que ya es neta. Lo que se guarda es la cifra neta.
 - Cada insumo muestra «En sistema: X» y un campo «Conteo» con la unidad.
 - Si lo contado es igual a lo del sistema, **«✓ Coincide»** lo llena de un toque.
 - Al escribir sale la diferencia: «Coincide» (borde verde), «+N» o «−N» (borde naranja).
@@ -746,6 +756,15 @@ Tarjeta «Leches y extras de toda la carta» (opciones globales: valen para todo
 Reordenar productos (solo categorías se reordenan), duplicar un producto, cambiar precios en bloque, importar o exportar, programar disponibilidad por horario, más de una foto por producto, una cantidad de leche distinta por tipo de leche, ni deshacer un borrado. Los guardados de producto/extra no son una sola operación: si algo falla a medias, revisa la receta del producto.
 
 ---
+
+## 14.5 CLIENTES FRECUENTES [Todos]
+
+Menú: Administración > **«Clientes frecuentes»** (para el empleado aparece en el menú aunque no vea el resto de Administración). Sirve para saber qué pide normalmente alguien que viene seguido y ver el top de clientes.
+- **De dónde sale**: del nombre que se escribe al cobrar en «¿A nombre de?». No hay que dar de alta a nadie. Junta los tickets de los **últimos 180 días** que tengan nombre y que no estén cancelados, agrupados por nombre **sin distinguir mayúsculas ni acentos** («sofía», «Sofia» y «SOFÍA» son la misma persona). Por eso hay que escribir **nombre y apellido**: «Sofía» sola junta a todas las Sofías.
+- **Qué muestra cada tarjeta**: el nombre (como se escribió la última vez), «Última vez» con la fecha, número de **visitas** y cuánto ha gastado; **«Lo que más pide»** (hasta tres productos, el primero resaltado, con cuántas veces) y **«Última vez:»** con lo que pidió en su visita más reciente.
+- **Orden**: de más visitas a menos; empate, la visita más reciente primero. Los tres primeros llevan 🥇🥈🥉 (si no se está buscando).
+- Arriba: buscador «Buscar por nombre» (sin acentos ni mayúsculas) y «Actualizar». Debajo del buscador: cuántos nombres hay y cuántos tienen dos visitas o más. Se muestran hasta 100 tarjetas; para encontrar a alguien más, búscalo.
+- No es el programa de lealtad: no da puntos ni tarjeta. No se puede editar ni borrar a un cliente aquí; si un nombre se escribió mal en un ticket, ese ticket queda como otra persona.
 
 ## 15. CLIENTES Y LEALTAD — NO DISPONIBLE EN LA VERSIÓN ACTUAL
 

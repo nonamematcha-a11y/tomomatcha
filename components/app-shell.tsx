@@ -44,7 +44,8 @@ const NAV: NavItem[] = [
         } as NavItem,
       ]
     : []),
-  { href: "/pedidos", label: "Administración de pedidos", short: "Pedidos", icon: "comandas", employee: false },
+  { href: "/frecuentes", label: "Clientes frecuentes", short: "Clientes", icon: "clientes", employee: true },
+  { href: "/pedidos", label: "Administración de pedidos", short: "Pedidos", icon: "comandas", employee: true },
   { href: "/corte", label: "Corte de caja", short: "Corte", icon: "corte", employee: true },
   { href: "/ajustes", label: "Ajustes", short: "Ajustes", icon: "ajustes", employee: true },
 ];
@@ -66,7 +67,7 @@ interface NavGroup {
 const NAV_TOP = ["/inicio", "/pos", "/comandas", "/corte"];
 const NAV_GROUPS: NavGroup[] = [
   { id: "almacen", label: "Almacén", icon: "inventario", hrefs: ["/inventario", "/preparados", "/productos"] },
-  { id: "admin", label: "Administración", icon: "reportes", hrefs: ["/reportes", "/pedidos", "/clientes"] },
+  { id: "admin", label: "Administración", icon: "reportes", hrefs: ["/reportes", "/frecuentes", "/pedidos", "/clientes"] },
 ];
 const NAV_BOTTOM = ["/ajustes"];
 const navItem = (href: string) => NAV.find((n) => n.href === href);

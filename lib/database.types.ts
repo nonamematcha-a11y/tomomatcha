@@ -30,7 +30,7 @@ export type OrderStatusDb =
   | "entregado"
   | "cancelado";
 export type PaymentDb = "efectivo" | "tarjeta" | "mercadopago" | "mixto";
-export type ServiceModeDb = "aqui" | "llevar";
+export type ServiceModeDb = "aqui" | "aqui_plastico" | "llevar";
 export type MovementReasonDb =
   | "venta"
   | "ajuste"
@@ -95,6 +95,10 @@ export type IngredientRow = {
   supplier: string | null;
   /** Lo que decía el Excel cuando la cifra se cargó aproximada; null = contada. */
   review_note: string | null;
+  /** Peso del envase vacío en la unidad del insumo (`…0023`). */
+  container_weight: number;
+  /** Empaque que no va en «Para aquí en plástico», sólo para llevar (`…0023`). */
+  to_go_only: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -258,7 +262,20 @@ export type CashCloseRow = {
   closed_by: string | null;
   closed_by_name: string;
   created_at: string;
+  /** Gastos en efectivo del día (`…0022`). */
+  expenses: number;
 }
+
+/** Gasto pagado con efectivo del cajón (`…0022_gastos_efectivo.sql`). */
+export type CashExpenseRow = {
+  id: string;
+  date_key: string;
+  amount: number;
+  concept: string;
+  created_at: string;
+  created_by: string | null;
+  created_by_name: string;
+};
 
 /** Apertura del día con su fondo (`…0014_apertura_turno.sql`). */
 export type ShiftOpenRow = {
@@ -362,6 +379,7 @@ export type Database = {
       media_assets: Table<MediaAssetRow, "object_key">;
       prepared_items: Table<PreparedItemRow, "name" | "expires_on">;
       shift_opens: Table<ShiftOpenRow, "date_key">;
+      cash_expenses: Table<CashExpenseRow, "date_key" | "amount" | "concept">;
       order_deletions: Table<
         OrderDeletionRow,
         "order_id" | "folio" | "order_created_at" | "status" | "payment" | "snapshot"
@@ -374,6 +392,11 @@ export type Database = {
         Args: { p_float: number; p_staff_id?: string | null; p_worker?: string | null };
         Returns: string;
       };
+      register_expense: {
+        Args: { p_amount: number; p_concept: string; p_staff_id?: string | null };
+        Returns: string;
+      };
+      delete_expense: { Args: { p_id: string }; Returns: undefined };
       handover_shift: {
         Args: { p_counted: number; p_staff_id?: string | null; p_next_worker?: string | null };
         Returns: string;

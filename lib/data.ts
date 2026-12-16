@@ -39,6 +39,7 @@ import type {
 } from "./types";
 import type {
   ShiftOpenRow,
+  CashExpenseRow,
   OrderDeletionRow,
   CashCloseRow,
   CategoryRow,
@@ -55,7 +56,7 @@ import type {
   ProductRow,
   SettingsRow,
 } from "./database.types";
-import { HISTORY_BUCKET_IDS, HISTORY_PAGE_SIZE } from "./types";
+import { FREQUENT_DAYS, HISTORY_BUCKET_IDS, HISTORY_PAGE_SIZE, type FrequentCustomer } from "./types";
 import { toStaff } from "./auth";
 
 /* ============================================================================
@@ -73,6 +74,8 @@ const CUSTOMER_LIMIT = 1000;
 const CASH_CLOSE_LIMIT = 60;
 /** Tickets borrados que se muestran en Administración de pedidos. */
 const DELETION_LIMIT = 50;
+/** Gastos recientes; sólo se muestran los de hoy, pero así no depende de la zona horaria. */
+const EXPENSE_LIMIT = 100;
 const PREPARED_LIMIT = 200;
 
 /* ------------------------------- Traductores -------------------------------- */
@@ -131,6 +134,8 @@ function toIngredient(row: IngredientRow): Ingredient {
     kind: row.kind ?? "insumo",
     supplier: row.supplier ?? null,
     reviewNote: row.review_note ?? null,
+    containerWeight: num(row.container_weight ?? 0),
+    toGoOnly: !!row.to_go_only,
     active: row.active,
   };
 }
@@ -206,6 +211,7 @@ function toCashClose(row: CashCloseRow): CashClose {
     orders: row.orders_count,
     notes: row.notes ?? undefined,
     closedBy: row.closed_by_name || "Equipo",
+    expenses: num(row.expenses ?? 0),
   };
 }
 
@@ -523,6 +529,7 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     staffRows,
     deletions,
     shiftOpens,
+    expenses,
   ] = await Promise.all([
     supabase
       .from("ingredients")
@@ -582,6 +589,12 @@ export async function loadAppState(me: Staff): Promise<AppState> {
       .select("*")
       .order("opened_at", { ascending: false })
       .limit(20),
+    // Gastos de los últimos días; abajo se quedan los de `todayKey`.
+    supabase
+      .from("cash_expenses")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(EXPENSE_LIMIT),
   ]);
 
   if (ingredients.error) {
@@ -614,6 +627,9 @@ export async function loadAppState(me: Staff): Promise<AppState> {
       `No se pudo leer la bitácora de borrados: ${deletions.error.message}`,
     );
   }
+  if (expenses.error) {
+    throw new Error(`No se pudieron leer los gastos: ${expenses.error.message}`);
+  }
   if (staffRows.error) {
     throw new Error(`No se pudo leer el equipo: ${staffRows.error.message}`);
   }
@@ -640,6 +656,17 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     todayKey,
     todayShifts,
     todayShift: todayShifts.find((t) => t.closedAt === null) ?? null,
+    todayExpenses: ((expenses.data ?? []) as CashExpenseRow[])
+      .filter((r) => r.date_key === todayKey)
+      .map((r) => ({
+        id: r.id,
+        dateKey: r.date_key,
+        amount: num(r.amount),
+        concept: r.concept,
+        createdAt: r.created_at,
+        createdBy: r.created_by_name || "Equipo",
+      }))
+      .sort((x, y) => x.createdAt.localeCompare(y.createdAt)),
     me,
     role: me.role,
     settings,
@@ -755,7 +782,7 @@ function toHistoryOrder(raw: unknown): SalesHistoryOrder {
     createdAt: jsonText(row.createdAt) ?? new Date(0).toISOString(),
     status: jsonOneOf(row.status, STATUS_IDS, "entregado"),
     payment: jsonOneOf(row.payment, PAYMENT_IDS, "efectivo"),
-    serviceMode: jsonOneOf<ServiceMode>(row.serviceMode, ["aqui", "llevar"], "llevar"),
+    serviceMode: jsonOneOf<ServiceMode>(row.serviceMode, ["aqui", "aqui_plastico", "llevar"], "llevar"),
     subtotal: num(row.subtotal),
     discountPct: num(row.discountPct),
     discountLabel: jsonText(row.discountLabel) ?? undefined,
@@ -837,4 +864,81 @@ export async function loadSalesHistory(
     limit: jsonInt(row.limit),
     offset: jsonInt(row.offset),
   };
+}
+
+/* --------------------------- Clientes frecuentes --------------------------- */
+
+/** Nombre para agrupar: sin acentos, sin mayúsculas y sin espacios de más. */
+function nameKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Clientes que vuelven, agrupados por el nombre del ticket («¿A nombre de?»)
+ * en los últimos `FREQUENT_DAYS` días. Se consulta aparte, como el histórico
+ * de ventas: no entra en `loadAppState`. El tope de tickets evita leer de más
+ * si un día el negocio crece; con eso cubre de sobra medio año de TOMO.
+ */
+export async function loadFrequentCustomers(): Promise<FrequentCustomer[]> {
+  const since = new Date(Date.now() - FREQUENT_DAYS * 86_400_000).toISOString();
+  const { data, error } = await db()
+    .from("orders")
+    .select("customer_name, total, created_at, status, order_items(name, qty)")
+    .not("customer_name", "is", null)
+    .neq("status", "cancelado")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(5000);
+  if (error) throw new Error(`No se pudo leer el historial de clientes: ${error.message}`);
+
+  type Row = {
+    customer_name: string | null;
+    total: number | string;
+    created_at: string;
+    order_items: { name: string; qty: number }[] | null;
+  };
+  const groups = new Map<
+    string,
+    FrequentCustomer & { counts: Map<string, number> }
+  >();
+  // Las filas vienen de la más reciente a la más vieja: la primera de cada
+  // nombre es la última visita.
+  for (const row of (data ?? []) as unknown as Row[]) {
+    const raw = (row.customer_name ?? "").trim();
+    const key = nameKey(raw);
+    if (!key) continue;
+    const items = (row.order_items ?? []).map((i) => ({ name: i.name, qty: Number(i.qty) || 0 }));
+    let g = groups.get(key);
+    if (!g) {
+      g = {
+        name: raw,
+        visits: 0,
+        spent: 0,
+        lastVisit: row.created_at,
+        favorites: [],
+        lastOrder: items,
+        counts: new Map(),
+      };
+      groups.set(key, g);
+    }
+    g.visits += 1;
+    g.spent += num(row.total);
+    for (const it of items) g.counts.set(it.name, (g.counts.get(it.name) ?? 0) + it.qty);
+  }
+
+  return [...groups.values()]
+    .map(({ counts, ...g }) => ({
+      ...g,
+      spent: Math.round(g.spent * 100) / 100,
+      favorites: [...counts.entries()]
+        .map(([name, qty]) => ({ name, qty }))
+        .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, "es"))
+        .slice(0, 3),
+    }))
+    .sort((a, b) => b.visits - a.visits || b.lastVisit.localeCompare(a.lastVisit));
 }

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 
 import { ClosingCurtain } from "@/components/shift-animations";
+import { CashExpenses } from "@/components/cash-expenses";
 
 export function CashCloseModule() {
   const { state, tz, currency, submit, busy } = useStore();
@@ -60,7 +61,9 @@ export function CashCloseModule() {
   // corte guarda solo lo de ventas (lo contado menos el fondo), igual que el
   // cierre desde la pantalla de turno.
   const fondo = state.todayShifts[0]?.openingFloat ?? 0;
-  const expectedCash = Math.round((fondo + cashSales) * 100) / 100;
+  // Lo que salió del cajón para pagar algo ya no está: se resta.
+  const expenses = Math.round(state.todayExpenses.reduce((s, e) => s + e.amount, 0) * 100) / 100;
+  const expectedCash = Math.round((fondo + cashSales - expenses) * 100) / 100;
 
   // La propina va dentro del efectivo esperado, porque físicamente está en el
   // cajón. Se muestra aparte para saber qué parte de lo contado se reparte.
@@ -210,6 +213,14 @@ export function CashCloseModule() {
                     {money(todayClose.expectedCard, currency)}
                   </dd>
                 </div>
+                {todayClose.expenses > 0 ? (
+                  <div className="flex items-center justify-between gap-3 py-2.5">
+                    <dt className="text-sm font-bold text-ink">Gastos en efectivo</dt>
+                    <dd className="display text-lg text-danger">
+                      −{money(todayClose.expenses, currency)}
+                    </dd>
+                  </div>
+                ) : null}
                 {todayClose.tipsTotal > 0 ? (
                   <div className="flex items-center justify-between gap-3 py-2.5">
                     <dt className="text-sm font-bold text-ink">
@@ -292,11 +303,21 @@ export function CashCloseModule() {
                     </dd>
                   </div>
                 ) : null}
+                {expenses > 0 ? (
+                  <div className="flex items-center justify-between gap-3 py-2.5">
+                    <dt className="text-sm text-ink">Gastos en efectivo</dt>
+                    <dd className="text-sm font-bold text-danger">−{money(expenses, currency)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex items-center justify-between gap-3 py-2.5">
                   <dt className="text-sm font-bold text-ink">Efectivo esperado en caja</dt>
                   <dd className="display text-lg text-ink">{money(expectedCash, currency)}</dd>
                 </div>
               </dl>
+
+              <div className="mt-4">
+                <CashExpenses closed={cashClosedToday} compact />
+              </div>
 
               <div className="mt-4">
                 <Field label="Efectivo contado en caja (incluye el fondo)">

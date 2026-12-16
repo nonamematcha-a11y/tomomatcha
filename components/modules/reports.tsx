@@ -14,6 +14,8 @@ import {
   type SalesHistory,
   type SalesHistoryOrder,
   type SalesPeriod,
+  cardPart,
+  cashPart,
 } from "@/lib/types";
 import { AccessGate, Badge, Button, Card, PageHeader, cx } from "@/components/ui";
 
@@ -198,7 +200,9 @@ function ticketRows(orders: SalesHistoryOrder[], tz: string): string[][] {
     dayKey(order.createdAt, tz),
     time(order.createdAt, tz),
     order.status,
-    PAYMENT_META[order.payment].label,
+    order.payment === "mixto"
+      ? `${PAYMENT_META.mixto.label} (tarjeta ${cardPart(order).toFixed(2)} / efectivo ${cashPart(order).toFixed(2)})`
+      : PAYMENT_META[order.payment].label,
     SERVICE_META[order.serviceMode].label,
     String(order.units),
     order.subtotal.toFixed(2),
@@ -1078,7 +1082,10 @@ function HistoryTicket({ order }: { order: SalesHistoryOrder }) {
             ))}
           </ul>
           <p className="mt-2 text-xs text-muted">
-            {PAYMENT_META[order.payment].label} · {SERVICE_META[order.serviceMode].label}
+            {order.payment === "mixto"
+              ? `Mixto: 💳 ${money(cardPart(order), currency)} · 💵 ${money(cashPart(order), currency)}`
+              : PAYMENT_META[order.payment].label}{" "}
+            · {SERVICE_META[order.serviceMode].label}
             {discount > 0.004
               ? ` · descuento ${money(discount, currency)}${order.discountLabel ? ` (${order.discountLabel})` : ""}`
               : ""}

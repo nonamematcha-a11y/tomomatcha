@@ -9,9 +9,8 @@ import {
 } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { dayKey, dayKeyLabel, money, time } from "@/lib/format";
-import { PAYMENT_META, STATUS_META, type Order } from "@/lib/types";
+import { PAYMENT_META, STATUS_META, cardPart, cashPart, discountAmount, type Order } from "@/lib/types";
 import {
-  AccessGate,
   Badge,
   Button,
   Card,
@@ -172,7 +171,10 @@ function OrderRow({ order }: { order: Order }) {
   const closed = state.cashCloses.some(
     (c) => c.dateKey === dayKey(order.createdAt, tz),
   );
-  const editable = !cancelled && !closed;
+  // El empleado consulta los tickets pero no los corrige ni los borra: esas
+  // acciones también las rechaza el servidor.
+  const readOnly = state.role !== "admin";
+  const editable = !cancelled && !closed && !readOnly;
 
   const changeQty = (itemId: string, name: string, qty: number) =>
     void submit(() => setOrderItemQty(itemId, qty), {
@@ -200,7 +202,12 @@ function OrderRow({ order }: { order: Order }) {
           </p>
           <p className="mt-0.5 text-xs text-muted">
             {order.items.length} producto{order.items.length === 1 ? "" : "s"} ·{" "}
-            {PAYMENT_META[order.payment].short}
+            {order.payment === "mixto"
+              ? `Mixto (💳 ${money(cardPart(order), currency)} · 💵 ${money(cashPart(order), currency)})`
+              : PAYMENT_META[order.payment].short}
+            {order.discountPct > 0
+              ? ` · descuento ${Math.round(order.discountPct * 100) / 100}% (−${money(discountAmount(order), currency)})`
+              : ""}
             {order.createdByName ? ` · ${order.createdByName}` : ""}
           </p>
         </button>
@@ -217,6 +224,7 @@ function OrderRow({ order }: { order: Order }) {
           <Badge tone={cancelled ? "amber" : "neutral"}>
             {STATUS_META[order.status].label}
           </Badge>
+          {readOnly ? null : (
           <ConfirmButton
             label="Borrar ticket"
             confirmLabel="Sí, borrar"
@@ -231,6 +239,7 @@ function OrderRow({ order }: { order: Order }) {
               })
             }
           />
+          )}
         </div>
       </div>
 
@@ -269,7 +278,7 @@ function OrderRow({ order }: { order: Order }) {
                * El último renglón no se puede quitar: un ticket vacío no
                * significa nada, y para ese caso está borrar el ticket entero.
                */}
-              {single ? (
+              {readOnly ? null : single ? (
                 <span className="text-[11px] font-bold text-muted">
                   Único producto
                 </span>
@@ -316,9 +325,7 @@ export function OrderAdminModule() {
   const [day, setDay] = useState<string>("todos");
   const [showDeleted, setShowDeleted] = useState(false);
 
-  if (state.role === "empleado") {
-    return <AccessGate module="Administración de pedidos" />;
-  }
+  const isAdmin = state.role === "admin";
 
   const onlyToday = day === state.todayKey;
   // Días con ventas dentro de lo cargado, del más reciente al más viejo.
@@ -340,9 +347,13 @@ export function OrderAdminModule() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Solo administración"
-        title="Administración de pedidos"
-        desc="Corrige un ticket del día: agrega un producto, cambia cantidades o quita uno suelto. También puedes borrar el ticket completo. A diferencia de anular, el ticket sale de ventas y reportes; queda una copia en «Tickets borrados» al final de la pantalla."
+        eyebrow={isAdmin ? "Solo administración" : "Consulta"}
+        title={isAdmin ? "Administración de pedidos" : "Tickets"}
+        desc={
+          isAdmin
+            ? "Corrige un ticket del día: agrega un producto, cambia cantidades o quita uno suelto. También puedes borrar el ticket completo. A diferencia de anular, el ticket sale de ventas y reportes; queda una copia en «Tickets borrados» al final de la pantalla."
+            : "Consulta los tickets de los últimos días: qué se pidió, cuánto y cómo se pagó. Para corregir o borrar uno, pídeselo a quien tiene la cuenta de administrador."
+        }
         actions={
           <select
             aria-label="Día a mostrar"
@@ -380,6 +391,7 @@ export function OrderAdminModule() {
         />
       </div>
 
+      {isAdmin ? (
       <div className="rounded-xl2 border border-line bg-cream px-4 py-3.5">
         <p className="text-xs leading-5 text-muted">
           <strong className="text-ink">Antes de borrar un producto o un insumo</strong>{" "}
@@ -389,6 +401,7 @@ export function OrderAdminModule() {
           pueden tocar.
         </p>
       </div>
+      ) : null}
 
       {orders.length ? (
         <div className="space-y-3">

@@ -51,6 +51,16 @@ export interface Ingredient {
   supplier: string | null;
   /** Si no es null, la cifra se cargó aproximada y hay que contarla. */
   reviewNote: string | null;
+  /**
+   * Peso del envase vacío (bolsa, bote, biberón) en la unidad del insumo
+   * (`…0023`). Al contar con báscula se resta por cada envase pesado. 0 = no aplica.
+   */
+  containerWeight: number;
+  /**
+   * Empaque que sólo va en pedidos para llevar, aun cuando se sirve aquí en
+   * plástico: tapas, porta vasos (`…0023`).
+   */
+  toGoOnly: boolean;
   active: boolean;
 }
 
@@ -218,14 +228,22 @@ export type OrderStatus =
 export type PaymentMethod = "efectivo" | "tarjeta" | "mercadopago" | "mixto";
 
 /** Dónde se consume el pedido. Decide si se gasta empaque o no. */
-export type ServiceMode = "aqui" | "llevar";
+/**
+ * «aqui» se sirve en vidrio o loza (no gasta empaque); «aqui_plastico» se sirve
+ * aquí en vaso de plástico: gasta el empaque salvo lo marcado «solo para
+ * llevar» (tapas, porta vasos); «llevar» gasta todo el empaque (`…0023`).
+ */
+export type ServiceMode = "aqui" | "aqui_plastico" | "llevar";
+
+export const SERVICE_MODE_IDS: ServiceMode[] = ["aqui", "aqui_plastico", "llevar"];
 
 export const SERVICE_META: Record<
   ServiceMode,
   { label: string; short: string; emoji: string }
 > = {
   aqui: { label: "Para aquí", short: "Aquí", emoji: "🍽️" },
-  llevar: { label: "Para llevar", short: "Llevar", emoji: "🥤" },
+  aqui_plastico: { label: "Aquí en plástico", short: "Aquí plástico", emoji: "🥤" },
+  llevar: { label: "Para llevar", short: "Llevar", emoji: "🛍️" },
 };
 
 export interface Order {
@@ -337,6 +355,18 @@ export interface CashClose {
   orders: number;
   notes?: string;
   closedBy: string;
+  /** Gastos pagados con efectivo del cajón ese día (`…0022`). */
+  expenses: number;
+}
+
+/** Dinero que salió del cajón durante el día (`…0022_gastos_efectivo.sql`). */
+export interface CashExpense {
+  id: string;
+  dateKey: string;
+  amount: number;
+  concept: string;
+  createdAt: string;
+  createdBy: string;
 }
 
 export interface FeatureFlags {
@@ -385,6 +415,8 @@ export interface AppState {
   todayShift: ShiftOpen | null;
   /** Todos los turnos de hoy, del primero al último. */
   todayShifts: ShiftOpen[];
+  /** Gastos en efectivo de hoy; restan del efectivo esperado en el cajón. */
+  todayExpenses: CashExpense[];
   /** Últimos tickets borrados; sólo se envían a administradores. */
   deletions: OrderDeletion[];
   /** Configuración de infraestructura visible para la interfaz */
@@ -498,6 +530,11 @@ export function cashPart(o: { payment: PaymentMethod; total: number; cardAmount?
 
 export function cardPart(o: { payment: PaymentMethod; total: number; cardAmount?: number | null }): number {
   return Math.round((o.total - cashPart(o)) * 100) / 100;
+}
+
+/** Cuánto se descontó del consumo, en pesos (sin tocar la propina). */
+export function discountAmount(o: { subtotal: number; total: number; tip: number }): number {
+  return Math.max(0, Math.round((o.subtotal - (o.total - o.tip)) * 100) / 100);
 }
 
 export const SWEETNESS_STEPS: Sweetness[] = [0, 25, 50, 75, 100];
@@ -697,3 +734,25 @@ export interface SalesHistory {
   limit: number;
   offset: number;
 }
+
+/* --------------------------- Clientes frecuentes --------------------------- */
+
+/**
+ * Quien vuelve seguido, armado con el nombre que se escribe en «¿A nombre
+ * de?» al cobrar. No es la base de clientes de lealtad: es lo que ya queda en
+ * cada ticket, agrupado por nombre (sin distinguir mayúsculas ni acentos).
+ */
+export interface FrequentCustomer {
+  /** Nombre como se escribió la última vez. */
+  name: string;
+  visits: number;
+  spent: number;
+  lastVisit: string;
+  /** Lo que más pide, de más a menos. */
+  favorites: { name: string; qty: number }[];
+  /** Lo que pidió la última vez. */
+  lastOrder: { name: string; qty: number }[];
+}
+
+/** Ventana del historial de clientes frecuentes, en días. */
+export const FREQUENT_DAYS = 180;

@@ -28,6 +28,7 @@ import {
 } from "@/components/shift-animations";
 import { useDerived, useStore } from "@/lib/store";
 import { cardPart, cashPart } from "@/lib/types";
+import { CashExpenses } from "@/components/cash-expenses";
 import { money, time } from "@/lib/format";
 import { cx, Input, Modal, numericText } from "@/components/ui";
 
@@ -206,7 +207,8 @@ export function ShiftCloseModal({
   const cashSales = todayOrders.reduce((sum, o) => sum + cashPart(o), 0);
   const otherSales = todayOrders.reduce((sum, o) => sum + cardPart(o), 0);
   const tips = todayOrders.reduce((sum, o) => sum + o.tip, 0);
-  const expectedDrawer = Math.round((fondo + cashSales) * 100) / 100;
+  const expenses = Math.round(state.todayExpenses.reduce((s, e) => s + e.amount, 0) * 100) / 100;
+  const expectedDrawer = Math.round((fondo + cashSales - expenses) * 100) / 100;
 
   const countedNum = Number(counted) || 0;
   const diff = Math.round((countedNum - expectedDrawer) * 100) / 100;
@@ -362,8 +364,13 @@ export function ShiftCloseModal({
               label={`Fondo de apertura${state.todayShifts[0] ? ` · ${state.todayShifts[0].workerName}` : ""}`}
               value={money(fondo, currency)}
             />
+            {expenses > 0 ? (
+              <Row label="Gastos en efectivo" value={`−${money(expenses, currency)}`} />
+            ) : null}
             <Row label="Debe haber en cajón" value={money(expectedDrawer, currency)} strong />
           </div>
+
+          <CashExpenses closed={false} compact />
 
           {canClose ? (
             <>
@@ -485,13 +492,13 @@ export function ShiftHandoverModal({
 
   // Lo cobrado durante este turno (desde que lo recibió).
   const shiftOrders = todayOrders.filter((o) => o.createdAt >= shift.openedAt);
-  const cash = shiftOrders
-    .filter((o) => o.payment === "efectivo")
-    .reduce((sum, o) => sum + o.total, 0);
-  const other = shiftOrders
-    .filter((o) => o.payment !== "efectivo")
-    .reduce((sum, o) => sum + o.total, 0);
-  const expected = Math.round((shift.openingFloat + cash) * 100) / 100;
+  // Un pago dividido aporta su parte a cada lado; los gastos del turno salen del cajón.
+  const cash = shiftOrders.reduce((sum, o) => sum + cashPart(o), 0);
+  const other = shiftOrders.reduce((sum, o) => sum + cardPart(o), 0);
+  const shiftExpenses = state.todayExpenses
+    .filter((e) => e.createdAt >= shift.openedAt)
+    .reduce((sum, e) => sum + e.amount, 0);
+  const expected = Math.round((shift.openingFloat + cash - shiftExpenses) * 100) / 100;
   const countedNum = Number(counted) || 0;
   const diff = Math.round((countedNum - expected) * 100) / 100;
 

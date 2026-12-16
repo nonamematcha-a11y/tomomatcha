@@ -15,7 +15,7 @@ import {
   type QueryResult,
 } from "./action-utils";
 import { requireAdmin, requireStaff } from "./auth";
-import { loadSalesHistory, loadSettingsRow } from "./data";
+import { loadFrequentCustomers, loadSalesHistory, loadSettingsRow } from "./data";
 import { dayKey } from "./format";
 import { db, num } from "./supabase";
 import type { MovementReasonDb } from "./database.types";
@@ -29,6 +29,7 @@ import {
   type OrderStatus,
   type PaymentMethod,
   type SalesHistory,
+  type FrequentCustomer,
   type SalesHistoryFilters,
   type ServiceMode,
   PROJECTION_DAYS,
@@ -60,7 +61,7 @@ export async function refreshState(): Promise<ActionResult<undefined>> {
 /* -------------------------------- Punto de venta ----------------------------- */
 
 const PAYMENTS: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago", "mixto"];
-const SERVICE_MODES: ServiceMode[] = ["aqui", "llevar"];
+const SERVICE_MODES: ServiceMode[] = ["aqui", "aqui_plastico", "llevar"];
 const TEMPERATURES = ["caliente", "frio"] as const;
 const SWEETNESS = [0, 25, 50, 75, 100];
 
@@ -429,6 +430,10 @@ export interface IngredientInput {
   section?: IngredientSection;
   kind?: IngredientKind;
   supplier?: string | null;
+  /** Peso del envase vacío, en la unidad del insumo. */
+  containerWeight?: number;
+  /** Empaque que sólo va para llevar (tapas). */
+  toGoOnly?: boolean;
 }
 
 export async function saveIngredient(
@@ -445,6 +450,9 @@ export async function saveIngredient(
       section: oneOf(input.section ?? "materia_prima", INGREDIENT_SECTION_IDS, "La sección"),
       kind: oneOf(input.kind ?? "insumo", INGREDIENT_KIND_IDS, "La categoría"),
       supplier: optText(input.supplier, 80),
+      container_weight: reqNumber(input.containerWeight ?? 0, "El peso del envase", { min: 0, max: 100_000 }),
+      // Sólo tiene sentido en empaque; fuera de él se guarda apagado.
+      to_go_only: !!input.isPackaging && !!input.toGoOnly,
       par_level:
         input.parLevel === null || input.parLevel === undefined
           ? null
@@ -733,6 +741,37 @@ export async function closeCash(
       p_counted: reqNumber(counted, "El efectivo contado", { min: 0 }),
       p_notes: optText(notes, 400),
       p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
+ * Registra dinero que salió del cajón (una compra, un pago a proveedor). Lo
+ * puede hacer cualquier persona activa, como cerrar el día: es quien está en
+ * la barra la que paga. Resta del efectivo esperado del cierre y del turno.
+ */
+export async function registerExpense(
+  amount: number,
+  concept: string,
+): Promise<ActionResult<undefined>> {
+  return run(requireStaff, async (staff) => {
+    const { error } = await db().rpc("register_expense", {
+      p_amount: reqNumber(amount, "El monto del gasto", { min: 0.01, max: 1_000_000 }),
+      p_concept: reqText(concept, "En qué se gastó", 120),
+      p_staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/** Quita un gasto capturado por error, mientras el día no se haya cerrado. */
+export async function deleteExpense(id: string): Promise<ActionResult<undefined>> {
+  return run(requireStaff, async () => {
+    const { error } = await db().rpc("delete_expense", {
+      p_id: reqId(id, "El gasto"),
     });
     if (error) throw new Error(error.message);
     return undefined;
@@ -1146,4 +1185,13 @@ export async function applyInventoryImport(
 
     return { updated, created, counted };
   });
+}
+
+/**
+ * Clientes que vuelven, agrupados por el nombre del ticket. Es una consulta:
+ * no cambia nada, así que va por `query`. La ve todo el equipo, porque sirve
+ * en la barra para saber qué pide alguien que viene seguido.
+ */
+export async function frequentCustomers(): Promise<QueryResult<FrequentCustomer[]>> {
+  return query(requireStaff, () => loadFrequentCustomers());
 }

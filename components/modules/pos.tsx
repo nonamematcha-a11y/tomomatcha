@@ -740,11 +740,16 @@ export function PosModule() {
     value: T | null;
     onChange: (value: T) => void;
     aria: string;
+    /** Siempre en una fila: cada opción toma el ancho de su texto. */
+    tight?: boolean;
   }) => (
     <div
       role="group"
       aria-label={opts.aria}
-      className="flex flex-1 flex-wrap gap-1 rounded-full bg-cream p-1"
+      className={cx(
+        "flex flex-1 gap-1 rounded-full bg-cream p-1",
+        opts.tight ? "flex-nowrap" : "flex-wrap",
+      )}
     >
       {opts.items.map((it) => {
         const selected = opts.value === it.value;
@@ -755,7 +760,8 @@ export function PosModule() {
             aria-pressed={selected}
             onClick={() => opts.onChange(it.value)}
             className={cx(
-              "focus-ring flex-1 whitespace-nowrap rounded-full px-3 py-2 text-xs font-extrabold transition",
+              "focus-ring whitespace-nowrap rounded-full py-2 text-xs font-extrabold transition",
+              opts.tight ? "min-w-0 flex-auto px-2" : "flex-1 px-3",
               selected
                 ? "bg-white text-ink shadow-card"
                 : "text-muted hover:text-ink",
@@ -875,17 +881,19 @@ export function PosModule() {
         <p className="eyebrow">¿Dónde se consume?</p>
         <div className="mt-2 flex">
           {segmented<ServiceMode>({
-            items: (["aqui", "llevar"] as ServiceMode[]).map((mode) => ({
+            items: (["aqui", "aqui_plastico", "llevar"] as ServiceMode[]).map((mode) => ({
               value: mode,
+              // Etiqueta corta: con tres opciones, la larga partía la fila en dos.
               label: (
-                <span className="inline-flex items-center gap-1.5 text-sm">
+                <span className="inline-flex items-center gap-1 text-[13px]" title={SERVICE_META[mode].label}>
                   <span aria-hidden>{SERVICE_META[mode].emoji}</span>
-                  {SERVICE_META[mode].label}
+                  {SERVICE_META[mode].short}
                 </span>
               ),
             })),
             value: serviceMode,
             onChange: setServiceMode,
+            tight: true,
             aria: "Modo de servicio",
           })}
         </div>
@@ -893,7 +901,9 @@ export function PosModule() {
           <p className="mt-1.5 text-xs leading-5 text-muted">
             {serviceMode === "llevar"
               ? "Se descuentan vasos, tapas y demás empaque."
-              : "No se descuenta empaque: se sirve en loza."}
+              : serviceMode === "aqui_plastico"
+                ? "Se descuentan vaso y popote, sin tapa."
+                : "No se descuenta empaque: se sirve en vidrio o loza."}
           </p>
         ) : null}
       </div>
