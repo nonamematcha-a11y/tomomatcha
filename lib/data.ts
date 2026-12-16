@@ -134,6 +134,8 @@ function toIngredient(row: IngredientRow): Ingredient {
     kind: row.kind ?? "insumo",
     supplier: row.supplier ?? null,
     reviewNote: row.review_note ?? null,
+    containerWeight: num(row.container_weight ?? 0),
+    toGoOnly: !!row.to_go_only,
     active: row.active,
   };
 }
@@ -780,7 +782,7 @@ function toHistoryOrder(raw: unknown): SalesHistoryOrder {
     createdAt: jsonText(row.createdAt) ?? new Date(0).toISOString(),
     status: jsonOneOf(row.status, STATUS_IDS, "entregado"),
     payment: jsonOneOf(row.payment, PAYMENT_IDS, "efectivo"),
-    serviceMode: jsonOneOf<ServiceMode>(row.serviceMode, ["aqui", "llevar"], "llevar"),
+    serviceMode: jsonOneOf<ServiceMode>(row.serviceMode, ["aqui", "aqui_plastico", "llevar"], "llevar"),
     subtotal: num(row.subtotal),
     discountPct: num(row.discountPct),
     discountLabel: jsonText(row.discountLabel) ?? undefined,

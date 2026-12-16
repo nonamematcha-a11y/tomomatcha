@@ -30,7 +30,7 @@ export type OrderStatusDb =
   | "entregado"
   | "cancelado";
 export type PaymentDb = "efectivo" | "tarjeta" | "mercadopago" | "mixto";
-export type ServiceModeDb = "aqui" | "llevar";
+export type ServiceModeDb = "aqui" | "aqui_plastico" | "llevar";
 export type MovementReasonDb =
   | "venta"
   | "ajuste"
@@ -95,6 +95,10 @@ export type IngredientRow = {
   supplier: string | null;
   /** Lo que decía el Excel cuando la cifra se cargó aproximada; null = contada. */
   review_note: string | null;
+  /** Peso del envase vacío en la unidad del insumo (`…0023`). */
+  container_weight: number;
+  /** Empaque que no va en «Para aquí en plástico», sólo para llevar (`…0023`). */
+  to_go_only: boolean;
   created_at: string;
   updated_at: string;
 }

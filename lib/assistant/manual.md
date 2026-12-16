@@ -179,9 +179,13 @@ Dónde quedó lo que mostraba:
 - La propina no puede pasar del 100 % del consumo. Si se escribe más, el sistema muestra «La propina no puede pasar del 100% del consumo.» y no deja cobrar.
 - Los precios no se pueden editar en la caja. El servidor los vuelve a leer del menú al cobrar (precio del producto, cargo de la leche, precio de los extras). Para cambiar un precio hay que hacerlo en Productos (administrador).
 
-### 5.4 Para aquí o para llevar (importa para el inventario)
-- **Para llevar** descuenta, además de los ingredientes, el **empaque** (vasos, tapas, popotes, bolsas: los insumos marcados «Es empaque»). En bebidas con frío/caliente, se descuenta el empaque de la temperatura elegida (vaso frío o vaso caliente, según la receta del producto).
-- **Para aquí** no descuenta empaque: se sirve en loza. Con Inventario encendido y empaque registrado, el ticket lo recuerda con una línea: «Se descuentan vasos, tapas y demás empaque.» o «No se descuenta empaque: se sirve en loza.»
+### 5.4 Para aquí, aquí en plástico o para llevar (importa para el inventario)
+«¿Dónde se consume?» tiene tres opciones (viene en «Para llevar»):
+- **🍽️ Para aquí**: se sirve en vidrio o loza. **No se descuenta nada de empaque.** Debajo dice «No se descuenta empaque: se sirve en vidrio o loza.»
+- **🥤 Aquí en plástico**: se sirve aquí en vaso de plástico con popote. Se descuenta el empaque **excepto** lo marcado como «No va en Para aquí en plástico» (tapas y porta vasos). Debajo dice «Se descuentan vaso y popote, sin tapa.»
+- **🛍️ Para llevar**: se descuenta todo el empaque de la receta (vaso, tapa, popote). Debajo dice «Se descuentan vasos, tapas y demás empaque.»
+El empaque es cualquier insumo marcado «Empaque para llevar» en Inventario. Dentro del empaque, la marca «No va en Para aquí en plástico» (🧢) es para tapas y porta vasos; al actualizar el sistema se marcaron solos los insumos de empaque cuyo nombre empieza con «Tapa» o «Porta vaso». En la comanda y en los tickets se ve «Aquí», «Aquí plástico» o «Llevar». Editar, quitar productos o cancelar respetan el modo con el que se cobró.
+- En bebidas con frío/caliente, se descuenta el empaque de la temperatura elegida (vaso frío o vaso caliente, según la receta del producto).
 - La caja siempre arranca en «Para llevar» y **vuelve a «Para llevar» después de cada venta**. Es a propósito: si el cajero olvida cambiarlo, el sistema descuenta empaque de más y no de menos, que es el error más barato de corregir en el conteo.
 
 ### 5.5 Qué ocurre al cobrar (todo junto o nada)
@@ -545,6 +549,7 @@ Se abre al tocar un insumo. De arriba abajo:
 
 ### 12.4 Conteo físico (todo de una vez)
 «🧮 Conteo físico» abre la lista de **todos** los insumos, separada por sección (franjas del color de cada sección) y en orden alfabético dentro de cada una. Los que están por verificar llevan «Por verificar» y el dato original. Arriba dice «Captura la existencia física de cada insumo. Si coincide con el sistema, selecciona «✓ Coincide».»
+- **Peso del envase**: si el insumo tiene capturado «Peso del envase vacío» (en su ficha, al editarlo), su renglón muestra el botón **«⚖️ Peso con envase»** y un campo «envases» (viene en 1). Así se escribe lo que marca la báscula con todo y bolsa, bote o biberón, y el sistema resta el envase por cada uno pesado: aparece «= X netos». Si se toca el botón cambia a «Ya sin envase» y la cifra se guarda tal cual. «✓ Coincide» siempre usa la cifra del sistema, que ya es neta. Lo que se guarda es la cifra neta.
 - Cada insumo muestra «En sistema: X» y un campo «Conteo» con la unidad.
 - Si lo contado es igual a lo del sistema, **«✓ Coincide»** lo llena de un toque.
 - Al escribir sale la diferencia: «Coincide» (borde verde), «+N» o «−N» (borde naranja).

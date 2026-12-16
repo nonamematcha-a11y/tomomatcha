@@ -60,7 +60,7 @@ export async function refreshState(): Promise<ActionResult<undefined>> {
 /* -------------------------------- Punto de venta ----------------------------- */
 
 const PAYMENTS: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago", "mixto"];
-const SERVICE_MODES: ServiceMode[] = ["aqui", "llevar"];
+const SERVICE_MODES: ServiceMode[] = ["aqui", "aqui_plastico", "llevar"];
 const TEMPERATURES = ["caliente", "frio"] as const;
 const SWEETNESS = [0, 25, 50, 75, 100];
 
@@ -429,6 +429,10 @@ export interface IngredientInput {
   section?: IngredientSection;
   kind?: IngredientKind;
   supplier?: string | null;
+  /** Peso del envase vacío, en la unidad del insumo. */
+  containerWeight?: number;
+  /** Empaque que sólo va para llevar (tapas). */
+  toGoOnly?: boolean;
 }
 
 export async function saveIngredient(
@@ -445,6 +449,9 @@ export async function saveIngredient(
       section: oneOf(input.section ?? "materia_prima", INGREDIENT_SECTION_IDS, "La sección"),
       kind: oneOf(input.kind ?? "insumo", INGREDIENT_KIND_IDS, "La categoría"),
       supplier: optText(input.supplier, 80),
+      container_weight: reqNumber(input.containerWeight ?? 0, "El peso del envase", { min: 0, max: 100_000 }),
+      // Sólo tiene sentido en empaque; fuera de él se guarda apagado.
+      to_go_only: !!input.isPackaging && !!input.toGoOnly,
       par_level:
         input.parLevel === null || input.parLevel === undefined
           ? null

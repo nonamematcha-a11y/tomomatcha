@@ -875,7 +875,7 @@ export function PosModule() {
         <p className="eyebrow">¿Dónde se consume?</p>
         <div className="mt-2 flex">
           {segmented<ServiceMode>({
-            items: (["aqui", "llevar"] as ServiceMode[]).map((mode) => ({
+            items: (["aqui", "aqui_plastico", "llevar"] as ServiceMode[]).map((mode) => ({
               value: mode,
               label: (
                 <span className="inline-flex items-center gap-1.5 text-sm">
@@ -893,7 +893,9 @@ export function PosModule() {
           <p className="mt-1.5 text-xs leading-5 text-muted">
             {serviceMode === "llevar"
               ? "Se descuentan vasos, tapas y demás empaque."
-              : "No se descuenta empaque: se sirve en loza."}
+              : serviceMode === "aqui_plastico"
+                ? "Se descuentan vaso y popote, sin tapa."
+                : "No se descuenta empaque: se sirve en vidrio o loza."}
           </p>
         ) : null}
       </div>

@@ -157,6 +157,8 @@ const EMPTY_FORM: IngredientInput = {
   section: "materia_prima",
   kind: "insumo",
   supplier: null,
+  containerWeight: 0,
+  toGoOnly: false,
 };
 
 /**
@@ -873,6 +875,8 @@ export function InventoryModule() {
                 section: detail.section,
                 kind: detail.kind,
                 supplier: detail.supplier,
+                containerWeight: detail.containerWeight,
+                toGoOnly: detail.toGoOnly,
               });
             }}
             onRecipe={() => {
@@ -1186,6 +1190,19 @@ function CountSheet({ onClose }: { onClose: () => void }) {
   const { state, submit, busy } = useStore();
   const [values, setValues] = useState<Record<string, string>>({});
   const [onlyAlert, setOnlyAlert] = useState(false);
+  // Insumos con peso de envase: si lo que se escribe es lo que marcó la
+  // báscula (con envase), se resta el envase por cada uno que se pesó.
+  const [net, setNet] = useState<Record<string, boolean>>({});
+  const [jars, setJars] = useState<Record<string, string>>({});
+  const byId = new Map(state.ingredients.map((i) => [i.id, i]));
+  const tare = (id: string) => {
+    const ing = byId.get(id);
+    if (!ing || ing.containerWeight <= 0 || net[id]) return 0;
+    const n = Math.max(0, Math.floor(Number(jars[id] ?? "1") || 0));
+    return Math.round(ing.containerWeight * n * 1000) / 1000;
+  };
+  const counted = (id: string, v: string) =>
+    Math.max(0, Math.round((Number(v) - tare(id)) * 1000) / 1000);
   const list = [...state.ingredients]
     .filter((i) => !onlyAlert || i.stock <= i.min || !!i.reviewNote)
     .sort(
@@ -1196,13 +1213,13 @@ function CountSheet({ onClose }: { onClose: () => void }) {
     );
   const filled = Object.entries(values).filter(([, v]) => v.trim() !== "");
   const changed = filled.filter(([id, v]) => {
-    const ing = state.ingredients.find((i) => i.id === id);
-    return ing && Math.round((Number(v) - ing.stock) * 1000) !== 0;
+    const ing = byId.get(id);
+    return ing && Math.round((counted(id, v) - ing.stock) * 1000) !== 0;
   }).length;
   const shown = (n: number) => String(Math.round(Math.max(n, 0) * 100) / 100);
 
   const save = async () => {
-    const lines = filled.map(([ingredientId, v]) => ({ ingredientId, counted: Number(v) }));
+    const lines = filled.map(([ingredientId, v]) => ({ ingredientId, counted: counted(ingredientId, v) }));
     if (!lines.length) return;
     const done = await submit(() => countStock(lines), {
       title: "Conteo guardado",
@@ -1233,7 +1250,8 @@ function CountSheet({ onClose }: { onClose: () => void }) {
       <ul className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
         {list.map((ing, idx) => {
           const v = values[ing.id] ?? "";
-          const diff = v.trim() === "" ? null : Math.round((Number(v) - ing.stock) * 1000) / 1000;
+          const diff = v.trim() === "" ? null : Math.round((counted(ing.id, v) - ing.stock) * 1000) / 1000;
+          const withJar = ing.containerWeight > 0 && !net[ing.id];
           const newSection = idx === 0 || list[idx - 1].section !== ing.section;
           return (
             <li key={ing.id} className="space-y-2">
@@ -1257,12 +1275,53 @@ function CountSheet({ onClose }: { onClose: () => void }) {
                   En sistema: <strong className="text-ink">{shown(ing.stock)} {ing.unit}</strong>
                   {ing.reviewNote ? <span className="block truncate text-amber">{ing.reviewNote}</span> : null}
                 </span>
+                {ing.containerWeight > 0 ? (
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                    <button
+                      type="button"
+                      aria-pressed={withJar}
+                      onClick={() => setNet((s) => ({ ...s, [ing.id]: !s[ing.id] }))}
+                      className={cx(
+                        "focus-ring rounded-full px-2.5 py-1 font-extrabold transition",
+                        withJar ? "bg-ink text-paper" : "border border-line bg-white text-ink",
+                      )}
+                    >
+                      ⚖️ {withJar ? "Peso con envase" : "Ya sin envase"}
+                    </button>
+                    {withJar ? (
+                      <>
+                        <span>envases</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={`Envases de ${ing.name} en la báscula`}
+                          value={jars[ing.id] ?? "1"}
+                          onChange={(e) => {
+                            const text = e.target.value.replace(/[^0-9]/g, "").slice(0, 3);
+                            setJars((s) => ({ ...s, [ing.id]: text }));
+                          }}
+                          className="focus-ring w-10 rounded-lg border border-line bg-white px-1.5 py-0.5 text-center font-extrabold text-ink"
+                        />
+                        <span>
+                          × {shown(ing.containerWeight)} {ing.unit}
+                          {v.trim() !== "" ? (
+                            <strong className="ml-1 text-ink">= {shown(counted(ing.id, v))} {ing.unit} netos</strong>
+                          ) : null}
+                        </span>
+                      </>
+                    ) : null}
+                  </span>
+                ) : null}
               </span>
               <span className="flex items-center gap-2">
                 {diff === null ? (
                   <button
                     type="button"
-                    onClick={() => setValues((s) => ({ ...s, [ing.id]: shown(ing.stock) }))}
+                    onClick={() => {
+                      // «Coincide» escribe la cifra del sistema, que ya es neta.
+                      setNet((s) => ({ ...s, [ing.id]: true }));
+                      setValues((s) => ({ ...s, [ing.id]: shown(ing.stock) }));
+                    }}
                     className="focus-ring h-12 rounded-2xl border border-line bg-cream px-3 text-xs font-extrabold text-ink hover:border-matcha"
                   >
                     ✓ Coincide
@@ -1279,7 +1338,7 @@ function CountSheet({ onClose }: { onClose: () => void }) {
                 )}
                 <QtyField
                   label={`Hay de ${ing.name}`}
-                  placeholder="Conteo"
+                  placeholder={withJar ? "Báscula" : "Conteo"}
                   value={v}
                   unit={ing.unit}
                   onChange={(text) => setValues((s) => ({ ...s, [ing.id]: text }))}
@@ -2181,6 +2240,50 @@ function IngredientForm({
               ✓
             </span>
           </button>
+
+          {form.isPackaging ? (
+            <button
+              type="button"
+              aria-pressed={!!form.toGoOnly}
+              onClick={() => setForm({ ...form, toGoOnly: !form.toGoOnly })}
+              className={cx(
+                "focus-ring -mt-2 flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition",
+                form.toGoOnly ? "border-matcha-deep bg-matcha-mist" : "border-line bg-white hover:border-matcha",
+              )}
+            >
+              <span aria-hidden className="text-2xl">🧢</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold text-ink">No va en «Para aquí en plástico»</span>
+                <span className="block text-xs text-muted">
+                  Para tapas y porta vasos: en plástico se descuentan vaso y popote, pero esto no
+                </span>
+              </span>
+              <span
+                aria-hidden
+                className={cx(
+                  "flex h-6 w-6 items-center justify-center rounded-full border text-xs font-extrabold",
+                  form.toGoOnly ? "border-matcha-deep bg-matcha-deep text-white" : "border-line text-transparent",
+                )}
+              >
+                ✓
+              </span>
+            </button>
+          ) : null}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-extrabold text-ink">
+              Peso del envase vacío
+              <span className="block text-[11px] font-normal text-muted">
+                Bolsa, bote o biberón. Al contar con báscula se resta solo. Vacío si no aplica.
+              </span>
+            </span>
+            <QtyField
+              label="Peso del envase vacío"
+              value={form.containerWeight ? str(form.containerWeight) : ""}
+              unit={form.unit}
+              onChange={(t) => setForm({ ...form, containerWeight: t === "" ? 0 : Number(t) })}
+            />
+          </div>
 
           <div className="rounded-2xl border border-line">
             <button

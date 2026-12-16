@@ -51,6 +51,16 @@ export interface Ingredient {
   supplier: string | null;
   /** Si no es null, la cifra se cargó aproximada y hay que contarla. */
   reviewNote: string | null;
+  /**
+   * Peso del envase vacío (bolsa, bote, biberón) en la unidad del insumo
+   * (`…0023`). Al contar con báscula se resta por cada envase pesado. 0 = no aplica.
+   */
+  containerWeight: number;
+  /**
+   * Empaque que sólo va en pedidos para llevar, aun cuando se sirve aquí en
+   * plástico: tapas, porta vasos (`…0023`).
+   */
+  toGoOnly: boolean;
   active: boolean;
 }
 
@@ -218,14 +228,22 @@ export type OrderStatus =
 export type PaymentMethod = "efectivo" | "tarjeta" | "mercadopago" | "mixto";
 
 /** Dónde se consume el pedido. Decide si se gasta empaque o no. */
-export type ServiceMode = "aqui" | "llevar";
+/**
+ * «aqui» se sirve en vidrio o loza (no gasta empaque); «aqui_plastico» se sirve
+ * aquí en vaso de plástico: gasta el empaque salvo lo marcado «solo para
+ * llevar» (tapas, porta vasos); «llevar» gasta todo el empaque (`…0023`).
+ */
+export type ServiceMode = "aqui" | "aqui_plastico" | "llevar";
+
+export const SERVICE_MODE_IDS: ServiceMode[] = ["aqui", "aqui_plastico", "llevar"];
 
 export const SERVICE_META: Record<
   ServiceMode,
   { label: string; short: string; emoji: string }
 > = {
   aqui: { label: "Para aquí", short: "Aquí", emoji: "🍽️" },
-  llevar: { label: "Para llevar", short: "Llevar", emoji: "🥤" },
+  aqui_plastico: { label: "Aquí en plástico", short: "Aquí plástico", emoji: "🥤" },
+  llevar: { label: "Para llevar", short: "Llevar", emoji: "🛍️" },
 };
 
 export interface Order {
