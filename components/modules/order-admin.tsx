@@ -9,7 +9,7 @@ import {
 } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { dayKey, dayKeyLabel, money, time } from "@/lib/format";
-import { PAYMENT_META, STATUS_META, type Order } from "@/lib/types";
+import { PAYMENT_META, STATUS_META, cardPart, cashPart, discountAmount, type Order } from "@/lib/types";
 import {
   AccessGate,
   Badge,
@@ -200,7 +200,12 @@ function OrderRow({ order }: { order: Order }) {
           </p>
           <p className="mt-0.5 text-xs text-muted">
             {order.items.length} producto{order.items.length === 1 ? "" : "s"} ·{" "}
-            {PAYMENT_META[order.payment].short}
+            {order.payment === "mixto"
+              ? `Mixto (💳 ${money(cardPart(order), currency)} · 💵 ${money(cashPart(order), currency)})`
+              : PAYMENT_META[order.payment].short}
+            {order.discountPct > 0
+              ? ` · descuento ${Math.round(order.discountPct * 100) / 100}% (−${money(discountAmount(order), currency)})`
+              : ""}
             {order.createdByName ? ` · ${order.createdByName}` : ""}
           </p>
         </button>

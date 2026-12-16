@@ -500,6 +500,11 @@ export function cardPart(o: { payment: PaymentMethod; total: number; cardAmount?
   return Math.round((o.total - cashPart(o)) * 100) / 100;
 }
 
+/** Cuánto se descontó del consumo, en pesos (sin tocar la propina). */
+export function discountAmount(o: { subtotal: number; total: number; tip: number }): number {
+  return Math.max(0, Math.round((o.subtotal - (o.total - o.tip)) * 100) / 100);
+}
+
 export const SWEETNESS_STEPS: Sweetness[] = [0, 25, 50, 75, 100];
 
 /** Puntos de lealtad ganados por una compra. */

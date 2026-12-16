@@ -11,8 +11,7 @@ import {
   SERVICE_META,
   STATUS_META,
   type Order,
-  type OrderStatus,
-} from "@/lib/types";
+  type OrderStatus, cardPart, cashPart, discountAmount} from "@/lib/types";
 import { Icons } from "@/components/icons";
 import {
   Badge,
@@ -199,6 +198,11 @@ function OrderCard({ order }: { order: Order }) {
               incluye {money(order.tip, currency)} de propina
             </span>
           ) : null}
+          {order.discountPct > 0 ? (
+            <span className="ml-2 text-[11px] font-bold text-muted">
+              · descuento {pctText(order.discountPct)}% (−{money(discountAmount(order), currency)})
+            </span>
+          ) : null}
         </p>
         <div className="flex items-center gap-2">
           <Badge tone="neutral">{PAYMENT_META[order.payment].short}</Badge>
@@ -209,6 +213,13 @@ function OrderCard({ order }: { order: Order }) {
           ) : null}
         </div>
       </div>
+
+      {/* Pago dividido: cuánto entró a la terminal y cuánto al cajón. */}
+      {order.payment === "mixto" ? (
+        <p className="mt-2 rounded-xl bg-matcha-mist px-3 py-1.5 text-xs font-bold tabular-nums text-ink">
+          💳 Tarjeta {money(cardPart(order), currency)} · 💵 Efectivo {money(cashPart(order), currency)}
+        </p>
+      ) : null}
 
       {delivered ? (
         <div className="mt-3">
@@ -456,4 +467,9 @@ export function OrdersModule() {
       ) : null}
     </div>
   );
+}
+
+/** «10» o «12.5», sin ceros de más. */
+function pctText(pct: number): string {
+  return String(Math.round(pct * 100) / 100);
 }
