@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
 import { db, isSupabaseConfigured } from "@/lib/supabase";
 import { loyaltyTier } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
@@ -11,6 +13,10 @@ import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
  * llega por un token aleatorio de 24 caracteres, no por el id del cliente, y
  * sólo muestra lo suyo: nombre, puntos y nivel. Nunca teléfono ni correo, y no
  * hay forma de listar clientes desde aquí.
+ *
+ * Trae su propio QR (la dirección de esta misma tarjeta) para que en la caja
+ * se escanee con «📷 Escanear» y se elija al cliente sin buscarlo. Se dibuja
+ * aquí en el servidor porque /api/qr pide sesión y esta página es pública.
  * ========================================================================== */
 
 export const dynamic = "force-dynamic";
@@ -59,6 +65,17 @@ export default async function Page({
   const business = settings.data?.business_name ?? "TomoMatcha";
   const firstName = name.trim().split(/\s+/)[0] ?? name;
   const missingForReward = Math.max(0, rewardCost - points);
+
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const cardUrl = host ? `${proto}://${host}/tarjeta/${token}` : token;
+  const qrSvg = await QRCode.toString(cardUrl, {
+    type: "svg",
+    errorCorrectionLevel: "M",
+    margin: 1,
+    color: { dark: "#231c16", light: "#ffffff" },
+  });
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper px-5 py-12">
@@ -109,6 +126,18 @@ export default async function Page({
               <p className="mt-5 text-xs text-paper/70">Nivel máximo 🌿</p>
             )}
           </div>
+        </div>
+
+        <div className="card mt-4 flex flex-col items-center p-5 text-center">
+          <div
+            className="w-56 max-w-full rounded-xl2 bg-white p-3 [&>svg]:h-auto [&>svg]:w-full"
+            role="img"
+            aria-label="Código QR de tu tarjeta"
+            dangerouslySetInnerHTML={{ __html: qrSvg }}
+          />
+          <p className="mt-3 text-xs text-muted">
+            Muestra este código en la caja para sumar tus puntos.
+          </p>
         </div>
 
         <div className="card mt-4 p-5 text-sm leading-6 text-muted">

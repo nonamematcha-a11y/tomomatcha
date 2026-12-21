@@ -207,7 +207,7 @@ El empaque es cualquier insumo marcado «Empaque para llevar» en Inventario. De
 - Vender un producto pausado o inactivo (no aparece en el catálogo).
 - Cobrar con el corte del día ya hecho.
 - Guardar un ticket «para después»: el ticket en armado vive en la pantalla. **Si sales de Punto de venta a otro módulo o recargas la página, el ticket en armado se pierde.** Termina el cobro antes de irte.
-- Asignar un cliente de lealtad: esa opción está oculta en la versión actual del sistema.
+- Asignar un cliente de lealtad: esa opción está oculta en producción (en el ambiente de pruebas sí aparece; ver sección 15).
 - Cobrar sin internet.
 
 ### 5.7 Errores y avisos frecuentes al cobrar
@@ -766,9 +766,9 @@ Menú: Administración > **«Clientes frecuentes»** (para el empleado aparece e
 - Arriba: buscador «Buscar por nombre» (sin acentos ni mayúsculas) y «Actualizar». Debajo del buscador: cuántos nombres hay y cuántos tienen dos visitas o más. Se muestran hasta 100 tarjetas; para encontrar a alguien más, búscalo.
 - No es el programa de lealtad: no da puntos ni tarjeta. No se puede editar ni borrar a un cliente aquí; si un nombre se escribió mal en un ticket, ese ticket queda como otra persona.
 
-## 15. CLIENTES Y LEALTAD — NO DISPONIBLE EN LA VERSIÓN ACTUAL
+## 15. CLIENTES Y LEALTAD (OCULTO EN PRODUCCIÓN, VISIBLE EN PRUEBAS)
 
-**Estado actual:** el programa de lealtad está construido pero **oculto en la interfaz**. Si el CONTEXTO EN VIVO dice «OCULTO», esto es lo que aplica:
+**Estado actual:** el programa de lealtad está construido. En producción está **oculto en la interfaz**; en el ambiente de pruebas se muestra para revisarlo. Si el CONTEXTO EN VIVO dice «OCULTO», esto es lo que aplica:
 - No hay menú «Clientes y lealtad» (la dirección /clientes lleva al Punto de venta).
 - El Punto de venta **no** muestra selector de cliente y **no se otorgan puntos** al cobrar.
 - Ajustes no muestra el interruptor «Lealtad y clientes» ni los campos de puntos.
@@ -780,9 +780,9 @@ Menú: Administración > **«Clientes frecuentes»** (para el empleado aparece e
 - Cada cliente registrado acumula `puntos por peso × total` en cada compra (el total incluye la propina y ya trae el descuento), y una visita. El canje de una bebida cuesta el número de puntos que se defina en Ajustes.
 - Niveles por puntos: «Brote» (menos de 600), «Hoja» (600 a 1 499) y «Ceremonial» (1 500 o más).
 - Módulo Clientes (solo administradores): «+ Nuevo cliente» (nombre obligatorio; teléfono, correo y notas opcionales; el teléfono no se puede repetir), buscador, ficha con puntos, nivel y QR de su tarjeta, «Sumar 50 pts (cortesía)», «Canjear bebida · N pts», «Editar datos» y «Dar de baja» (no se puede reactivar ni borrar; su historial de ventas se conserva).
-- En la caja se elige al cliente en el selector «Cliente de lealtad» («Venta al público» si no aplica) antes de cobrar.
+- En la caja, en «Cliente», se elige al cliente en el selector («Venta al público» si no aplica) antes de cobrar, o se toca **«📷 Escanear»** y se lee el QR de su tarjeta con la cámara del equipo; el selector queda en ese cliente. La primera vez el navegador pide permiso para usar la cámara. Si el código no es de una tarjeta de este negocio sale en rojo «Ese código no es una tarjeta de cliente de este negocio.». Si no se dio permiso: «No se dio permiso para usar la cámara. Actívalo en los ajustes del navegador y vuelve a intentar.».
 - Cancelar un ticket resta los puntos y la visita que había dado.
-- La tarjeta pública muestra solo el primer nombre, los puntos, el nivel y las visitas, y es de solo lectura.
+- La tarjeta pública muestra solo el primer nombre, los puntos, el nivel, las visitas y **su código QR** («Muestra este código en la caja para sumar tus puntos.»), y es de solo lectura. El cliente la abre escaneando el QR que aparece en su ficha de Clientes.
 
 ---
 

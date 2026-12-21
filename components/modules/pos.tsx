@@ -11,6 +11,7 @@ import {
 import { useDerived, useStore } from "@/lib/store";
 import { money } from "@/lib/format";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
+import { cardTokenFromQr, QrScannerModal } from "@/components/qr-scanner";
 import {
   PAYMENT_META,
   pointsFor,
@@ -139,6 +140,8 @@ export function PosModule() {
   // sobre la promoción elegida. Vacío = se usa la promoción.
   const [discountCustomPct, setDiscountCustomPct] = useState("");
   const [customerId, setCustomerId] = useState("");
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentMethod>("efectivo");
   // Por omisión "para llevar": si el cajero olvida cambiarlo, el sistema
   // descuenta empaque de más y no de menos, que es el error menos costoso.
@@ -525,6 +528,7 @@ export function PosModule() {
     setPromoPct(0);
     setDiscountCustomPct("");
     setCustomerId("");
+    setScanMsg(null);
     setPayment("efectivo");
     setServiceMode("llevar");
     setCashReceived("");
@@ -1046,11 +1050,15 @@ export function PosModule() {
           <p className="eyebrow">Cliente</p>
           {state.customers.length ? (
             <>
+              <div className="mt-2 flex gap-2">
               <select
                 aria-label="Cliente de lealtad"
                 value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
-                className="focus-ring mt-2 w-full rounded-full border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink"
+                onChange={(e) => {
+                  setCustomerId(e.target.value);
+                  setScanMsg(null);
+                }}
+                className="focus-ring min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink"
               >
                 <option value="">Venta al público</option>
                 {state.customers.map((c) => (
@@ -1059,6 +1067,38 @@ export function PosModule() {
                   </option>
                 ))}
               </select>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => {
+                    setScanMsg(null);
+                    setScanOpen(true);
+                  }}
+                >
+                  📷 Escanear
+                </Button>
+              </div>
+              <QrScannerModal
+                open={scanOpen}
+                onClose={() => setScanOpen(false)}
+                onResult={(text) => {
+                  setScanOpen(false);
+                  const token = cardTokenFromQr(text);
+                  const found = token
+                    ? state.customers.find((c) => c.cardToken === token)
+                    : undefined;
+                  if (found) {
+                    setCustomerId(found.id);
+                    setScanMsg(null);
+                  } else {
+                    setScanMsg("Ese código no es una tarjeta de cliente de este negocio.");
+                  }
+                }}
+              />
+              {scanMsg ? (
+                <p className="mt-1.5 text-xs font-extrabold text-danger">{scanMsg}</p>
+              ) : null}
               {selectedCustomer ? (
                 <p className="mt-1.5 text-xs text-muted">
                   Sumará {pointsFor(total, state.settings.pointsPerCurrency)}{" "}
