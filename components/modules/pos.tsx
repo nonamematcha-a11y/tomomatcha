@@ -12,6 +12,7 @@ import { useDerived, useStore } from "@/lib/store";
 import { money } from "@/lib/format";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { cardTokenFromQr, QrScannerModal } from "@/components/qr-scanner";
+import { CardShareModal, NewCustomerModal } from "@/components/modules/customer-quick";
 import {
   PAYMENT_META,
   pointsFor,
@@ -142,6 +143,24 @@ export function PosModule() {
   const [customerId, setCustomerId] = useState("");
   const [scanOpen, setScanOpen] = useState(false);
   const [scanMsg, setScanMsg] = useState<string | null>(null);
+  const [newCustomerOpen, setNewCustomerOpen] = useState(false);
+  const [shareCard, setShareCard] = useState<{
+    name: string;
+    phone: string;
+    cardToken: string;
+  } | null>(null);
+
+  // Al elegir, escanear o registrar a un cliente, su nombre pasa a «¿A nombre
+  // de?» para que en barra lo llamen sin escribirlo. Se puede corregir.
+  const pickCustomer = (id: string) => {
+    const prev = state.customers.find((x) => x.id === customerId);
+    setCustomerId(id);
+    setScanMsg(null);
+    const c = state.customers.find((x) => x.id === id);
+    if (c) setPickupName(c.name.slice(0, 40));
+    // Si se quita al cliente, solo se borra el nombre que él había puesto.
+    else if (prev && pickupName === prev.name.slice(0, 40)) setPickupName("");
+  };
   const [payment, setPayment] = useState<PaymentMethod>("efectivo");
   // Por omisión "para llevar": si el cajero olvida cambiarlo, el sistema
   // descuenta empaque de más y no de menos, que es el error menos costoso.
@@ -1054,10 +1073,7 @@ export function PosModule() {
               <select
                 aria-label="Cliente de lealtad"
                 value={customerId}
-                onChange={(e) => {
-                  setCustomerId(e.target.value);
-                  setScanMsg(null);
-                }}
+                onChange={(e) => pickCustomer(e.target.value)}
                 className="focus-ring min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink"
               >
                 <option value="">Venta al público</option>
@@ -1079,6 +1095,14 @@ export function PosModule() {
                   📷 Escanear
                 </Button>
               </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2"
+                onClick={() => setNewCustomerOpen(true)}
+              >
+                + Nuevo cliente
+              </Button>
               <QrScannerModal
                 open={scanOpen}
                 onClose={() => setScanOpen(false)}
@@ -1089,8 +1113,7 @@ export function PosModule() {
                     ? state.customers.find((c) => c.cardToken === token)
                     : undefined;
                   if (found) {
-                    setCustomerId(found.id);
-                    setScanMsg(null);
+                    pickCustomer(found.id);
                   } else {
                     setScanMsg("Ese código no es una tarjeta de cliente de este negocio.");
                   }
@@ -1108,16 +1131,36 @@ export function PosModule() {
             </>
           ) : (
             <p className="mt-2 text-xs leading-5 text-muted">
-              Todavía no hay clientes registrados.{" "}
-              <Link
-                href="/clientes"
-                className="font-bold text-matcha-deep hover:underline"
-              >
-                Registra el primero
-              </Link>
-              .
+              Todavía no hay clientes registrados. Registra el primero con
+              «+ Nuevo cliente».
             </p>
           )}
+          {!state.customers.length ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2"
+              onClick={() => setNewCustomerOpen(true)}
+            >
+              + Nuevo cliente
+            </Button>
+          ) : null}
+              <NewCustomerModal
+                open={newCustomerOpen}
+                onClose={() => setNewCustomerOpen(false)}
+                onCreated={(c) => {
+                  setNewCustomerOpen(false);
+                  setCustomerId(c.id);
+                  setScanMsg(null);
+                  setPickupName(c.name.slice(0, 40));
+                  setShareCard(c);
+                }}
+              />
+              <CardShareModal
+                customer={shareCard}
+                businessName={state.settings.businessName || "TomoMatcha"}
+                onClose={() => setShareCard(null)}
+              />
         </div>
       ) : null}
 

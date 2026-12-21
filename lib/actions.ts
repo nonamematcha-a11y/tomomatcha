@@ -578,6 +578,33 @@ export async function saveCustomer(
   });
 }
 
+/**
+ * Alta rápida desde la caja. Existe aparte de `saveCustomer` (que es de
+ * administradores y sirve para editar) porque en mostrador cobra también la
+ * cuenta de empleado: aquí solo se crea, con nombre y teléfono, nunca se
+ * edita ni se borra. El teléfono es obligatorio porque es por donde se le
+ * manda la tarjeta y porque evita registrar dos veces a la misma persona.
+ */
+export async function registerCustomerAtCheckout(input: {
+  name: string;
+  phone: string;
+}): Promise<ActionResult<{ id: string; cardToken: string }>> {
+  return run(requireStaff, async () => {
+    const name = reqText(input.name, "El nombre", 120);
+    const phone = reqText(input.phone, "El teléfono", 40);
+    if (phone.replace(/\D/g, "").length < 10) {
+      throw new ValidationError("El teléfono debe tener al menos 10 dígitos.");
+    }
+    const { data, error } = await db()
+      .from("customers")
+      .insert({ name, phone })
+      .select("id, card_token")
+      .single();
+    if (error) throw new Error(translateCustomerError(error.message));
+    return { id: data!.id, cardToken: data!.card_token };
+  });
+}
+
 function translateCustomerError(message: string): string {
   if (message.includes("customers_phone_key")) {
     return "Ya hay un cliente registrado con ese teléfono.";
