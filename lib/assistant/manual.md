@@ -628,8 +628,8 @@ Qué se lee:
 - Errores al subir: «No se pudo leer el archivo» con «No se encontró el encabezado con las columnas PRODUCTO y CANTIDAD» o «El archivo no es un Excel (.xlsx) válido». Un .csv o .xls no sirve: hay que guardarlo como .xlsx.
 - Si entre que se descargó y se subió hubo ventas, la cantidad del Excel igual reemplaza la del sistema; por eso conviene escribir lo que se contó en ese momento y revisar la vista previa.
 
-### 12.10 Compra sugerida y Lista de compras
-Se quitaron a pedido del negocio. El sistema ya no sugiere qué ni cuánto comprar y no arma listas por proveedor. Si alguien la busca: para ver qué falta, usa la tarjeta «Bajo mínimo» del resumen; para registrar lo que llegó, «📥 Registrar compra».
+### 12.10 Lista de compras en PDF
+El botón **«🛒 Lista de compras (PDF)»** (junto a «Exportar a Excel», lo ven administrador y empleado) descarga `lista-de-compras-[fecha].pdf`, una hoja carta para llevar a comprar: título «Lista de compras», la fecha y cuántos insumos faltan; luego un bloque por **proveedor** (Costco, MM, Multi E… y al final «Sin proveedor») y en cada renglón una casilla para palomear, el insumo, **Hay** (existencia), **Mínimo** y una línea **Compré** para anotar a mano. Incluye solo los insumos activos con mínimo capturado que están en su mínimo o por debajo. Si no hay ninguno, avisa «No hay nada que comprar» y no descarga nada. No sugiere cantidades: la compra sugerida se quitó a pedido del negocio. Para registrar lo que llegó, «📥 Registrar compra».
 
 ---
 

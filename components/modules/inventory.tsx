@@ -15,6 +15,7 @@ import {
 } from "@/lib/actions";
 import { useDerived, useStore } from "@/lib/store";
 import { buildXlsx, colName, type XlsxSheet, type XlsxStyle } from "@/lib/xlsx-lite";
+import { PAGE_H, PdfDoc, fit } from "@/lib/pdf-lite";
 import { readFirstSheet } from "@/lib/xlsx-read";
 import { analyzeImport, type ImportAnalysis, type ImportChange } from "@/lib/inventory-import";
 import {
@@ -335,6 +336,93 @@ export function InventoryModule() {
    * Las columnas A–F son las suyas; de la G en adelante, bajo «DATOS DEL
    * SISTEMA», lo que el sistema agrega.
    */
+  /*
+   * Lista de compras en PDF (pedido de TOMO, 23/12): lo que está en su mínimo
+   * o debajo, separado por proveedor, con una casilla para palomear y una
+   * línea para anotar cuánto se compró. Sin cantidades sugeridas: la compra
+   * sugerida se quitó a pedido suyo.
+   */
+  const exportShoppingPdf = () => {
+    const items = state.ingredients.filter((i) => i.active && i.min > 0 && i.stock <= i.min);
+    if (!items.length) {
+      notify("No hay nada que comprar", "Ningún insumo está en su mínimo o por debajo.", "ok");
+      return;
+    }
+    const groups = new Map<string, Ingredient[]>();
+    for (const ing of items) {
+      const key = ing.supplier?.trim() || "Sin proveedor";
+      groups.set(key, [...(groups.get(key) ?? []), ing]);
+    }
+    const order = [...groups.keys()].sort((a, b) =>
+      a === "Sin proveedor" ? 1 : b === "Sin proveedor" ? -1 : a.localeCompare(b, "es"),
+    );
+    const date = new Date().toLocaleDateString("es-MX", {
+      timeZone: tz,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const qty = (n: number, unit: string) => unitLabel(Math.round(Math.max(n, 0) * 100) / 100, unit);
+
+    const pdf = new PdfDoc();
+    const L = 48;
+    const R = 564;
+    let y = 0;
+
+    const header = (first: boolean) => {
+      pdf.bar(0, 0, 612, 10, [0.81, 0.31, 0.18]);
+      if (first) {
+        pdf.text(L, 58, "Lista de compras", 24, { bold: true });
+        pdf.text(L, 80, `TomoMatcha · ${date}`, 11, { gray: true });
+        pdf.text(L, 100, `${items.length} insumo${items.length === 1 ? "" : "s"} en su mínimo o por debajo. Palomea lo que compres y anota cuánto.`, 10, { gray: true });
+        y = 128;
+      } else {
+        pdf.text(L, 44, "Lista de compras (continuación)", 12, { bold: true });
+        y = 70;
+      }
+      pdf.text(70, y, "INSUMO", 8, { bold: true, gray: true });
+      pdf.text(318, y, "HAY", 8, { bold: true, gray: true });
+      pdf.text(398, y, "MÍNIMO", 8, { bold: true, gray: true });
+      pdf.text(478, y, "COMPRÉ", 8, { bold: true, gray: true });
+      y += 8;
+      pdf.line(L, y, R, y, 0.8, 0.6);
+      y += 6;
+    };
+    const ensure = (h: number) => {
+      if (y + h > PAGE_H - 48) {
+        pdf.addPage();
+        header(false);
+      }
+    };
+
+    header(true);
+    for (const supplier of order) {
+      ensure(56);
+      y += 10;
+      pdf.rect(L, y, R - L, 22, 0.93);
+      pdf.text(L + 10, y + 15, supplier.toUpperCase(), 11, { bold: true });
+      y += 30;
+      for (const ing of groups.get(supplier)!.sort((a, b) => a.name.localeCompare(b.name, "es"))) {
+        ensure(26);
+        pdf.rect(L + 2, y + 2, 12, 12);
+        pdf.text(70, y + 12, fit(ing.name, 11, 236), 11, { bold: true });
+        pdf.text(318, y + 12, qty(ing.stock, ing.unit), 11);
+        pdf.text(398, y + 12, qty(ing.min, ing.unit), 11, { gray: true });
+        pdf.line(478, y + 14, R, y + 14, 0.6, 0.55);
+        y += 24;
+        pdf.line(L, y - 4, R, y - 4, 0.4, 0.88);
+      }
+    }
+
+    const url = URL.createObjectURL(pdf.toBlob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `lista-de-compras-${state.todayKey}.pdf`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const exportXlsx = () => {
     const FONT = "Roboto Mono";
     const base: XlsxStyle = { font: FONT, size: 10, align: "center", border: true, color: "231C16" };
@@ -567,6 +655,9 @@ export function InventoryModule() {
               </Button>
               <Button variant="ghost" onClick={exportXlsx}>
                 Exportar a Excel
+              </Button>
+              <Button variant="ghost" onClick={exportShoppingPdf}>
+                🛒 Lista de compras (PDF)
               </Button>
               {isAdmin ? (
                 <>
