@@ -197,8 +197,11 @@ export function ProductsModule() {
 
   const ingredientName = (id: string) =>
     state.ingredients.find((i) => i.id === id)?.name ?? "Insumo eliminado";
-  const ingredientUnit = (id: string) =>
-    state.ingredients.find((i) => i.id === id)?.unit ?? "g";
+  // Un insumo por pieza con contenido (leche de 946 ml) se receta en ml o g.
+  const ingredientUnit = (id: string) => {
+    const ing = state.ingredients.find((i) => i.id === id);
+    return (ing?.pieceSize ? ing.pieceUnit : ing?.unit) ?? "g";
+  };
 
   const startEditingPrice = (p: Product) => {
     setEditingPriceId(p.id);
@@ -1222,7 +1225,7 @@ export function ProductsModule() {
                   <option value="">No descuenta inventario</option>
                   {state.ingredients.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.name} ({i.unit})
+                      {i.name} ({i.pieceSize ? i.pieceUnit : i.unit})
                     </option>
                   ))}
                 </Select>
@@ -1432,7 +1435,15 @@ function ProductForm({
   value: ProductInput;
   onChange: (next: ProductInput) => void;
   categories: Category[];
-  ingredients: { id: string; name: string; unit: string; isPackaging: boolean; toGoOnly: boolean }[];
+  ingredients: {
+    id: string;
+    name: string;
+    unit: string;
+    isPackaging: boolean;
+    toGoOnly: boolean;
+    pieceSize: number | null;
+    pieceUnit: "ml" | "g" | null;
+  }[];
   currency: string;
   busy: boolean;
   /** Foto ya guardada del producto (sólo al editar). */
@@ -1657,7 +1668,10 @@ function ProductForm({
             const unit =
               row.ingredientId === "milk"
                 ? "ml"
-                : (ingredients.find((i) => i.id === row.ingredientId)?.unit ?? "g");
+                : (() => {
+                    const ing = ingredients.find((i) => i.id === row.ingredientId);
+                    return (ing?.pieceSize ? ing.pieceUnit : ing?.unit) ?? "g";
+                  })();
             const canTag = value.mods.temperature && row.ingredientId !== "milk";
             return (
               <div key={idx} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">

@@ -61,6 +61,13 @@ export interface Ingredient {
    * plástico: tapas, porta vasos (`…0023`).
    */
   toGoOnly: boolean;
+  /**
+   * Contenido de cada pieza (`…0025`): una leche de 946 ml. Existencia,
+   * compras y conteo siguen en piezas; las recetas se escriben en ml o g y al
+   * vender se divide entre esto. null = no aplica.
+   */
+  pieceSize: number | null;
+  pieceUnit: "ml" | "g" | null;
   active: boolean;
 }
 

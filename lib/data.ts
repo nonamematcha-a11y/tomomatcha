@@ -136,6 +136,8 @@ function toIngredient(row: IngredientRow): Ingredient {
     reviewNote: row.review_note ?? null,
     containerWeight: num(row.container_weight ?? 0),
     toGoOnly: !!row.to_go_only,
+    pieceSize: row.piece_size === null || row.piece_size === undefined ? null : num(row.piece_size),
+    pieceUnit: row.piece_unit ?? null,
     active: row.active,
   };
 }

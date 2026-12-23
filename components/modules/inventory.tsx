@@ -166,6 +166,8 @@ const EMPTY_FORM: IngredientInput = {
   supplier: null,
   containerWeight: 0,
   toGoOnly: false,
+  pieceSize: null,
+  pieceUnit: "ml",
 };
 
 /**
@@ -875,6 +877,8 @@ export function InventoryModule() {
                 supplier: detail.supplier,
                 containerWeight: detail.containerWeight,
                 toGoOnly: detail.toGoOnly,
+                pieceSize: detail.pieceSize,
+                pieceUnit: detail.pieceUnit ?? "ml",
               });
             }}
             onDeleted={() => setDetailId(null)}
@@ -985,6 +989,7 @@ function IngredientSheet({
           {ing.supplier ? ` · se compra en ${ing.supplier}` : ""}
         </span>
         {ing.isPackaging ? <Badge tone="neutral">Empaque</Badge> : null}
+        {ing.pieceSize ? <Badge tone="neutral">Cada pieza trae {unitLabel(ing.pieceSize, ing.pieceUnit ?? "ml")}</Badge> : null}
         {ing.stock < 0 ? <Badge tone="danger">Existencia negativa · realizar conteo</Badge> : null}
       </div>
 
@@ -1837,8 +1842,10 @@ function CostsPanel({ onOpenIngredient }: { onOpenIngredient: (id: string) => vo
         const ing = id ? byId.get(id) : undefined;
         if (!ing) continue;
         if (ing.unitCost <= 0) missing.push(ing);
-        if (item.temperature) byTemp[item.temperature] += item.qty * ing.unitCost;
-        else cost += item.qty * ing.unitCost;
+        // Receta en ml o g de un insumo que se cuenta por pieza: se pasa a piezas.
+        const perUnit = ing.unitCost / (ing.pieceSize ?? 1);
+        if (item.temperature) byTemp[item.temperature] += item.qty * perUnit;
+        else cost += item.qty * perUnit;
       }
       cost += Math.max(byTemp.frio, byTemp.caliente);
       const margin = p.price - cost;
@@ -2147,6 +2154,47 @@ function IngredientForm({
                 ✓
               </span>
             </button>
+          ) : null}
+
+          {form.unit === "pza" ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-extrabold text-ink">
+                ¿Cuánto trae cada pieza?
+                <span className="block text-[11px] font-normal text-muted">
+                  Para leches, aguas y todo lo que se cuenta por pieza pero la receta pide ml o g. Vacío si no aplica.
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-label="Contenido de cada pieza"
+                  value={form.pieceSize ? String(form.pieceSize) : ""}
+                  onChange={(e) => {
+                    const text = numericText(e.target.value);
+                    if (text !== null) setForm({ ...form, pieceSize: text === "" ? null : Number(text) });
+                  }}
+                  className="w-24 text-center"
+                />
+                <span className="inline-flex overflow-hidden rounded-full border border-line" role="group" aria-label="Unidad del contenido">
+                  {(["ml", "g"] as const).map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      aria-pressed={(form.pieceUnit ?? "ml") === u}
+                      onClick={() => setForm({ ...form, pieceUnit: u })}
+                      className={cx(
+                        "focus-ring px-3 py-1.5 text-xs font-extrabold",
+                        (form.pieceUnit ?? "ml") === u ? "bg-matcha-deep text-white" : "bg-white text-muted",
+                      )}
+                    >
+                      {u}
+                    </button>
+                  ))}
+                </span>
+              </span>
+            </div>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3">

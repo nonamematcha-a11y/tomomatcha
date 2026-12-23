@@ -99,6 +99,9 @@ export type IngredientRow = {
   container_weight: number;
   /** Empaque que no va en «Para aquí en plástico», sólo para llevar (`…0023`). */
   to_go_only: boolean;
+  /** `…0025`: contenido de cada pieza (sólo insumos en pza); null = no aplica. */
+  piece_size: number | null;
+  piece_unit: "ml" | "g" | null;
   created_at: string;
   updated_at: string;
 }

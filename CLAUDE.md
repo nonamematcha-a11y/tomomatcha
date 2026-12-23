@@ -65,7 +65,7 @@ Business rules live in Postgres functions, not TypeScript:
 
 `…0004_harden_function_grants.sql` revokes `EXECUTE` from `PUBLIC` on these.
 
-**When editing a function, add a new migration that `create or replace`s it — `…0012` holds the current `create_order`, `cancel_order`, `delete_order`, `delete_order_item` and `adjust_stock`; `…0007` the current `close_cash`.** Migrations are the only schema source of truth and are applied via the Supabase SQL Editor in filename order (or `supabase db push`).
+**When editing a function, add a new migration that `create or replace`s it — `…0025` holds the current `create_order`, `delete_order_item` and `line_recipe_usage` (`…0024` added per-row `services` for aquí / aquí en plástico / para llevar; `…0025` divides recipe ml/g by `ingredients.piece_size` for items counted by the piece); `…0012` the current `cancel_order`, `delete_order` and `adjust_stock`; `…0007` the current `close_cash`. Prefer `pg_get_functiondef` on the test DB as the base for a redefinition: several later migrations redefined these.** Migrations are the only schema source of truth and are applied via the Supabase SQL Editor in filename order (or `supabase db push`).
 
 ### Stock is the sum of its movements
 

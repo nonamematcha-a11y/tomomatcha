@@ -434,6 +434,9 @@ export interface IngredientInput {
   containerWeight?: number;
   /** Empaque que sólo va para llevar (tapas). */
   toGoOnly?: boolean;
+  /** Sólo en piezas: cuánto trae cada una (ml o g). null = no aplica. */
+  pieceSize?: number | null;
+  pieceUnit?: "ml" | "g" | null;
 }
 
 export async function saveIngredient(
@@ -453,6 +456,13 @@ export async function saveIngredient(
       container_weight: reqNumber(input.containerWeight ?? 0, "El peso del envase", { min: 0, max: 100_000 }),
       // Sólo tiene sentido en empaque; fuera de él se guarda apagado.
       to_go_only: !!input.isPackaging && !!input.toGoOnly,
+      // Contenido por pieza: sólo en insumos por pieza (lo exige también la base).
+      ...(input.unit === "pza" && input.pieceSize
+        ? {
+            piece_size: reqNumber(input.pieceSize, "El contenido de cada pieza", { min: 0.001, max: 100_000 }),
+            piece_unit: oneOf(input.pieceUnit ?? "ml", ["ml", "g"] as const, "La unidad del contenido"),
+          }
+        : { piece_size: null, piece_unit: null }),
       par_level:
         input.parLevel === null || input.parLevel === undefined
           ? null
