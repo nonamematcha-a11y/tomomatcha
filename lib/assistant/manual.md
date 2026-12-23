@@ -509,7 +509,7 @@ Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se captu
 | --- | --- | --- |
 | Ver lista, buscar, filtrar, abrir la ficha y su historial | Sí | Sí |
 | «Conteo físico» y «Conteo» en la ficha | Sí | Sí |
-| «Registrar compra» (también desde la ficha y la Lista de compras) | Sí | Sí |
+| «Registrar compra» (también desde la ficha) | Sí | Sí |
 | «Merma» | Sí | Sí |
 | «Exportar a Excel» | Sí | Sí |
 | Ver costos por insumo y la pestaña «Costos y margen» | No | Sí |
@@ -524,7 +524,6 @@ Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desa
   - **Valor del inventario**: existencia por costo de todos los insumos (los negativos no cuentan). Debajo dice cuántos insumos no tienen costo.
   - **Bajo mínimo**: cuántos están en el mínimo o por debajo. Al tocarlo filtra la lista «Bajo mínimo».
   - **Próximo a agotarse**: el insumo de Producción, Repostería o Insumo con menor duración estimada, con «Duración estimada: N días» (en rojo si son menos de 3). Sin historial de consumo dice «Sin datos · Requiere historial de consumo».
-  - **Compra sugerida**: cuántos insumos conviene comprar para cubrir una semana. Al tocarlo abre la **Lista de compras** (12.10).
 - Debajo del resumen, las tres acciones de todos los días: **«🧮 Conteo físico»**, **«📥 Registrar compra»** y **«Exportar a Excel»**.
 - Administradores ven dos pestañas: **Existencias** y **Costos y margen**.
 - En Existencias: buscador «Buscar insumo…» (distingue acentos: «cafe» no encuentra «café») y filtros **Todos**, **Bajo mínimo**, **Suficientes** y, si hay, **⚠ Por verificar** (cifras que se cargaron aproximadas).
@@ -542,7 +541,7 @@ Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desa
 Se abre al tocar un insumo. De arriba abajo:
 - Etiquetas de nivel y de categoría, la sección y «se compra en [proveedor]», «Solo para llevar» si es empaque de llevar y, si la existencia es negativa, «Existencia negativa · realizar conteo».
 - Si la cifra se cargó aproximada, un recuadro **«⚠ Cantidad por verificar»** con el dato original (por ejemplo «Dato original del Excel: «tupper lleno». Registrado como 1 tupper») y «Al registrar un conteo se elimina esta marca».
-- Cuadros: **Existencia** (con el mínimo) y **Duración estimada** (días y consumo por día; solo en insumos de Producción, Repostería o Insumo). La ficha ya no muestra la compra sugerida; lo que conviene comprar se ve en la **Lista de compras** (12.10). La ficha ya no muestra el costo; sigue guardado y se ve en «Costos y margen» y al registrar compras.
+- Cuadros: **Existencia** (con el mínimo) y **Duración estimada** (días y consumo por día; solo en insumos de Producción, Repostería o Insumo). El sistema ya no muestra compra sugerida en ningún lado (ni en el resumen, ni en la ficha, ni al registrar compras). La ficha ya no muestra el costo; sigue guardado y se ve en «Costos y margen» y al registrar compras.
 - Acciones rápidas:
   - **«📥 Registrar compra»**: abre «Registrar compra» con este insumo ya elegido y su proveedor (12.5).
   - **«🧮 Conteo»**: aparece «Existencia contada [cantidad] [unidad] · Guardar». **Reemplaza** la existencia por lo contado. Aviso «Conteo registrado».
@@ -569,7 +568,6 @@ Se abre al tocar un insumo. De arriba abajo:
 2. **Proveedor**: se llena solo con el **proveedor habitual del primer producto marcado** («Proveedor habitual de [producto]»). Se cambia con los botones de proveedores o escribiendo en «Otro proveedor (opcional)».
 3. **Detalles**: una tabla con los productos marcados: **Producto** (debajo, la existencia actual, «bajo mínimo» si aplica y la cantidad sugerida), **Cantidad recibida** (con su unidad), **Importe** (lo pagado, opcional), **Costo unit.** (se calcula solo, por kilo, litro o pieza) y una × para quitarlo. Los renglones con cantidad se marcan en verde. **Los renglones sin cantidad no se registran.**
 - Abajo, la franja de totales: **Productos recibidos** e **Importe total**, con «Cancelar» y **«Registrar compra»**. Aviso «Compra registrada».
-- Desde la Lista de compras (12.10), «Registrar recepción» abre esta pantalla con los productos, el proveedor y **las cantidades sugeridas ya escritas**; se corrigen si llegó otra cantidad.
 - **Costo**: con importe, el costo por unidad del insumo se recalcula como **promedio ponderado**: lo que ya había vale lo que costó y lo que llega vale lo que se pagó. Sin importe, la existencia sube pero el costo no cambia.
 - Una compra **suma**; un conteo **reemplaza**.
 
@@ -595,12 +593,12 @@ La ventana «Nuevo insumo» va en preguntas:
 - **«Nombre»** (obligatorio, máx. 120).
 - **«Sección»**: 📦 Materia prima, 🫙 Preparaciones, 🍰 Postres o 🧢 Merch.
 - **«Categoría»**: Líquido, Insumo, Empaque, Producción, Repostería o Venta (las etiquetas de color del Excel).
-- **«Proveedor habitual»**: el proveedor de siempre (opcional, sugiere los ya usados). Con él se arma la Lista de compras.
+- **«Proveedor habitual»**: el proveedor de siempre (opcional, sugiere los ya usados).
 - **«Unidad de medida»**: tres botones grandes, ⚖️ Gramos, 🥛 Mililitros o 📦 Piezas.
 - **«Existencia inicial»** (solo al crear; debe venir de un conteo).
 - **«Mínimo para alerta de reabastecimiento»**.
 - **«Empaque para llevar»**: se marca con un toque; solo se descuenta en pedidos para llevar.
-- **«Opciones avanzadas»** (cerrado): **Costo por kilo / litro / pieza** (se actualiza con cada compra), **«Nivel objetivo»** (base para la compra sugerida) y **«Consumo semanal estimado»** (se usa mientras no haya historial de ventas).
+- **«Opciones avanzadas»** (cerrado): **Costo por kilo / litro / pieza** (se actualiza con cada compra), **«Nivel objetivo»** (escala de la barra de nivel) y **«Consumo semanal estimado»** (se usa mientras no haya historial de ventas).
 - Avisos: «Insumo agregado» / «Insumo actualizado».
 - Al **editar** no aparece «Existencia inicial»: la existencia cambia solo con compras, merma y conteos.
 - Cambiar la **unidad** de un insumo ya en uso no convierte la existencia, el costo ni las recetas.
@@ -636,12 +634,8 @@ Qué se lee:
 - Errores al subir: «No se pudo leer el archivo» con «No se encontró el encabezado con las columnas PRODUCTO y CANTIDAD» o «El archivo no es un Excel (.xlsx) válido». Un .csv o .xls no sirve: hay que guardarlo como .xlsx.
 - Si entre que se descargó y se subió hubo ventas, la cantidad del Excel igual reemplaza la del sistema; por eso conviene escribir lo que se contó en ese momento y revisar la vista previa.
 
-### 12.10 Lista de compras
-Se abre tocando **«Compra sugerida»** en el resumen. Junta lo que conviene comprar (lo que está en su mínimo o debajo, o no alcanza para una semana) **separado por proveedor**: 🛒 Costco, 🛒 Multi E, etc.; lo que no tiene proveedor va al final en «Sin proveedor».
-- Cada insumo muestra su existencia, su mínimo y la **cantidad sugerida**.
-- **«Copiar lista»** copia ese bloque como texto («Pedido Costco: - Agua mineral: 4 pza …») para pegarlo en WhatsApp o correo. Aviso «Lista copiada».
-- **«Registrar recepción»** abre «Registrar compra» con ese proveedor, sus insumos y las cantidades sugeridas; solo falta ajustar lo que llegó y capturar el importe.
-- Si no hay nada pendiente: «No hay compras sugeridas».
+### 12.10 Compra sugerida y Lista de compras
+Se quitaron a pedido del negocio. El sistema ya no sugiere qué ni cuánto comprar y no arma listas por proveedor. Si alguien la busca: para ver qué falta, usa la tarjeta «Bajo mínimo» del resumen; para registrar lo que llegó, «📥 Registrar compra».
 
 ---
 
@@ -962,7 +956,7 @@ Solo administradores: Corte de caja, «Venta total de hoy», o Reportes. El asis
 
 **¿Dónde veo cuánto tengo de un insumo?** En Inventario (empleados y administradores).
 
-**¿Cómo registro que llegó mercancía?** Inventario → «📥 Registrar compra»: marca los productos que llegaron, confirma el proveedor, captura la cantidad recibida y el importe de cada uno y pulsa «Registrar compra». También desde la ficha del insumo o desde la Lista de compras con «Registrar recepción».
+**¿Cómo registro que llegó mercancía?** Inventario → «📥 Registrar compra»: marca los productos que llegaron, confirma el proveedor, captura la cantidad recibida y el importe de cada uno y pulsa «Registrar compra». También desde la ficha del insumo.
 
 **¿Cómo registro que tiré algo?** Inventario → abre el insumo → «🗑️ Merma», escoge si fue para llevar o para comer aquí y captura la cantidad.
 

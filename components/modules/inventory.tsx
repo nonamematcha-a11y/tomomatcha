@@ -216,7 +216,6 @@ export function InventoryModule() {
   const [filter, setFilter] = useState<StockFilter>("todos");
   const [section, setSection] = useState<SectionFilter>("todas");
   const [kind, setKind] = useState<KindFilter>("todas");
-  const [shopping, setShopping] = useState(false);
   const [imported, setImported] = useState<ImportAnalysis | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const { notify } = useStore();
@@ -291,7 +290,6 @@ export function InventoryModule() {
     0,
   );
   const withoutCost = state.ingredients.filter((i) => i.unitCost <= 0).length;
-  const toBuy = state.ingredients.filter((i) => (projections.get(i.id)?.suggested ?? 0) > 0);
   const firstOut = [...state.ingredients]
     .filter(showsDuration)
     .map((ing) => ({ ing, days: projections.get(ing.id)?.days ?? null }))
@@ -517,7 +515,7 @@ export function InventoryModule() {
         <>
           {/* ------------------------------ Resumen ------------------------------ */}
           <section className="overflow-hidden rounded-[28px] border border-line bg-white shadow-card">
-            <div className="grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x [&>*]:min-w-0">
+            <div className="grid grid-cols-2 divide-line lg:grid-cols-3 lg:divide-x [&>*]:min-w-0">
               <div className="border-b border-line p-5 lg:border-b-0">
                 <p className="eyebrow">Valor del inventario</p>
                 <p className="display mt-1 text-3xl tabular-nums text-ink">
@@ -550,7 +548,7 @@ export function InventoryModule() {
                   {lowStock.length ? "En el mínimo o por debajo" : "Ningún insumo bajo el mínimo"}
                 </p>
               </button>
-              <div className="p-5">
+              <div className="col-span-2 p-5 lg:col-span-1">
                 <p className="eyebrow">Próximo a agotarse</p>
                 <p className="display mt-1 truncate text-xl leading-8 text-ink">
                   {firstOut ? firstOut.ing.name : "Sin datos"}
@@ -559,17 +557,6 @@ export function InventoryModule() {
                   {firstOut ? daysText(firstOut.days) : "Requiere historial de consumo"}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShopping(true)}
-                className="focus-ring border-l border-line p-5 text-left transition hover:bg-cream/60 lg:border-l-0"
-              >
-                <p className="eyebrow">Compra sugerida</p>
-                <p className="display mt-1 text-3xl tabular-nums text-ink">{toBuy.length}</p>
-                <p className="mt-1 text-xs text-muted">
-                  {toBuy.length ? "Ver lista por proveedor ›" : "Sin compras pendientes"}
-                </p>
-              </button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-line bg-cream/50 px-5 py-3">
               <Button variant="matcha" onClick={() => setCounting(true)}>
@@ -907,19 +894,7 @@ export function InventoryModule() {
 
       <Modal open={purchase !== false} onClose={() => setPurchase(false)} title="Registrar compra" wide>
         {purchase !== false ? (
-          <PurchaseSheet preselect={purchase} projections={projections} onClose={() => setPurchase(false)} />
-        ) : null}
-      </Modal>
-
-      <Modal open={shopping} onClose={() => setShopping(false)} title="Lista de compras" wide>
-        {shopping ? (
-          <ShoppingSheet
-            projections={projections}
-            onReceive={(preset) => {
-              setShopping(false);
-              setPurchase(preset);
-            }}
-          />
+          <PurchaseSheet preselect={purchase} onClose={() => setPurchase(false)} />
         ) : null}
       </Modal>
 
@@ -1427,11 +1402,9 @@ interface PurchaseDraft {
  */
 function PurchaseSheet({
   preselect,
-  projections,
   onClose,
 }: {
   preselect: PurchasePreset | null;
-  projections: Map<string, Projection | null>;
   onClose: () => void;
 }) {
   const { state, submit, busy, currency } = useStore();
@@ -1613,7 +1586,6 @@ function PurchaseSheet({
                 if (!ing) return null;
                 const unitCost =
                   Number(r.qty) > 0 && r.total.trim() !== "" ? Number(r.total) / Number(r.qty) : null;
-                const suggested = projections.get(ing.id)?.suggested ?? 0;
                 const low = isLow(ing);
                 return (
                   <li
@@ -1630,7 +1602,6 @@ function PurchaseSheet({
                       <span className={cx("block text-[11px] leading-4", low ? "font-bold text-amber" : "text-muted")}>
                         Existencia {unitLabel(Math.round(Math.max(ing.stock, 0) * 100) / 100, ing.unit)}
                         {low ? " · bajo mínimo" : ""}
-                        {suggested > 0 ? ` · sugerido ${unitLabel(Math.ceil(suggested * 100) / 100, ing.unit)}` : ""}
                       </span>
                     </span>
                     <QtyField
@@ -1863,100 +1834,6 @@ function ImportSheet({ analysis, onClose }: { analysis: ImportAnalysis; onClose:
 }
 
 const UNIT_LABEL_LONG: Record<Unit, string> = { g: "gramos", ml: "mililitros", pza: "piezas" };
-
-/* ------------------------------ Lista de compras ------------------------------ */
-
-/**
- * La compra sugerida separada por proveedor, como se sale a comprar: lo de
- * Costco, lo de Multi E, lo de MM. Cada bloque se copia de un toque (para
- * mandarlo por WhatsApp) o se convierte en «Registrar compra» con esos
- * insumos ya elegidos cuando llega la mercancía.
- */
-function ShoppingSheet({
-  projections,
-  onReceive,
-}: {
-  projections: Map<string, Projection | null>;
-  onReceive: (preset: PurchasePreset) => void;
-}) {
-  const { state, notify } = useStore();
-  const items = state.ingredients
-    .map((ing) => ({ ing, qty: projections.get(ing.id)?.suggested ?? 0 }))
-    .filter((x) => x.qty > 0);
-  const groups = new Map<string, typeof items>();
-  for (const x of items) {
-    const key = x.ing.supplier ?? "";
-    groups.set(key, [...(groups.get(key) ?? []), x]);
-  }
-  const ordered = [...groups.entries()].sort(([a], [b]) => (!a ? 1 : !b ? -1 : a.localeCompare(b, "es")));
-  const qtyText = (n: number, unit: Unit) => unitLabel(Math.ceil(n * 100) / 100, unit);
-
-  const copy = async (name: string, list: typeof items) => {
-    const text = [`Pedido ${name || "sin proveedor"}:`, ...list.map((x) => `- ${x.ing.name}: ${qtyText(x.qty, x.ing.unit)}`)].join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      notify("Lista copiada", "Lista disponible para pegar en WhatsApp o correo.");
-    } catch {
-      notify("No se pudo copiar", "El navegador no permitió acceder al portapapeles.", "warn");
-    }
-  };
-
-  if (!items.length) {
-    return (
-      <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-        No hay compras sugeridas. Aquí aparecen los insumos en su mínimo o por debajo, o cuya existencia no cubre una semana.
-      </p>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <p className="-mt-2 rounded-2xl bg-matcha-mist px-4 py-3 text-sm text-ink">
-        Cantidades sugeridas para cubrir el mínimo y una semana de consumo, agrupadas por proveedor.
-      </p>
-      {ordered.map(([name, list]) => (
-        <section key={name || "sin"} className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream/60 px-4 py-2.5">
-            <p className="text-sm font-extrabold text-ink">
-              🛒 {name || "Sin proveedor"} <span className="font-bold text-muted">· {list.length}</span>
-            </p>
-            <span className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => void copy(name, list)}>
-                Copiar lista
-              </Button>
-              <Button
-                variant="matcha"
-                size="sm"
-                onClick={() =>
-                  onReceive({
-                    ids: list.map((x) => x.ing.id),
-                    supplier: name,
-                    qty: Object.fromEntries(list.map((x) => [x.ing.id, x.qty])),
-                  })
-                }
-              >
-                Registrar recepción
-              </Button>
-            </span>
-          </div>
-          <ul className="divide-y divide-line">
-            {list.map(({ ing, qty }) => (
-              <li key={ing.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="min-w-0">
-                  <span className="block truncate font-bold text-ink">{ing.name}</span>
-                  <span className="block text-xs text-muted">
-                    Existencia {unitLabel(Math.round(Math.max(ing.stock, 0) * 100) / 100, ing.unit)} · mínimo {unitLabel(ing.min, ing.unit)}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right font-extrabold tabular-nums text-ink">{qtyText(qty, ing.unit)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
 
 /* ------------------------------ Costos y margen ------------------------------ */
 
@@ -2341,7 +2218,7 @@ function IngredientForm({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-sm text-ink">
                     Nivel objetivo
-                    <span className="block text-[11px] text-muted">Base para calcular la compra sugerida</span>
+                    <span className="block text-[11px] text-muted">Escala de la barra de nivel</span>
                   </span>
                   <QtyField
                     label="Nivel objetivo"
