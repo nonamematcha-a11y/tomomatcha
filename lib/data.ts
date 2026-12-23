@@ -390,6 +390,7 @@ async function loadProducts(): Promise<Product[]> {
       ingredientId: row.is_milk ? "milk" : (row.ingredient_id as string),
       qty: num(row.qty),
       temperature: row.temperature ?? null,
+      services: row.services ?? null,
     });
     byProduct.set(row.product_id, list);
   }

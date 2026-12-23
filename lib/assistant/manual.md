@@ -183,10 +183,10 @@ Dónde quedó lo que mostraba:
 
 ### 5.4 Para aquí, aquí en plástico o para llevar (importa para el inventario)
 «¿Dónde se consume?» tiene tres opciones, con etiqueta corta en la caja («Aquí», «Aquí plástico», «Llevar»; viene en «Llevar»):
-- **🍽️ Para aquí**: se sirve en vidrio o loza. **No se descuenta nada de empaque.** Debajo dice «No se descuenta empaque: se sirve en vidrio o loza.»
-- **🥤 Aquí en plástico**: se sirve aquí en vaso de plástico con popote. Se descuenta el empaque **excepto** lo marcado como «No va en Para aquí en plástico» (tapas y porta vasos). Debajo dice «Se descuentan vaso y popote, sin tapa.»
-- **🛍️ Para llevar**: se descuenta todo el empaque de la receta (vaso, tapa, popote). Debajo dice «Se descuentan vasos, tapas y demás empaque.»
-El empaque es cualquier insumo marcado «Empaque para llevar» en Inventario. Dentro del empaque, la marca «No va en Para aquí en plástico» (🧢) es para tapas y porta vasos; al actualizar el sistema se marcaron solos los insumos de empaque cuyo nombre empieza con «Tapa» o «Porta vaso». En la comanda y en los tickets se ve «Aquí», «Aquí plástico» o «Llevar». Editar, quitar productos o cancelar respetan el modo con el que se cobró.
+- **🍽️ Para aquí**: se descuenta lo que cada producto tiene marcado «🍽️ Aquí». Debajo dice «Se descuenta solo lo marcado para comer aquí en cada producto.»
+- **🥤 Aquí en plástico**: se descuenta lo marcado «🥤 Aquí en plástico» (normalmente vaso y popote, sin tapa). Debajo dice «Se descuenta lo marcado para aquí en plástico en cada producto.»
+- **🛍️ Para llevar**: se descuenta lo marcado «🛍️ Para llevar» (vaso, tapa, popote). Debajo dice «Se descuenta el empaque marcado para llevar en cada producto.»
+Qué se descuenta en cada modo **se configura en el producto**, no en Inventario: en Productos → Editar producto, cada renglón de la receta tiene «Se descuenta en: 🍽️ Aquí · 🥤 Aquí en plástico · 🛍️ Para llevar» (ver 14.5). Al hacer el cambio, los renglones de empaque quedaron como estaban: vaso y popote en llevar y aquí en plástico; tapas y porta vasos solo para llevar; todo lo demás en los tres modos. En la comanda y en los tickets se ve «Aquí», «Aquí plástico» o «Llevar». Editar, quitar productos o cancelar respetan el modo con el que se cobró. Los **extras** siguen la regla vieja del insumo (si es empaque, no se descuenta para aquí).
 - En bebidas con frío/caliente, se descuenta el empaque de la temperatura elegida (vaso frío o vaso caliente, según la receta del producto).
 - La caja siempre arranca en «Para llevar» y **vuelve a «Para llevar» después de cada venta**. Es a propósito: si el cajero olvida cambiarlo, el sistema descuenta empaque de más y no de menos, que es el error más barato de corregir en el conteo.
 
@@ -514,7 +514,6 @@ Aquí viven las existencias: matcha, leches, jarabes, vasos, bakery. No se captu
 | «Exportar a Excel» | Sí | Sí |
 | Ver costos por insumo y la pestaña «Costos y margen» | No | Sí |
 | «+ Nuevo insumo», «Editar insumo», «Eliminar insumo» | No | Sí |
-| Editar el consumo de un insumo por producto (recetas) | No | Sí |
 
 Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desactivado» y las ventas dejan de descontar existencias.
 
@@ -539,14 +538,14 @@ Si Inventario está apagado en Ajustes, la pantalla dice «Inventario está desa
 
 ### 12.3 Ficha del insumo
 Se abre al tocar un insumo. De arriba abajo:
-- Etiquetas de nivel y de categoría, la sección y «se compra en [proveedor]», «Solo para llevar» si es empaque de llevar y, si la existencia es negativa, «Existencia negativa · realizar conteo».
+- Etiquetas de nivel y de categoría, la sección y «se compra en [proveedor]», «Empaque» si el insumo es empaque y, si la existencia es negativa, «Existencia negativa · realizar conteo».
 - Si la cifra se cargó aproximada, un recuadro **«⚠ Cantidad por verificar»** con el dato original (por ejemplo «Dato original del Excel: «tupper lleno». Registrado como 1 tupper») y «Al registrar un conteo se elimina esta marca».
 - Cuadros: **Existencia** (con el mínimo) y **Duración estimada** (días y consumo por día; solo en insumos de Producción, Repostería o Insumo). El sistema ya no muestra compra sugerida en ningún lado (ni en el resumen, ni en la ficha, ni al registrar compras). La ficha ya no muestra el costo; sigue guardado y se ve en «Costos y margen» y al registrar compras.
 - Acciones rápidas:
   - **«📥 Registrar compra»**: abre «Registrar compra» con este insumo ya elegido y su proveedor (12.5).
   - **«🧮 Conteo»**: aparece «Existencia contada [cantidad] [unidad] · Guardar». **Reemplaza** la existencia por lo contado. Aviso «Conteo registrado».
   - **«🗑️ Merma»**: primero pregunta «¿Fue para llevar o para comer aquí?» con dos botones, «🥤 Para llevar» y «☕ Para comer aquí»; hay que escoger uno o «Guardar» no se activa. Luego «Cantidad de merma [cantidad] · Guardar». **Resta** esa cantidad y en el historial queda como «Merma · Para llevar» o «Merma · Para comer aquí». Se rechaza si dejaría la existencia por debajo de 0 («No hay tanta existencia registrada; si la cifra no cuadra con lo que hay, usa «Contar»»). Aviso «Merma registrada».
-- «Se utiliza en N productos» (o «Sin productos asociados») y, para administradores, **«Editar consumo →»** (panel de recetas, 12.7).
+- «Se utiliza en N productos» (o «Sin productos asociados») con la nota «Cuánto descuenta cada producto se cambia en Productos.» Desde Inventario ya no se editan recetas.
 - **Historial**: los últimos 80 movimientos, el más nuevo arriba. Cada uno con su tipo (🧾 Venta con el número de ticket, ↩️ Devuelto, 📥 Entrada o compra con el proveedor, 🧮 Ajuste o conteo, 🗑️ Merma, 🫙 Preparado), fecha y hora, quién lo hizo, el costo de la compra si lo hubo, cuánto entró o salió y cuánto quedó.
 - Administradores: **«Editar insumo»** y **«Eliminar insumo»** (12.8).
 
@@ -579,14 +578,8 @@ Pestaña «Costos y margen»:
 - Cómo se calcula: la leche elegida se cuenta con la **leche de la casa** (la primera leche disponible con insumo ligado), incluye el **empaque** (como un pedido para llevar; si hay empaque «Solo frío» y «Solo caliente», cuenta la versión más cara) y **no incluye extras**, que se cobran aparte. No descuenta descuentos ni propinas.
 - El costo de un insumo se captura solo al registrar compras con lo pagado, o a mano en «Editar insumo».
 
-### 12.7 Cuánto lleva cada producto [Solo administradores]
-Desde la ficha, «Editar consumo →» abre «Consumo de [insumo]»:
-- Arriba, la pregunta «¿Cuánto [insumo] lleva cada producto?» y «Cada vez que se vende uno, se descuenta esa cantidad del inventario.»
-- **Productos que lo usan · N**: una tarjeta por producto con **−**, la cantidad, la unidad y **+**. Debajo del nombre dice «Cada uno descuenta X g · cuesta $Y» (el costo solo si el insumo tiene costo). La 🗑️ lo marca para quitar («Se quitará: ya no descontará este insumo», con «Deshacer»).
-- Las tarjetas que cambiaste se marcan con borde verde. **Nada se guarda hasta pulsar «Guardar cambios»** abajo, que dice cuántos cambios llevas («N cambios sin guardar»). «Descartar» cierra sin guardar. Aviso «Cambios guardados · N productos actualizados».
-- **«+ Agregar a otro producto»**: agrega un renglón «Nuevo» para elegir el producto y escribir la cantidad. La × lo cancela.
-- Si el insumo es una leche, sale otro bloque, **«Cuando el cliente elige «[leche]»»**, con los productos que llevan leche. Esa cantidad es la misma sin importar qué leche elija el cliente, así que cambiarla ahí la cambia para todas.
-- Limitación: este panel no muestra los **extras** que usan el insumo.
+### 12.7 Cuánto lleva cada producto
+Se quitó de Inventario («Editar consumo») para que cada sección tenga un solo trabajo. Las recetas, el empaque y las opciones de cada producto se configuran **solo en Productos** (sección 14).
 
 ### 12.8 Crear, editar o eliminar un insumo [Solo administradores]
 La ventana «Nuevo insumo» va en preguntas:
@@ -597,7 +590,7 @@ La ventana «Nuevo insumo» va en preguntas:
 - **«Unidad de medida»**: tres botones grandes, ⚖️ Gramos, 🥛 Mililitros o 📦 Piezas.
 - **«Existencia inicial»** (solo al crear; debe venir de un conteo).
 - **«Mínimo para alerta de reabastecimiento»**.
-- **«Empaque para llevar»**: se marca con un toque; solo se descuenta en pedidos para llevar.
+- **«Es empaque»** y, dentro, **«Solo para llevar»** (tapas, porta vasos): ya no deciden el descuento. Solo sirven para que, al agregar ese insumo a la receta de un producto, el renglón arranque marcado para llevar y aquí en plástico (o solo para llevar). Lo que vale es lo que diga la receta en Productos.
 - **«Opciones avanzadas»** (cerrado): **Costo por kilo / litro / pieza** (se actualiza con cada compra), **«Nivel objetivo»** (escala de la barra de nivel) y **«Consumo semanal estimado»** (se usa mientras no haya historial de ventas).
 - Avisos: «Insumo agregado» / «Insumo actualizado».
 - Al **editar** no aparece «Existencia inicial»: la existencia cambia solo con compras, merma y conteos.
@@ -615,7 +608,7 @@ La ventana «Nuevo insumo» va en preguntas:
 - Los movimientos no se pueden editar ni borrar; para corregir, se cuenta.
 - El inventario se puede importar desde Excel con vista previa (12.11); no hay sincronización automática con un Excel o Google Sheets, ni órdenes de compra que se envíen a proveedores, ni catálogo de proveedores con datos de contacto (el proveedor es un texto).
 - Cantidades que en el Excel venían en texto («1 bote y medio», «tupper lleno», «por terminarse», «Completos») se cargaron en piezas (botes, tuppers) con un número aproximado y la marca «Por verificar». Algunos insumos se cuentan en su presentación y lo dice el nombre: «Hielo (bolsas)», «Agua potable (garrafones)», «Servilletas (paquetes)». Oatly y Kirkland están en mililitros porque las recetas descuentan mililitros.
-- Con **empaque**: un pedido «Para aquí» no descuenta vasos ni tapas; uno «Para llevar» sí.
+- **Empaque**: lo que se descuenta para aquí, aquí en plástico o para llevar lo dice cada renglón de la receta en Productos.
 - **Leche**: el descuento sale de la leche que el cliente elige en la caja. Si esa leche no tiene insumo ligado, no descuenta nada.
 - Postres y merch están como insumos por pieza. Para que se descuenten al venderse, el producto del menú necesita una receta de 1 pieza de ese insumo.
 
@@ -720,6 +713,7 @@ Formulario «Nuevo producto» / «Editar producto»:
 9. **Receta · lo que descuenta cada venta**: filas de insumo + cantidad. La primera opción de la lista es **«Leche elegida por el cliente»** (descuenta la leche que se pida en la caja; enciende «Leche» y no se puede apagar mientras esté en la receta). Botón «+ Agregar renglón».
    - Si el producto permite **Temperatura**, cada renglón (menos la leche) trae un selector **«Siempre» / «Solo frío» / «Solo caliente»**. Sirve para el empaque: el vaso Jaguar, su tapa y el popote van en «Solo frío»; el vaso y la tapa calientes en «Solo caliente». Al cobrar se descuenta sólo lo que corresponde a lo que se pidió, y al quitar o cambiar un renglón del ticket se devuelve lo mismo. En la ficha del producto, esos renglones muestran la etiqueta «Solo frío» o «Solo caliente».
    - Si el producto **no** permite Temperatura, el selector no aparece y todos los renglones se usan siempre.
+   - Debajo de cada renglón va **«Se descuenta en: 🍽️ Aquí · 🥤 Aquí en plástico · 🛍️ Para llevar»**. Toca un botón para apagarlo (se ve tachado) o prenderlo; al menos uno queda prendido. Ejemplo: en un latte, el vaso, la tapa y el popote se apagan en «Aquí» porque para comer aquí se sirve en loza; la tapa también se apaga en «Aquí en plástico». Al cobrar se descuenta según cómo se pidió. En la ficha del producto esos renglones muestran una etiqueta como «Solo aquí en plástico y para llevar». Un insumo marcado como empaque arranca ya con aquí apagado.
 10. **«Crear producto»** / **«Guardar cambios»**. Avisos «Producto creado» / «Producto actualizado».
 
 Reglas de la receta: máximo 30 renglones; no repetir insumo («La receta repite un insumo. Súmalo en un solo renglón.»); cantidades entre 0.001 y 100 000. Un producto **sin receta se vende, pero no descuenta nada**; la etiqueta «Sin receta» lo avisa (con Inventario encendido).
@@ -894,7 +888,7 @@ Un administrador: Corte de caja → «Reabrir turno» → «Sí, reabrir». Se b
 1. Haz un **«Contar»** de los insumos para dejar la existencia real. Es la forma de volver a cuadrar.
 2. Registra las mermas con el botón − (o descuenta lo que se tiró).
 3. Revisa que los productos que se venden tengan **receta** (etiqueta «Sin receta»): sin receta no descuentan.
-4. Revisa que el **empaque** (vasos, tapas) esté marcado como «Empaque para llevar»; si no, se descuenta también en los pedidos «Para aquí».
+4. Revisa en Productos que los renglones de **empaque** (vasos, tapas, popotes) tengan apagado «🍽️ Aquí»; si no, se descuentan también en los pedidos para aquí.
 5. Si el módulo **Inventario está apagado** en Ajustes, las ventas no descuentan nada.
 6. Recuerda que una venta nunca se bloquea por falta de insumos: si la existencia sale **negativa**, se vendió más de lo registrado. Haz un conteo («Conteo físico») y registra las compras con «Registrar compra».
 7. Si la leche no descuenta, revisa que cada leche tenga un insumo ligado (Productos → Leches); sin insumo dice «No descuenta inventario».
@@ -932,7 +926,7 @@ Solo administradores: Corte de caja, «Venta total de hoy», o Reportes. El asis
 
 ## 19. PREGUNTAS RÁPIDAS
 
-**¿Cuál es la diferencia entre «Para aquí» y «Para llevar»?** Para llevar descuenta también el empaque (vasos, tapas, popotes, bolsas); para aquí no. Siempre arranca en «Para llevar».
+**¿Cuál es la diferencia entre «Para aquí» y «Para llevar»?** Cada producto dice en su receta qué se descuenta en cada modo; normalmente para llevar descuenta vaso, tapa y popote y para aquí no. Siempre arranca en «Para llevar».
 
 **¿Puedo poner un descuento distinto de 10 % o 15 %?** No; solo existen «Descuento 10%» y «Cliente frecuente 15%».
 
@@ -1029,7 +1023,7 @@ Solo administradores: Corte de caja, «Venta total de hoy», o Reportes. El asis
 - **Renglón**: cada producto dentro de un ticket, con su cantidad y modificadores.
 - **Insumo**: materia prima o material: matcha, leche, vasos, bakery.
 - **Receta**: cuánto insumo consume un producto; es lo que permite descontar solo.
-- **Empaque**: insumos que solo se gastan en pedidos para llevar.
+- **Empaque**: vasos, tapas, popotes y bolsas. En qué modo se descuentan lo decide la receta de cada producto.
 - **Merma**: producto o insumo que se pierde o se tira, y se descuenta a mano (botón −).
 - **Umbral / mínimo**: cantidad a partir de la cual un insumo entra en alerta.
 - **Nivel objetivo**: cuánto cabe de un insumo cuando está bien surtido; sirve para fijar la alerta como porcentaje.

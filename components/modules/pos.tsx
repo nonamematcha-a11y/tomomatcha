@@ -561,8 +561,10 @@ export function PosModule() {
 
   /* ----------------------------- Cuerpo del ticket -------------------------- */
 
-  const packagingCount = state.ingredients.filter(
-    (i) => i.isPackaging && i.active,
+  // Productos con algún renglón que depende del modo (`…0024`): solo entonces
+  // vale la pena explicar qué cambia al elegir aquí o para llevar.
+  const packagingCount = state.products.filter((p) =>
+    p.recipe.some((r) => r.services && r.services.length),
   ).length;
 
   /*
@@ -923,10 +925,10 @@ export function PosModule() {
         {state.flags.inventario && packagingCount > 0 ? (
           <p className="mt-1.5 text-xs leading-5 text-muted">
             {serviceMode === "llevar"
-              ? "Se descuentan vasos, tapas y demás empaque."
+              ? "Se descuenta el empaque marcado para llevar en cada producto."
               : serviceMode === "aqui_plastico"
-                ? "Se descuentan vaso y popote, sin tapa."
-                : "No se descuenta empaque: se sirve en vidrio o loza."}
+                ? "Se descuenta lo marcado para aquí en plástico en cada producto."
+                : "Se descuenta solo lo marcado para comer aquí en cada producto."}
           </p>
         ) : null}
       </div>

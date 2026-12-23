@@ -150,6 +150,7 @@ export function PreparedModule() {
       <PageHeader
         eyebrow="Cocina"
         title="Preparados"
+        desc="Lotes que se hacen en el local (masa, jarabes, mermeladas). Descuentan lo que se usó y suman lo que salió a un insumo, que después gastan los productos."
         actions={
           <Button variant="matcha" onClick={() => setForm(emptyForm(today))}>
             + Nuevo lote

@@ -73,6 +73,36 @@ const MOD_LABELS: Record<keyof ModifierSupport, string> = {
 /** Etiqueta de un renglón de receta que sólo se usa con esa temperatura. */
 const TEMP_LABEL = { frio: "Solo frío", caliente: "Solo caliente" } as const;
 
+/*
+ * Modos de servicio por renglón de receta (`…0024`). El empaque se configura
+ * aquí, en el producto, y no en Inventario: TOMO lo buscaba en el producto.
+ * Orden de los botones: como se cobra (aquí, aquí en plástico, para llevar).
+ */
+type ServiceId = "aqui" | "aqui_plastico" | "llevar";
+const SERVICE_CHIPS: { id: ServiceId; label: string }[] = [
+  { id: "aqui", label: "🍽️ Aquí" },
+  { id: "aqui_plastico", label: "🥤 Aquí en plástico" },
+  { id: "llevar", label: "🛍️ Para llevar" },
+];
+
+/** Qué modos trae un renglón: null o vacío = los tres. */
+function servicesOf(row: { services?: ServiceId[] | null }): ServiceId[] {
+  return row.services && row.services.length ? row.services : SERVICE_CHIPS.map((c) => c.id);
+}
+
+/** Texto corto para la receta en la tarjeta: nada si es siempre. */
+function servicesLabel(row: { services?: ServiceId[] | null }): string | null {
+  const list = servicesOf(row);
+  if (list.length === SERVICE_CHIPS.length) return null;
+  return "Solo " + SERVICE_CHIPS.filter((c) => list.includes(c.id)).map((c) => c.label.replace(/^\S+\s/, "").toLowerCase()).join(" y ");
+}
+
+/** Empaque nuevo en la receta: arranca con la regla que tenía el insumo. */
+function defaultServices(ing: { isPackaging: boolean; toGoOnly: boolean } | undefined): ServiceId[] | null {
+  if (!ing?.isPackaging) return null;
+  return ing.toGoOnly ? ["llevar"] : ["aqui_plastico", "llevar"];
+}
+
 const EMPTY_PRODUCT: ProductInput = {
   name: "",
   category: "",
@@ -209,6 +239,7 @@ export function ProductsModule() {
         ingredientId: r.ingredientId,
         qty: r.qty,
         temperature: r.temperature ?? null,
+        services: r.services ?? null,
       })),
     });
   };
@@ -301,7 +332,7 @@ export function ProductsModule() {
         title="Productos"
         desc={
           isAdmin
-            ? "El menú vive aquí: crea productos, cambia precios, define recetas y decide qué se puede personalizar. Sin depender de un desarrollador."
+            ? "Todo lo de cada producto en un solo lugar: precio, receta, empaque para aquí o para llevar y lo que se puede personalizar."
             : "Consulta la carta y quita del menú lo que se haya acabado. Precios, recetas y altas las lleva administración."
         }
         actions={
@@ -541,6 +572,11 @@ export function ProductsModule() {
                                   {r.temperature ? (
                                     <span className="ml-2 rounded-full bg-cream px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-muted">
                                       {TEMP_LABEL[r.temperature]}
+                                    </span>
+                                  ) : null}
+                                  {servicesLabel(r) ? (
+                                    <span className="ml-2 rounded-full bg-matcha-mist px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-matcha-deep">
+                                      {servicesLabel(r)}
                                     </span>
                                   ) : null}
                                 </span>
@@ -1396,7 +1432,7 @@ function ProductForm({
   value: ProductInput;
   onChange: (next: ProductInput) => void;
   categories: Category[];
-  ingredients: { id: string; name: string; unit: string }[];
+  ingredients: { id: string; name: string; unit: string; isPackaging: boolean; toGoOnly: boolean }[];
   currency: string;
   busy: boolean;
   /** Foto ya guardada del producto (sólo al editar). */
@@ -1635,6 +1671,7 @@ function ProductForm({
                       ingredientId: e.target.value,
                       // La leche nunca depende de frío o caliente.
                       temperature: e.target.value === "milk" ? null : row.temperature,
+                      services: defaultServices(ingredients.find((i) => i.id === e.target.value)),
                     };
                     const usesMilk = recipe.some((r) => r.ingredientId === "milk");
                     onChange({
@@ -1696,6 +1733,42 @@ function ProductForm({
                 >
                   ✕
                 </button>
+                <div
+                  role="group"
+                  aria-label="Se descuenta cuando es"
+                  className="flex basis-full flex-wrap items-center gap-1.5 pb-1"
+                >
+                  <span className="text-[11px] font-bold text-muted">Se descuenta en:</span>
+                  {SERVICE_CHIPS.map((chip) => {
+                    const current = servicesOf(row);
+                    const on = current.includes(chip.id);
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => {
+                          const next = on ? current.filter((x) => x !== chip.id) : [...current, chip.id];
+                          if (!next.length) return; // al menos un modo
+                          const recipe = [...value.recipe];
+                          recipe[idx] = {
+                            ...row,
+                            services: next.length === SERVICE_CHIPS.length ? null : next,
+                          };
+                          onChange({ ...value, recipe });
+                        }}
+                        className={cx(
+                          "focus-ring rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition",
+                          on
+                            ? "border-matcha-deep bg-matcha-mist text-matcha-deep"
+                            : "border-line bg-white text-muted line-through hover:border-matcha",
+                        )}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             );
           })}
@@ -1713,7 +1786,14 @@ function ProductForm({
                 if (!nextId) return;
                 onChange({
                   ...value,
-                  recipe: [...value.recipe, { ingredientId: nextId, qty: 1 }],
+                  recipe: [
+                    ...value.recipe,
+                    {
+                      ingredientId: nextId,
+                      qty: 1,
+                      services: nextId === "milk" ? null : defaultServices(ingredients.find((i) => i.id === nextId)),
+                    },
+                  ],
                   mods:
                     nextId === "milk"
                       ? { ...value.mods, milk: true }
@@ -1723,6 +1803,14 @@ function ProductForm({
             >
               + Agregar renglón
             </Button>
+          ) : null}
+
+          {value.recipe.length ? (
+            <p className="text-xs leading-5 text-muted">
+              «Se descuenta en» decide el empaque: apaga «Aquí» en el vaso, la tapa
+              y el popote si para comer aquí se sirve en loza. Lo tachado no se
+              descuenta en ese modo.
+            </p>
           ) : null}
 
           {value.mods.temperature && value.recipe.some((r) => r.ingredientId !== "milk") ? (

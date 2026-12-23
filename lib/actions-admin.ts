@@ -56,6 +56,47 @@ export interface RecipeInput {
   qty: number;
   /** Sólo con esta temperatura (vaso frío o caliente); null = siempre. */
   temperature?: "frio" | "caliente" | null;
+  /** Modos de servicio en que se descuenta; null = siempre. */
+  services?: ("aqui" | "llevar" | "aqui_plastico")[] | null;
+}
+
+const SERVICE_IDS = ["aqui", "llevar", "aqui_plastico"] as const;
+type ServiceId = (typeof SERVICE_IDS)[number];
+
+/**
+ * Normaliza los modos de un renglón. Los tres juntos equivalen a «siempre» y
+ * se guardan como null. Sin ninguno no tiene sentido: el renglón nunca se
+ * descontaría, así que se rechaza.
+ */
+function normalizeServices(value: unknown): ServiceId[] | null {
+  if (value === null || value === undefined) return null;
+  if (!Array.isArray(value)) throw new ValidationError("Los modos del renglón no son válidos.");
+  const picked = SERVICE_IDS.filter((id) => value.includes(id));
+  if (picked.length !== value.length || !picked.length) {
+    throw new ValidationError("Marca al menos un modo (aquí, aquí en plástico o para llevar) en cada renglón.");
+  }
+  return picked.length === SERVICE_IDS.length ? null : picked;
+}
+
+/**
+ * Modos por omisión para un renglón que nadie configuró (extras y catálogo):
+ * la misma regla que antes vivía en el insumo, para que nada cambie.
+ */
+async function defaultServicesFor(ids: string[]): Promise<Map<string, ServiceId[] | null>> {
+  const map = new Map<string, ServiceId[] | null>();
+  if (!ids.length) return map;
+  const { data, error } = await db()
+    .from("ingredients")
+    .select("id, is_packaging, to_go_only")
+    .in("id", ids);
+  if (error) throw new Error(error.message);
+  for (const row of data ?? []) {
+    map.set(
+      row.id,
+      row.is_packaging ? (row.to_go_only ? ["llevar"] : ["llevar", "aqui_plastico"]) : null,
+    );
+  }
+  return map;
 }
 
 export interface ProductInput {
@@ -103,6 +144,7 @@ function normalizeRecipe(recipe: RecipeInput[], hasTemperature: boolean): Recipe
         hasTemperature && key !== "milk" && item.temperature
           ? oneOf(item.temperature, ["frio", "caliente"] as const, "La temperatura del renglón")
           : null,
+      services: normalizeServices(item.services),
     };
   });
 }
@@ -124,6 +166,7 @@ async function writeRecipe(productId: string, recipe: RecipeInput[]) {
       is_milk: item.ingredientId === "milk",
       qty: item.qty,
       temperature: item.temperature ?? null,
+      services: item.services ?? null,
     })),
   );
   if (error) throw new Error(error.message);
@@ -644,9 +687,11 @@ export async function saveExtra(input: ExtraInput): Promise<ActionResult<string>
     if (cleared.error) throw new Error(cleared.error.message);
 
     if (recipe.length) {
+      // Los extras no tienen pantalla de modos: el empaque sigue la regla del insumo.
+      const modes = await defaultServicesFor(recipe.map((r) => r.ingredient_id));
       const { error } = await supabase
         .from("extra_recipe_items")
-        .insert(recipe.map((item) => ({ ...item, extra_id: id })));
+        .insert(recipe.map((item) => ({ ...item, extra_id: id, services: modes.get(item.ingredient_id) ?? null })));
       if (error) throw new Error(error.message);
     }
     return id;
@@ -945,9 +990,12 @@ export async function seedCatalog(): Promise<ActionResult<{ products: number }>>
         .filter((row) => row.is_milk || row.ingredient_id);
 
       if (recipeRows.length) {
+        const modes = await defaultServicesFor(
+          recipeRows.map((r) => r.ingredient_id).filter((x): x is string => !!x),
+        );
         const { error } = await supabase
           .from("product_recipe_items")
-          .insert(recipeRows);
+          .insert(recipeRows.map((r) => ({ ...r, services: r.ingredient_id ? modes.get(r.ingredient_id) ?? null : null })));
         if (error) throw new Error(error.message);
       }
     }

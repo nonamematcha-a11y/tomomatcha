@@ -137,6 +137,12 @@ export interface RecipeItem {
    * Sin valor se usa siempre. Sirve para el empaque: vaso frío o caliente.
    */
   temperature?: Temperature | null;
+  /**
+   * En qué modos de servicio se descuenta (`…0024_empaque_por_receta.sql`).
+   * Nulo o vacío = siempre. Sirve para el empaque: el vaso y la tapa solo
+   * para llevar, el popote también en «aquí en plástico».
+   */
+  services?: ServiceMode[] | null;
 }
 
 export interface ModifierSupport {

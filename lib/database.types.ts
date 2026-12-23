@@ -129,6 +129,8 @@ export type ExtraRecipeItemRow = {
   extra_id: string;
   ingredient_id: string;
   qty: number;
+  /** `…0024`: modos en que se descuenta; null = siempre. */
+  services: ("aqui" | "llevar" | "aqui_plastico")[] | null;
 }
 
 export type CategoryRow = {
@@ -168,6 +170,8 @@ export type ProductRecipeItemRow = {
   qty: number;
   /** `…0019`: «frio» / «caliente» = sólo con esa temperatura; null = siempre. */
   temperature: "frio" | "caliente" | null;
+  /** `…0024`: modos en que se descuenta; null = siempre. */
+  services: ("aqui" | "llevar" | "aqui_plastico")[] | null;
 }
 
 export type CustomerRow = {
