@@ -546,7 +546,7 @@ Se abre al tocar un insumo. De arriba abajo:
 - Acciones rápidas:
   - **«📥 Registrar compra»**: abre «Registrar compra» con este insumo ya elegido y su proveedor (12.5).
   - **«🧮 Conteo»**: aparece «Existencia contada [cantidad] [unidad] · Guardar». **Reemplaza** la existencia por lo contado. Aviso «Conteo registrado».
-  - **«🗑️ Merma»**: aparece «Cantidad de merma [cantidad] · Guardar». **Resta** esa cantidad. Se rechaza si dejaría la existencia por debajo de 0 («No hay tanta existencia registrada; si la cifra no cuadra con lo que hay, usa «Contar»»). Aviso «Merma registrada».
+  - **«🗑️ Merma»**: primero pregunta «¿Fue para llevar o para comer aquí?» con dos botones, «🥤 Para llevar» y «☕ Para comer aquí»; hay que escoger uno o «Guardar» no se activa. Luego «Cantidad de merma [cantidad] · Guardar». **Resta** esa cantidad y en el historial queda como «Merma · Para llevar» o «Merma · Para comer aquí». Se rechaza si dejaría la existencia por debajo de 0 («No hay tanta existencia registrada; si la cifra no cuadra con lo que hay, usa «Contar»»). Aviso «Merma registrada».
 - «Se utiliza en N productos» (o «Sin productos asociados») y, para administradores, **«Editar consumo →»** (panel de recetas, 12.7).
 - **Historial**: los últimos 80 movimientos, el más nuevo arriba. Cada uno con su tipo (🧾 Venta con el número de ticket, ↩️ Devuelto, 📥 Entrada o compra con el proveedor, 🧮 Ajuste o conteo, 🗑️ Merma, 🫙 Preparado), fecha y hora, quién lo hizo, el costo de la compra si lo hubo, cuánto entró o salió y cuánto quedó.
 - Administradores: **«Editar insumo»** y **«Eliminar insumo»** (12.8).
@@ -964,7 +964,7 @@ Solo administradores: Corte de caja, «Venta total de hoy», o Reportes. El asis
 
 **¿Cómo registro que llegó mercancía?** Inventario → «📥 Registrar compra»: marca los productos que llegaron, confirma el proveedor, captura la cantidad recibida y el importe de cada uno y pulsa «Registrar compra». También desde la ficha del insumo o desde la Lista de compras con «Registrar recepción».
 
-**¿Cómo registro que tiré algo?** Inventario → abre el insumo → «🗑️ Merma» y captura la cantidad.
+**¿Cómo registro que tiré algo?** Inventario → abre el insumo → «🗑️ Merma», escoge si fue para llevar o para comer aquí y captura la cantidad.
 
 **¿Cómo cuento el inventario?** Inventario → «Contar» en cada insumo.
 

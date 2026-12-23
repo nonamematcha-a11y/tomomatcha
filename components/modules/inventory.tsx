@@ -956,6 +956,9 @@ function IngredientSheet({
   const [history, setHistory] = useState<IngredientMovement[] | null>(null);
   const [mode, setMode] = useState<"contar" | "merma" | null>(null);
   const [value, setValue] = useState("");
+  // La merma se marca como «para llevar» o «para comer aquí»: el equipo lo pidió
+  // para saber de dónde salió lo que se tiró. Va en la nota del movimiento.
+  const [where, setWhere] = useState<"llevar" | "aqui" | null>(null);
   const meta = LEVEL_META[stockLevel(ing)];
 
   useEffect(() => {
@@ -976,19 +979,22 @@ function IngredientSheet({
   const apply = async () => {
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0 || value.trim() === "") return;
+    if (mode === "merma" && !where) return;
+    const whereLabel = where === "llevar" ? "Para llevar" : "Para comer aquí";
     const done =
       mode === "contar"
         ? await submit(() => setStock(ing.id, n), {
             title: "Conteo registrado",
             detail: `${ing.name}: ${unitLabel(n, ing.unit)}`,
           })
-        : await submit(() => adjustStock(ing.id, -n, "merma", "Merma"), {
+        : await submit(() => adjustStock(ing.id, -n, "merma", whereLabel), {
             title: "Merma registrada",
-            detail: `−${unitLabel(n, ing.unit)} de ${ing.name}`,
+            detail: `−${unitLabel(n, ing.unit)} de ${ing.name} · ${whereLabel.toLowerCase()}`,
           });
     if (done !== null) {
       setMode(null);
       setValue("");
+      setWhere(null);
     }
   };
 
@@ -1065,11 +1071,23 @@ function IngredientSheet({
             onClick={() => {
               setMode(mode === "merma" ? null : "merma");
               setValue("");
+              setWhere(null);
             }}
           >
             🗑️ Merma
           </Button>
         </div>
+        {mode === "merma" ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="¿De dónde fue la merma?">
+            <span className="text-sm font-bold text-ink">¿Fue para llevar o para comer aquí?</span>
+            <Button variant={where === "llevar" ? "primary" : "ghost"} size="sm" aria-pressed={where === "llevar"} onClick={() => setWhere("llevar")}>
+              🥤 Para llevar
+            </Button>
+            <Button variant={where === "aqui" ? "primary" : "ghost"} size="sm" aria-pressed={where === "aqui"} onClick={() => setWhere("aqui")}>
+              ☕ Para comer aquí
+            </Button>
+          </div>
+        ) : null}
         {mode ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-ink">
@@ -1092,7 +1110,7 @@ function IngredientSheet({
               className="w-28 text-center"
             />
             <span className="text-xs font-bold text-muted">{ing.unit}</span>
-            <Button variant="matcha" size="sm" disabled={busy || value.trim() === ""} onClick={() => void apply()}>
+            <Button variant="matcha" size="sm" disabled={busy || value.trim() === "" || (mode === "merma" && !where)} onClick={() => void apply()}>
               Guardar
             </Button>
           </div>
