@@ -437,6 +437,8 @@ export interface IngredientInput {
   /** Sólo en piezas: cuánto trae cada una (ml o g). null = no aplica. */
   pieceSize?: number | null;
   pieceUnit?: "ml" | "g" | null;
+  /** Días que dura en buen estado una vez hecho. null = no aplica. */
+  shelfDays?: number | null;
 }
 
 export async function saveIngredient(
@@ -463,6 +465,9 @@ export async function saveIngredient(
             piece_unit: oneOf(input.pieceUnit ?? "ml", ["ml", "g"] as const, "La unidad del contenido"),
           }
         : { piece_size: null, piece_unit: null }),
+      shelf_days: input.shelfDays
+        ? Math.round(reqNumber(input.shelfDays, "Cuánto dura", { min: 1, max: 730 }))
+        : null,
       par_level:
         input.parLevel === null || input.parLevel === undefined
           ? null

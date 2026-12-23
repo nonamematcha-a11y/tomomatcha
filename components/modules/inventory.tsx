@@ -169,7 +169,15 @@ const EMPTY_FORM: IngredientInput = {
   toGoOnly: false,
   pieceSize: null,
   pieceUnit: "ml",
+  shelfDays: null,
 };
+
+/** Vida útil en palabras: 30 → «1 mes», 21 → «3 semanas», 10 → «10 días». */
+function shelfLabel(days: number): string {
+  if (days % 30 === 0) return `${days / 30} mes${days === 30 ? "" : "es"}`;
+  if (days % 7 === 0) return `${days / 7} semana${days === 7 ? "" : "s"}`;
+  return `${days} día${days === 1 ? "" : "s"}`;
+}
 
 /**
  * Costo legible: por gramo o mililitro los números son diminutos ($0.0042),
@@ -291,7 +299,7 @@ export function InventoryModule() {
   );
   const withoutCost = state.ingredients.filter((i) => i.unitCost <= 0).length;
   const firstOut = [...state.ingredients]
-    .filter(showsDuration)
+    .filter((i) => showsDuration(i) && !i.shelfDays)
     .map((ing) => ({ ing, days: projections.get(ing.id)?.days ?? null }))
     .filter((x): x is { ing: Ingredient; days: number } => x.days !== null)
     .sort((a, b) => a.days - b.days)[0];
@@ -900,6 +908,8 @@ export function InventoryModule() {
                             >
                               {!showsDuration(ing)
                                 ? null
+                                : ing.shelfDays
+                                ? <span className="text-ink">Dura {shelfLabel(ing.shelfDays)}</span>
                                 : proj
                                 ? proj.days === null
                                   ? <span className="font-normal">Sin consumo</span>
@@ -970,6 +980,7 @@ export function InventoryModule() {
                 toGoOnly: detail.toGoOnly,
                 pieceSize: detail.pieceSize,
                 pieceUnit: detail.pieceUnit ?? "ml",
+                shelfDays: detail.shelfDays,
               });
             }}
             onDeleted={() => setDetailId(null)}
@@ -1095,7 +1106,11 @@ function IngredientSheet({
 
       <div className={cx("grid grid-cols-2 gap-2.5", showsDuration(ing) ? "sm:grid-cols-2" : "sm:grid-cols-1")}>
         {cell("Existencia", unitLabel(Math.round(ing.stock * 100) / 100, ing.unit), `Mínimo ${unitLabel(ing.min, ing.unit)}`)}
-        {showsDuration(ing) && cell(
+        {showsDuration(ing) && ing.shelfDays ? cell(
+          "Duración estimada",
+          shelfLabel(ing.shelfDays),
+          "Lo que dura en buen estado una vez hecho",
+        ) : showsDuration(ing) && cell(
           "Duración estimada",
           projection ? (projection.days === null ? "—" : projection.days < 1 ? "Se agota hoy" : `${Math.floor(projection.days)} días`) : "…",
           projection
@@ -2245,6 +2260,46 @@ function IngredientForm({
                 ✓
               </span>
             </button>
+          ) : null}
+
+          {form.kind === "produccion" || form.kind === "reposteria" ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-extrabold text-ink">
+                ¿Cuánto dura una vez hecho?
+                <span className="block text-[11px] font-normal text-muted">
+                  Se muestra como duración estimada y llena sola la caducidad en Preparados. Vacío si no aplica.
+                </span>
+              </span>
+              <span className="flex flex-wrap items-center gap-1.5">
+                {[7, 14, 21, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={form.shelfDays === d}
+                    onClick={() => setForm({ ...form, shelfDays: form.shelfDays === d ? null : d })}
+                    className={cx(
+                      "focus-ring rounded-full border px-3 py-1.5 text-xs font-extrabold",
+                      form.shelfDays === d ? "border-matcha-deep bg-matcha-deep text-white" : "border-line bg-white text-muted",
+                    )}
+                  >
+                    {shelfLabel(d)}
+                  </button>
+                ))}
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-label="Días que dura"
+                  value={form.shelfDays ? String(form.shelfDays) : ""}
+                  onChange={(e) => {
+                    const text = e.target.value.replace(/\D/g, "").slice(0, 3);
+                    setForm({ ...form, shelfDays: text === "" ? null : Number(text) });
+                  }}
+                  className="w-16 text-center"
+                />
+                <span className="text-xs font-bold text-muted">días</span>
+              </span>
+            </div>
           ) : null}
 
           {form.unit === "pza" ? (

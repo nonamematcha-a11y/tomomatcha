@@ -68,6 +68,12 @@ export interface Ingredient {
    */
   pieceSize: number | null;
   pieceUnit: "ml" | "g" | null;
+  /**
+   * Vida útil en días una vez hecho (`…0026`): jarabe de limón 30, merengue
+   * 14. Si existe, Inventario la muestra en lugar de la duración calculada y
+   * Preparados la usa para la caducidad del lote. null = no aplica.
+   */
+  shelfDays: number | null;
   active: boolean;
 }
 

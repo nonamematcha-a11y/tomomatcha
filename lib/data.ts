@@ -138,6 +138,7 @@ function toIngredient(row: IngredientRow): Ingredient {
     toGoOnly: !!row.to_go_only,
     pieceSize: row.piece_size === null || row.piece_size === undefined ? null : num(row.piece_size),
     pieceUnit: row.piece_unit ?? null,
+    shelfDays: row.shelf_days ?? null,
     active: row.active,
   };
 }

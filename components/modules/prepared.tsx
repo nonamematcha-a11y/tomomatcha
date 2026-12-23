@@ -439,6 +439,8 @@ function LotForm({
                   outputIngredientId: id,
                   unit: ing ? ing.unit : form.unit,
                   name: form.name.trim() || !ing ? form.name : ing.name,
+                  // Vida útil del insumo (`…0026`): la caducidad se llena sola.
+                  expiresOn: ing?.shelfDays ? addDays(form.producedOn, ing.shelfDays) : form.expiresOn,
                 });
               }}
             />
