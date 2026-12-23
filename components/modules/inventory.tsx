@@ -137,6 +137,15 @@ function projectionFor(ing: Ingredient, used: number | undefined): Projection {
   return { daily, measured, days, suggested };
 }
 
+/**
+ * La duración estimada solo se muestra en Producción y Repostería: TOMO pidió
+ * quitarla del resto porque en leches, empaques y materia prima confundía
+ * (decía «Se agota hoy» con existencia de sobra).
+ */
+function showsDuration(ing: Ingredient): boolean {
+  return ing.kind === "produccion" || ing.kind === "reposteria";
+}
+
 function daysText(days: number | null): string {
   if (days === null) return "Sin consumo registrado";
   if (days < 1) return "Se agota hoy";
@@ -284,6 +293,7 @@ export function InventoryModule() {
   const withoutCost = state.ingredients.filter((i) => i.unitCost <= 0).length;
   const toBuy = state.ingredients.filter((i) => (projections.get(i.id)?.suggested ?? 0) > 0);
   const firstOut = [...state.ingredients]
+    .filter(showsDuration)
     .map((ing) => ({ ing, days: projections.get(ing.id)?.days ?? null }))
     .filter((x): x is { ing: Ingredient; days: number } => x.days !== null)
     .sort((a, b) => a.days - b.days)[0];
@@ -734,7 +744,9 @@ export function InventoryModule() {
                     <span>Insumo</span>
                     <span className="text-center">Nivel</span>
                     <span className="text-center">Existencia</span>
-                    <span className="text-center" title="Días que cubre la existencia al ritmo de consumo de los últimos 14 días">Duración estimada</span>
+                    <span className="text-center" title="Días que cubre la existencia al ritmo de consumo de los últimos 14 días">
+                      {group.items.some(showsDuration) ? "Duración estimada" : ""}
+                    </span>
                     <span className="w-6" />
                   </div>
                   <ul className="divide-y divide-line">
@@ -776,7 +788,6 @@ export function InventoryModule() {
                               <span className="mt-0.5 block truncate pl-4 text-xs text-muted">
                                 {ing.stock <= 0 && ing.min <= 0 ? "Sin existencia" : meta.label} · mínimo {unitLabel(ing.min, ing.unit)}
                                 {ing.supplier ? ` · ${ing.supplier}` : ""}
-                                {isAdmin ? ` · ${costLabel(ing.unitCost, ing.unit, currency)}` : ""}
                               </span>
                             </span>
 
@@ -809,7 +820,9 @@ export function InventoryModule() {
                                 short ? "text-danger" : "text-muted",
                               )}
                             >
-                              {proj
+                              {!showsDuration(ing)
+                                ? null
+                                : proj
                                 ? proj.days === null
                                   ? <span className="font-normal">Sin consumo</span>
                                   : proj.days < 1
@@ -1028,9 +1041,9 @@ function IngredientSheet({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className={cx("grid grid-cols-2 gap-2.5", showsDuration(ing) ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         {cell("Existencia", unitLabel(Math.round(ing.stock * 100) / 100, ing.unit), `Mínimo ${unitLabel(ing.min, ing.unit)}`)}
-        {cell(
+        {showsDuration(ing) && cell(
           "Duración estimada",
           projection ? (projection.days === null ? "—" : projection.days < 1 ? "Se agota hoy" : `${Math.floor(projection.days)} días`) : "…",
           projection
@@ -1041,7 +1054,6 @@ function IngredientSheet({
                 : "Sin consumo registrado"
             : undefined,
         )}
-        {cell("Costo", costLabel(ing.unitCost, ing.unit, currency), ing.unitCost > 0 ? `Valor: ${money(Math.max(ing.stock, 0) * ing.unitCost, currency)}` : "Se obtiene al registrar compras")}
         {cell(
           "Compra sugerida",
           projection && projection.suggested > 0 ? unitLabel(projection.suggested, ing.unit) : "—",
