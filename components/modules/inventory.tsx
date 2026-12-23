@@ -138,12 +138,12 @@ function projectionFor(ing: Ingredient, used: number | undefined): Projection {
 }
 
 /**
- * La duración estimada solo se muestra en Producción y Repostería: TOMO pidió
- * quitarla del resto porque en leches, empaques y materia prima confundía
+ * La duración estimada solo se muestra en Producción, Repostería e Insumo: TOMO pidió
+ * quitarla del resto porque en leches, empaques y venta confundía
  * (decía «Se agota hoy» con existencia de sobra).
  */
 function showsDuration(ing: Ingredient): boolean {
-  return ing.kind === "produccion" || ing.kind === "reposteria";
+  return ing.kind === "produccion" || ing.kind === "reposteria" || ing.kind === "insumo";
 }
 
 function daysText(days: number | null): string {
@@ -1041,7 +1041,7 @@ function IngredientSheet({
         </div>
       ) : null}
 
-      <div className={cx("grid grid-cols-2 gap-2.5", showsDuration(ing) ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+      <div className={cx("grid grid-cols-2 gap-2.5", showsDuration(ing) ? "sm:grid-cols-2" : "sm:grid-cols-1")}>
         {cell("Existencia", unitLabel(Math.round(ing.stock * 100) / 100, ing.unit), `Mínimo ${unitLabel(ing.min, ing.unit)}`)}
         {showsDuration(ing) && cell(
           "Duración estimada",
@@ -1053,11 +1053,6 @@ function IngredientSheet({
                 ? "Con base en el consumo semanal estimado"
                 : "Sin consumo registrado"
             : undefined,
-        )}
-        {cell(
-          "Compra sugerida",
-          projection && projection.suggested > 0 ? unitLabel(projection.suggested, ing.unit) : "—",
-          "Mínimo más una semana",
         )}
       </div>
 
