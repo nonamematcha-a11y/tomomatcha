@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { checkout } from "@/lib/actions";
 import {
   ShiftChip,
@@ -23,6 +23,7 @@ import {
   type LineModifiers,
   type PaymentMethod,
   type Product,
+  SERVICE_MODE_IDS,
   type ServiceMode,
   type Sweetness,
   type Temperature,
@@ -128,6 +129,19 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
+/** Comanda en curso guardada en la pestaña (ver el efecto en PosModule). */
+const POS_DRAFT_KEY = "tomo:pos:comanda";
+interface PosDraft {
+  cart: CartLine[];
+  pickupName: string;
+  customerId: string;
+  serviceMode: ServiceMode;
+  promoPct: number;
+  discountCustomPct: string;
+  tipPct: number;
+  tipCustomPct: string;
+}
+
 export function PosModule() {
   const { state, currency, submit, busy, notify } = useStore();
   const { cashClosedToday } = useDerived();
@@ -186,6 +200,69 @@ export function PosModule() {
   const [pickupName, setPickupName] = useState("");
   // Lo último que se cobró, para «Repetir última venta» (cliente de siempre).
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
+
+  /*
+   * La comanda sobrevive si se cambia de pantalla (pedido de TOMO, 23/12):
+   * irse a Comandas o a Inventario a media orden la borraba. Se guarda en el
+   * almacenamiento de la pestaña (sessionStorage): sobrevive al cambio de
+   * pantalla y a recargar, no se comparte con otra caja y se borra al cerrar
+   * la pestaña. Al volver se descartan los productos que ya no están en el
+   * menú; los precios nunca salen de aquí, el servidor los vuelve a leer.
+   * Se restaura en un efecto (no al crear el estado) porque en el servidor
+   * no existe sessionStorage y el primer pintado tiene que coincidir.
+   */
+  const draftRestored = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(POS_DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<PosDraft>;
+        const activeIds = new Set(state.products.filter((x) => x.active).map((x) => x.id));
+        const lines = Array.isArray(saved.cart)
+          ? saved.cart.filter((l) => l && typeof l.productId === "string" && activeIds.has(l.productId) && l.qty > 0)
+          : [];
+        if (lines.length) setCart(lines);
+        if (typeof saved.pickupName === "string") setPickupName(saved.pickupName.slice(0, 40));
+        if (typeof saved.customerId === "string" && state.customers.some((c) => c.id === saved.customerId)) {
+          setCustomerId(saved.customerId);
+        }
+        if (saved.serviceMode && SERVICE_MODE_IDS.includes(saved.serviceMode)) setServiceMode(saved.serviceMode);
+        if (typeof saved.promoPct === "number") setPromoPct(saved.promoPct);
+        if (typeof saved.discountCustomPct === "string") setDiscountCustomPct(saved.discountCustomPct);
+        if (typeof saved.tipPct === "number") setTipPct(saved.tipPct);
+        if (typeof saved.tipCustomPct === "string") setTipCustomPct(saved.tipCustomPct);
+      }
+    } catch {
+      // Sin almacenamiento (modo privado) la caja funciona igual, solo no recuerda.
+    }
+    draftRestored.current = true;
+    // Solo al entrar a la pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!draftRestored.current) return;
+    try {
+      const empty =
+        !cart.length && !pickupName && !customerId && promoPct === 0 && !discountCustomPct && tipPct === 0 && !tipCustomPct;
+      if (empty) {
+        window.sessionStorage.removeItem(POS_DRAFT_KEY);
+      } else {
+        const draftToSave: PosDraft = {
+          cart,
+          pickupName,
+          customerId,
+          serviceMode,
+          promoPct,
+          discountCustomPct,
+          tipPct,
+          tipCustomPct,
+        };
+        window.sessionStorage.setItem(POS_DRAFT_KEY, JSON.stringify(draftToSave));
+      }
+    } catch {
+      // Igual que arriba: si no se puede guardar, no pasa nada.
+    }
+  }, [cart, pickupName, customerId, serviceMode, promoPct, discountCustomPct, tipPct, tipCustomPct]);
 
   /*
    * Ticket y panel de pago a la misma altura (solo lado a lado, desde tablet).
