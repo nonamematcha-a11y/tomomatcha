@@ -221,7 +221,12 @@ export function PosModule() {
         const lines = Array.isArray(saved.cart)
           ? saved.cart.filter((l) => l && typeof l.productId === "string" && activeIds.has(l.productId) && l.qty > 0)
           : [];
-        if (lines.length) setCart(lines);
+        if (lines.length) {
+          // Claves nuevas: el contador vuelve a empezar al entrar a la pantalla,
+          // y con las guardadas un producto agregado después repetiría la clave
+          // de uno restaurado; cambiar o quitar uno afectaría a los dos.
+          setCart(lines.map((l) => ({ ...l, key: `linea-${++lineCounter.current}` })));
+        }
         if (typeof saved.pickupName === "string") setPickupName(saved.pickupName.slice(0, 40));
         if (typeof saved.customerId === "string" && state.customers.some((c) => c.id === saved.customerId)) {
           setCustomerId(saved.customerId);
