@@ -416,6 +416,8 @@ async function loadProducts(): Promise<Product[]> {
       temperature: row.mod_temperature,
       extras: row.mod_extras,
     },
+    defaultMilkId: row.default_milk_id ?? null,
+    defaultTemperature: row.default_temperature ?? null,
   }));
 }
 

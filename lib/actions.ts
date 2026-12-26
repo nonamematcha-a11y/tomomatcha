@@ -214,17 +214,67 @@ export async function moveOrder(
   });
 }
 
+/**
+ * Insumos del ticket que se contaron o ajustaron DESPUÉS de venderlo.
+ *
+ * Cancelar regresa lo que el ticket descontó. Si en medio hubo un conteo
+ * físico, ese conteo ya reflejaba la venta y lo regresado queda de más. No se
+ * corrige solo a propósito: cuando el ticket se vuelve a cobrar (pasó con el
+ * #864 y el #869), el cobro nuevo descuenta otra vez y las cuentas cuadran.
+ * Solo quien está en la barra sabe cuál de los dos casos es, así que se avisa.
+ * Es un aviso: si la consulta falla, no estorba a la cancelación.
+ */
+async function recountedSince(orderId: string): Promise<string[]> {
+  const supabase = db();
+  const sold = await supabase
+    .from("inventory_movements")
+    .select("ingredient_id, delta, created_at")
+    .eq("order_id", orderId);
+  if (sold.error || !sold.data?.length) return [];
+
+  const net = new Map<string, { qty: number; at: string }>();
+  for (const m of sold.data) {
+    const prev = net.get(m.ingredient_id);
+    net.set(m.ingredient_id, {
+      qty: (prev?.qty ?? 0) + num(m.delta),
+      at: prev && prev.at < m.created_at ? prev.at : m.created_at,
+    });
+  }
+  const pending = [...net.entries()].filter(([, v]) => v.qty < 0);
+  if (!pending.length) return [];
+
+  const counts = await supabase
+    .from("inventory_movements")
+    .select("ingredient_id, created_at, ingredients(name)")
+    .eq("reason", "ajuste")
+    .in("ingredient_id", pending.map(([id]) => id))
+    .gt("created_at", pending.map(([, v]) => v.at).sort()[0]!);
+  if (counts.error) return [];
+
+  const names = new Set<string>();
+  for (const c of (counts.data ?? []) as unknown as {
+    ingredient_id: string;
+    created_at: string;
+    ingredients: { name: string } | null;
+  }[]) {
+    const sale = net.get(c.ingredient_id);
+    if (sale && c.created_at > sale.at && c.ingredients) names.add(c.ingredients.name);
+  }
+  return [...names];
+}
+
 /** Anula un ticket: devuelve insumos y retira los puntos otorgados. */
 export async function cancelOrder(
   orderId: string,
-): Promise<ActionResult<undefined>> {
+): Promise<ActionResult<{ recounted: string[] }>> {
   return run(requireAdmin, async (staff) => {
+    const recounted = await recountedSince(reqId(orderId, "El ticket"));
     const { error } = await db().rpc("cancel_order", {
       p_order_id: reqId(orderId, "El ticket"),
       p_staff_id: staff.id,
     });
     if (error) throw new Error(error.message);
-    return undefined;
+    return { recounted };
   });
 }
 
@@ -241,14 +291,16 @@ export async function cancelOrder(
  */
 export async function deleteOrder(
   orderId: string,
-): Promise<ActionResult<{ folio: number }>> {
+): Promise<ActionResult<{ folio: number; recounted: string[] }>> {
   return run(requireAdmin, async (staff) => {
+    // Antes de borrar: el borrado se lleva los movimientos del ticket.
+    const recounted = await recountedSince(reqId(orderId, "El ticket"));
     const { data, error } = await db().rpc("delete_order", {
       p_order_id: reqId(orderId, "El ticket"),
       p_staff_id: staff.id,
     });
     if (error) throw new Error(error.message);
-    return { folio: (data as unknown as number) ?? 0 };
+    return { folio: (data as unknown as number) ?? 0, recounted };
   });
 }
 

@@ -114,6 +114,9 @@ export interface ProductInput {
     temperature: boolean;
     extras: boolean;
   };
+  /** Con qué abre en la caja; null = primera leche disponible y caliente. */
+  defaultMilkId?: string | null;
+  defaultTemperature?: "frio" | "caliente" | null;
   recipe: RecipeInput[];
 }
 
@@ -196,6 +199,14 @@ export async function saveProduct(
       mod_sweetness: !!input.mods?.sweetness,
       mod_temperature: !!input.mods?.temperature,
       mod_extras: !!input.mods?.extras,
+      default_milk_id:
+        input.mods?.milk && input.defaultMilkId
+          ? reqId(input.defaultMilkId, "La leche que sale elegida")
+          : null,
+      default_temperature:
+        input.mods?.temperature && input.defaultTemperature
+          ? oneOf(input.defaultTemperature, ["frio", "caliente"] as const, "La temperatura que sale elegida")
+          : null,
     };
 
     const supabase = db();

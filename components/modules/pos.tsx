@@ -310,9 +310,13 @@ export function PosModule() {
       wide.removeEventListener("change", measure);
     };
   }, [phase]);
-  const [success, setSuccess] = useState<{ folio: number; total: number } | null>(
-    null,
-  );
+  const [success, setSuccess] = useState<{
+    folio: number;
+    total: number;
+    /** Cambio a entregar; null si no se pagó con efectivo. */
+    change: number | null;
+    received: number;
+  } | null>(null);
   const lineCounter = useRef(0);
 
   /* ------------------------------ Catálogo -------------------------------- */
@@ -464,11 +468,16 @@ export function PosModule() {
     product.mods.temperature ||
     product.mods.extras;
 
-  /** Lo que lleva un producto si nadie dice otra cosa: leche de la casa, 50%, caliente. */
+  /** Lo que lleva un producto si nadie dice otra cosa: lo que se eligió en Productos y 50% de dulzor. */
   const defaultModifiers = (product: Product): LineModifiers => ({
-    milkId: product.mods.milk ? availableMilks[0]?.id : undefined,
+    // La leche del producto, si sigue a la venta; si no, la primera de la lista.
+    milkId: product.mods.milk
+      ? (availableMilks.find((m) => m.id === product.defaultMilkId) ?? availableMilks[0])?.id
+      : undefined,
     sweetness: product.mods.sweetness ? 50 : undefined,
-    temperature: product.mods.temperature ? "caliente" : undefined,
+    temperature: product.mods.temperature
+      ? (product.defaultTemperature ?? "caliente")
+      : undefined,
     extraIds: [],
   });
 
@@ -517,10 +526,7 @@ export function PosModule() {
       lineKey: null,
       productId: product.id,
       qty: 1,
-      milkId: product.mods.milk ? availableMilks[0]?.id : undefined,
-      sweetness: product.mods.sweetness ? 50 : undefined,
-      temperature: product.mods.temperature ? "caliente" : undefined,
-      extraIds: [],
+      ...defaultModifiers(product),
       notes: "",
     });
   };
@@ -590,6 +596,8 @@ export function PosModule() {
   const handleCheckout = async () => {
     if (!canCharge) return;
     const chargedTotal = total;
+    const givenChange = paysCash ? Math.round((received - cashDue) * 100) / 100 : null;
+    const givenCash = received;
     const pay: PaymentMethod = activePayment;
     const name = pickupName.trim();
 
@@ -638,7 +646,12 @@ export function PosModule() {
     setTipCustomPct("");
     setMobileTicketOpen(false);
     setPhase("orden");
-    setSuccess({ folio: result.folio, total: chargedTotal });
+    setSuccess({
+      folio: result.folio,
+      total: chargedTotal,
+      change: givenChange,
+      received: givenCash,
+    });
   };
 
   /* ----------------------------- Cuerpo del ticket -------------------------- */
@@ -1651,7 +1664,7 @@ export function PosModule() {
           </div>
 
           {visibleProducts.length ? (
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 lg:[.nav-hidden_&]:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] xl:grid-cols-[repeat(auto-fill,minmax(165px,1fr))]">
               {visibleProducts.map((p) => {
                 // Cuántas piezas de este producto van ya en la orden.
                 const inOrder = cart
@@ -1661,7 +1674,9 @@ export function PosModule() {
                 return (
                   /*
                    * Todas las tarjetas miden lo mismo: el nombre reserva dos
-                   * renglones y la descripción uno, exista o no.
+                   * renglones. Son compactas a propósito: en el iPad cabían
+                   * cuatro productos y había que bajar para casi todo. La
+                   * descripción se lee al abrir el producto.
                    * Tocar la tarjeta de un producto personalizable abre su
                    * ventana (leche, dulzor, extras); los demás entran directo.
                    * El + del pie siempre agrega con lo normal, sin preguntar.
@@ -1670,7 +1685,7 @@ export function PosModule() {
                   <div
                     key={p.id}
                     className={cx(
-                      "card group relative flex h-full flex-col p-3 transition hover:-translate-y-0.5 hover:border-matcha hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+                      "card group relative flex h-full flex-col p-2.5 transition hover:-translate-y-0.5 hover:border-matcha hover:shadow-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0",
                       inOrder > 0 && "border-matcha ring-2 ring-matcha/25",
                     )}
                   >
@@ -1683,9 +1698,9 @@ export function PosModule() {
                       type="button"
                       onClick={() => (custom ? openProduct(p) : quickAdd(p))}
                       aria-label={custom ? `Personalizar ${p.name}` : `Agregar ${p.name}`}
-                      className="focus-ring flex flex-1 flex-col gap-2 rounded-xl2 text-left sm:gap-3"
+                      className="focus-ring flex flex-1 flex-col gap-2 rounded-xl2 text-left"
                     >
-                      <span className="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-xl2 bg-gradient-to-br from-matcha-mist to-cream text-4xl sm:aspect-[4/3] sm:text-5xl">
+                      <span className="relative flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-xl2 bg-gradient-to-br from-matcha-mist to-cream text-3xl">
                         <MediaImage
                           objectKey={p.imageKey}
                           alt=""
@@ -1716,11 +1731,8 @@ export function PosModule() {
                       <span className="min-h-[2.5rem] text-sm font-extrabold leading-5 text-ink line-clamp-2">
                         {p.name}
                       </span>
-                      <span className="-mt-1 block h-4 truncate text-xs leading-4 text-muted sm:-mt-2">
-                        {p.desc}
-                      </span>
                     </button>
-                    <div className="mt-2 flex items-center justify-between gap-2">
+                    <div className="mt-1 flex items-center justify-between gap-2">
                       <span className="display truncate text-lg text-matcha-deep">
                         {money(p.price, currency)}
                       </span>
@@ -1964,6 +1976,24 @@ export function PosModule() {
             <p className="display mt-2 text-3xl text-matcha-deep">
               {money(success.total, currency)}
             </p>
+            {/* El cambio se entrega después de cobrar: tiene que seguir a la vista. */}
+            {success.change !== null ? (
+              <div className="mt-4 rounded-2xl border-2 border-matcha-deep bg-matcha-mist px-5 py-4">
+                <p className="text-sm font-extrabold text-ink">
+                  {success.change > 0 ? "Entrega de cambio" : "Pago justo, sin cambio"}
+                </p>
+                {success.change > 0 ? (
+                  <>
+                    <p className="display mt-1 text-5xl tabular-nums text-ink">
+                      {money(success.change, currency)}
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      Pagó con {money(success.received, currency)} en efectivo
+                    </p>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
             {/* Botones grandes para seguir rápido: «Nueva venta» es lo más
                 común, así que va primero, relleno y con el foco listo para
                 Enter. */}

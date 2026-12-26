@@ -178,6 +178,10 @@ export interface Product {
   sortOrder: number;
   recipe: RecipeItem[];
   mods: ModifierSupport;
+  /** Leche que sale elegida en la caja; null = la primera disponible. */
+  defaultMilkId: string | null;
+  /** Temperatura que sale elegida en la caja; null = caliente. */
+  defaultTemperature: Temperature | null;
 }
 
 export interface MilkOption {

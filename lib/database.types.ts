@@ -163,6 +163,9 @@ export type ProductRow = {
   mod_sweetness: boolean;
   mod_temperature: boolean;
   mod_extras: boolean;
+  /** `…0027`: con qué leche y temperatura abre en la caja; null = la regla general. */
+  default_milk_id: string | null;
+  default_temperature: "frio" | "caliente" | null;
   created_at: string;
   updated_at: string;
 }
