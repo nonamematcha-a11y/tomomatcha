@@ -1715,8 +1715,12 @@ export function PosModule() {
                           }
                         />
                         {p.popular ? (
-                          <span className="absolute left-2 top-2 rounded-full bg-ink/85 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-paper">
-                            ★ Popular
+                          <span
+                            title="Popular"
+                            className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink/85 text-[11px] leading-none text-paper"
+                          >
+                            <span aria-hidden>★</span>
+                            <span className="sr-only">Popular</span>
                           </span>
                         ) : null}
                         {custom ? (

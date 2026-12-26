@@ -714,7 +714,7 @@ Formulario «Nuevo producto» / «Editar producto»:
 4. **Categoría**.
 5. **Precio** en la moneda del negocio.
 6. **Descripción** (aparece en el punto de venta; máx. 300).
-7. Interruptores **«Activo en el menú»** y **«Marcar como popular»** (la insignia «Popular» es solo visual: no cambia el orden).
+7. Interruptores **«Activo en el menú»** y **«Marcar como popular»** (en la caja se ve como una estrella ★; es solo visual, no cambia el orden).
 8. **«Personalización permitida»**: **Leche**, **Dulzor**, **Temperatura**, **Extras**. Solo aparece en la caja lo que el producto permita. Con Leche o Temperatura prendidas aparecen **«Leche que sale elegida»** y **«Temperatura que sale elegida»**: con qué abre el producto en la caja. Quien cobra lo puede cambiar.
 9. **Receta · lo que descuenta cada venta**: filas de insumo + cantidad. La primera opción de la lista es **«Leche elegida por el cliente»** (descuenta la leche que se pida en la caja; enciende «Leche» y no se puede apagar mientras esté en la receta). Botón «+ Agregar renglón».
    - Si el producto permite **Temperatura**, cada renglón (menos la leche) trae un selector **«Siempre» / «Solo frío» / «Solo caliente»**. Sirve para el empaque: el vaso Jaguar, su tapa y el popote van en «Solo frío»; el vaso y la tapa calientes en «Solo caliente». Al cobrar se descuenta sólo lo que corresponde a lo que se pidió, y al quitar o cambiar un renglón del ticket se devuelve lo mismo. En la ficha del producto, esos renglones muestran la etiqueta «Solo frío» o «Solo caliente».
