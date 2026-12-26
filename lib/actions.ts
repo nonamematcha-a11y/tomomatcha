@@ -434,6 +434,11 @@ export interface IngredientInput {
   containerWeight?: number;
   /** Empaque que sólo va para llevar (tapas). */
   toGoOnly?: boolean;
+  /** Sólo en piezas: cuánto trae cada una (ml o g). null = no aplica. */
+  pieceSize?: number | null;
+  pieceUnit?: "ml" | "g" | null;
+  /** Días que dura en buen estado una vez hecho. null = no aplica. */
+  shelfDays?: number | null;
 }
 
 export async function saveIngredient(
@@ -453,6 +458,16 @@ export async function saveIngredient(
       container_weight: reqNumber(input.containerWeight ?? 0, "El peso del envase", { min: 0, max: 100_000 }),
       // Sólo tiene sentido en empaque; fuera de él se guarda apagado.
       to_go_only: !!input.isPackaging && !!input.toGoOnly,
+      // Contenido por pieza: sólo en insumos por pieza (lo exige también la base).
+      ...(input.unit === "pza" && input.pieceSize
+        ? {
+            piece_size: reqNumber(input.pieceSize, "El contenido de cada pieza", { min: 0.001, max: 100_000 }),
+            piece_unit: oneOf(input.pieceUnit ?? "ml", ["ml", "g"] as const, "La unidad del contenido"),
+          }
+        : { piece_size: null, piece_unit: null }),
+      shelf_days: input.shelfDays
+        ? Math.round(reqNumber(input.shelfDays, "Cuánto dura", { min: 1, max: 730 }))
+        : null,
       par_level:
         input.parLevel === null || input.parLevel === undefined
           ? null
@@ -575,6 +590,33 @@ export async function saveCustomer(
       .single();
     if (error) throw new Error(translateCustomerError(error.message));
     return data!.id;
+  });
+}
+
+/**
+ * Alta rápida desde la caja. Existe aparte de `saveCustomer` (que es de
+ * administradores y sirve para editar) porque en mostrador cobra también la
+ * cuenta de empleado: aquí solo se crea, con nombre y teléfono, nunca se
+ * edita ni se borra. El teléfono es obligatorio porque es por donde se le
+ * manda la tarjeta y porque evita registrar dos veces a la misma persona.
+ */
+export async function registerCustomerAtCheckout(input: {
+  name: string;
+  phone: string;
+}): Promise<ActionResult<{ id: string; cardToken: string }>> {
+  return run(requireStaff, async () => {
+    const name = reqText(input.name, "El nombre", 120);
+    const phone = reqText(input.phone, "El teléfono", 40);
+    if (phone.replace(/\D/g, "").length < 10) {
+      throw new ValidationError("El teléfono debe tener al menos 10 dígitos.");
+    }
+    const { data, error } = await db()
+      .from("customers")
+      .insert({ name, phone })
+      .select("id, card_token")
+      .single();
+    if (error) throw new Error(translateCustomerError(error.message));
+    return { id: data!.id, cardToken: data!.card_token };
   });
 }
 

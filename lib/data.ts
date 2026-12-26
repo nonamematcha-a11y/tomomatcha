@@ -136,6 +136,9 @@ function toIngredient(row: IngredientRow): Ingredient {
     reviewNote: row.review_note ?? null,
     containerWeight: num(row.container_weight ?? 0),
     toGoOnly: !!row.to_go_only,
+    pieceSize: row.piece_size === null || row.piece_size === undefined ? null : num(row.piece_size),
+    pieceUnit: row.piece_unit ?? null,
+    shelfDays: row.shelf_days ?? null,
     active: row.active,
   };
 }
@@ -390,6 +393,7 @@ async function loadProducts(): Promise<Product[]> {
       ingredientId: row.is_milk ? "milk" : (row.ingredient_id as string),
       qty: num(row.qty),
       temperature: row.temperature ?? null,
+      services: row.services ?? null,
     });
     byProduct.set(row.product_id, list);
   }

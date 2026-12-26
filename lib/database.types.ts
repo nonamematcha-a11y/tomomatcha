@@ -99,6 +99,11 @@ export type IngredientRow = {
   container_weight: number;
   /** Empaque que no va en «Para aquí en plástico», sólo para llevar (`…0023`). */
   to_go_only: boolean;
+  /** `…0025`: contenido de cada pieza (sólo insumos en pza); null = no aplica. */
+  piece_size: number | null;
+  piece_unit: "ml" | "g" | null;
+  /** `…0026`: días que dura en buen estado una vez hecho; null = no aplica. */
+  shelf_days: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -129,6 +134,8 @@ export type ExtraRecipeItemRow = {
   extra_id: string;
   ingredient_id: string;
   qty: number;
+  /** `…0024`: modos en que se descuenta; null = siempre. */
+  services: ("aqui" | "llevar" | "aqui_plastico")[] | null;
 }
 
 export type CategoryRow = {
@@ -168,6 +175,8 @@ export type ProductRecipeItemRow = {
   qty: number;
   /** `…0019`: «frio» / «caliente» = sólo con esa temperatura; null = siempre. */
   temperature: "frio" | "caliente" | null;
+  /** `…0024`: modos en que se descuenta; null = siempre. */
+  services: ("aqui" | "llevar" | "aqui_plastico")[] | null;
 }
 
 export type CustomerRow = {

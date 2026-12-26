@@ -13,9 +13,9 @@ import {
   stockUsage,
   type IngredientInput,
 } from "@/lib/actions";
-import { saveProduct } from "@/lib/actions-admin";
 import { useDerived, useStore } from "@/lib/store";
 import { buildXlsx, colName, type XlsxSheet, type XlsxStyle } from "@/lib/xlsx-lite";
+import { PAGE_H, PdfDoc, fit } from "@/lib/pdf-lite";
 import { readFirstSheet } from "@/lib/xlsx-read";
 import { analyzeImport, type ImportAnalysis, type ImportChange } from "@/lib/inventory-import";
 import {
@@ -48,7 +48,6 @@ import {
   Input,
   Modal,
   PageHeader,
-  Select,
   Stat,
   QtyField,
   cx,
@@ -137,6 +136,15 @@ function projectionFor(ing: Ingredient, used: number | undefined): Projection {
   return { daily, measured, days, suggested };
 }
 
+/**
+ * La duración estimada solo se muestra en Producción, Repostería e Insumo: TOMO pidió
+ * quitarla del resto porque en leches, empaques y venta confundía
+ * (decía «Se agota hoy» con existencia de sobra).
+ */
+function showsDuration(ing: Ingredient): boolean {
+  return ing.kind === "produccion" || ing.kind === "reposteria" || ing.kind === "insumo";
+}
+
 function daysText(days: number | null): string {
   if (days === null) return "Sin consumo registrado";
   if (days < 1) return "Se agota hoy";
@@ -159,7 +167,17 @@ const EMPTY_FORM: IngredientInput = {
   supplier: null,
   containerWeight: 0,
   toGoOnly: false,
+  pieceSize: null,
+  pieceUnit: "ml",
+  shelfDays: null,
 };
+
+/** Vida útil en palabras: 30 → «1 mes», 21 → «3 semanas», 10 → «10 días». */
+function shelfLabel(days: number): string {
+  if (days % 30 === 0) return `${days / 30} mes${days === 30 ? "" : "es"}`;
+  if (days % 7 === 0) return `${days / 7} semana${days === 7 ? "" : "s"}`;
+  return `${days} día${days === 1 ? "" : "s"}`;
+}
 
 /**
  * Costo legible: por gramo o mililitro los números son diminutos ($0.0042),
@@ -207,13 +225,11 @@ export function InventoryModule() {
   const [filter, setFilter] = useState<StockFilter>("todos");
   const [section, setSection] = useState<SectionFilter>("todas");
   const [kind, setKind] = useState<KindFilter>("todas");
-  const [shopping, setShopping] = useState(false);
   const [imported, setImported] = useState<ImportAnalysis | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const { notify } = useStore();
   const [tab, setTab] = useState<Tab>("existencias");
   const [form, setForm] = useState<IngredientInput | null>(null);
-  const [recipeFor, setRecipeFor] = useState<Ingredient | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [counting, setCounting] = useState(false);
   const [purchase, setPurchase] = useState<PurchasePreset | null | false>(false);
@@ -282,8 +298,8 @@ export function InventoryModule() {
     0,
   );
   const withoutCost = state.ingredients.filter((i) => i.unitCost <= 0).length;
-  const toBuy = state.ingredients.filter((i) => (projections.get(i.id)?.suggested ?? 0) > 0);
   const firstOut = [...state.ingredients]
+    .filter((i) => showsDuration(i) && !i.shelfDays)
     .map((ing) => ({ ing, days: projections.get(ing.id)?.days ?? null }))
     .filter((x): x is { ing: Ingredient; days: number } => x.days !== null)
     .sort((a, b) => a.days - b.days)[0];
@@ -328,6 +344,93 @@ export function InventoryModule() {
    * Las columnas A–F son las suyas; de la G en adelante, bajo «DATOS DEL
    * SISTEMA», lo que el sistema agrega.
    */
+  /*
+   * Lista de compras en PDF (pedido de TOMO, 23/12): lo que está en su mínimo
+   * o debajo, separado por proveedor, con una casilla para palomear y una
+   * línea para anotar cuánto se compró. Sin cantidades sugeridas: la compra
+   * sugerida se quitó a pedido suyo.
+   */
+  const exportShoppingPdf = () => {
+    const items = state.ingredients.filter((i) => i.active && i.min > 0 && i.stock <= i.min);
+    if (!items.length) {
+      notify("No hay nada que comprar", "Ningún insumo está en su mínimo o por debajo.", "ok");
+      return;
+    }
+    const groups = new Map<string, Ingredient[]>();
+    for (const ing of items) {
+      const key = ing.supplier?.trim() || "Sin proveedor";
+      groups.set(key, [...(groups.get(key) ?? []), ing]);
+    }
+    const order = [...groups.keys()].sort((a, b) =>
+      a === "Sin proveedor" ? 1 : b === "Sin proveedor" ? -1 : a.localeCompare(b, "es"),
+    );
+    const date = new Date().toLocaleDateString("es-MX", {
+      timeZone: tz,
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    const qty = (n: number, unit: string) => unitLabel(Math.round(Math.max(n, 0) * 100) / 100, unit);
+
+    const pdf = new PdfDoc();
+    const L = 48;
+    const R = 564;
+    let y = 0;
+
+    const header = (first: boolean) => {
+      pdf.bar(0, 0, 612, 10, [0.81, 0.31, 0.18]);
+      if (first) {
+        pdf.text(L, 58, "Lista de compras", 24, { bold: true });
+        pdf.text(L, 80, `TomoMatcha · ${date}`, 11, { gray: true });
+        pdf.text(L, 100, `${items.length} insumo${items.length === 1 ? "" : "s"} en su mínimo o por debajo. Palomea lo que compres y anota cuánto.`, 10, { gray: true });
+        y = 128;
+      } else {
+        pdf.text(L, 44, "Lista de compras (continuación)", 12, { bold: true });
+        y = 70;
+      }
+      pdf.text(70, y, "INSUMO", 8, { bold: true, gray: true });
+      pdf.text(318, y, "HAY", 8, { bold: true, gray: true });
+      pdf.text(398, y, "MÍNIMO", 8, { bold: true, gray: true });
+      pdf.text(478, y, "COMPRÉ", 8, { bold: true, gray: true });
+      y += 8;
+      pdf.line(L, y, R, y, 0.8, 0.6);
+      y += 6;
+    };
+    const ensure = (h: number) => {
+      if (y + h > PAGE_H - 48) {
+        pdf.addPage();
+        header(false);
+      }
+    };
+
+    header(true);
+    for (const supplier of order) {
+      ensure(56);
+      y += 10;
+      pdf.rect(L, y, R - L, 22, 0.93);
+      pdf.text(L + 10, y + 15, supplier.toUpperCase(), 11, { bold: true });
+      y += 30;
+      for (const ing of groups.get(supplier)!.sort((a, b) => a.name.localeCompare(b.name, "es"))) {
+        ensure(26);
+        pdf.rect(L + 2, y + 2, 12, 12);
+        pdf.text(70, y + 12, fit(ing.name, 11, 236), 11, { bold: true });
+        pdf.text(318, y + 12, qty(ing.stock, ing.unit), 11);
+        pdf.text(398, y + 12, qty(ing.min, ing.unit), 11, { gray: true });
+        pdf.line(478, y + 14, R, y + 14, 0.6, 0.55);
+        y += 24;
+        pdf.line(L, y - 4, R, y - 4, 0.4, 0.88);
+      }
+    }
+
+    const url = URL.createObjectURL(pdf.toBlob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `lista-de-compras-${state.todayKey}.pdf`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const exportXlsx = () => {
     const FONT = "Roboto Mono";
     const base: XlsxStyle = { font: FONT, size: 10, align: "center", border: true, color: "231C16" };
@@ -471,6 +574,7 @@ export function InventoryModule() {
       <PageHeader
         eyebrow="Almacén"
         title="Inventario"
+        desc="Cuánto hay de cada insumo: compras que llegan, conteo y merma. Lo que gasta cada producto se configura en Productos."
         actions={
           isAdmin ? (
             <Button variant="ghost" onClick={() => setForm({ ...EMPTY_FORM })}>
@@ -507,7 +611,7 @@ export function InventoryModule() {
         <>
           {/* ------------------------------ Resumen ------------------------------ */}
           <section className="overflow-hidden rounded-[28px] border border-line bg-white shadow-card">
-            <div className="grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x [&>*]:min-w-0">
+            <div className="grid grid-cols-2 divide-line lg:grid-cols-3 lg:divide-x [&>*]:min-w-0">
               <div className="border-b border-line p-5 lg:border-b-0">
                 <p className="eyebrow">Valor del inventario</p>
                 <p className="display mt-1 text-3xl tabular-nums text-ink">
@@ -540,7 +644,7 @@ export function InventoryModule() {
                   {lowStock.length ? "En el mínimo o por debajo" : "Ningún insumo bajo el mínimo"}
                 </p>
               </button>
-              <div className="p-5">
+              <div className="col-span-2 p-5 lg:col-span-1">
                 <p className="eyebrow">Próximo a agotarse</p>
                 <p className="display mt-1 truncate text-xl leading-8 text-ink">
                   {firstOut ? firstOut.ing.name : "Sin datos"}
@@ -549,17 +653,6 @@ export function InventoryModule() {
                   {firstOut ? daysText(firstOut.days) : "Requiere historial de consumo"}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShopping(true)}
-                className="focus-ring border-l border-line p-5 text-left transition hover:bg-cream/60 lg:border-l-0"
-              >
-                <p className="eyebrow">Compra sugerida</p>
-                <p className="display mt-1 text-3xl tabular-nums text-ink">{toBuy.length}</p>
-                <p className="mt-1 text-xs text-muted">
-                  {toBuy.length ? "Ver lista por proveedor ›" : "Sin compras pendientes"}
-                </p>
-              </button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-line bg-cream/50 px-5 py-3">
               <Button variant="matcha" onClick={() => setCounting(true)}>
@@ -570,6 +663,9 @@ export function InventoryModule() {
               </Button>
               <Button variant="ghost" onClick={exportXlsx}>
                 Exportar a Excel
+              </Button>
+              <Button variant="ghost" onClick={exportShoppingPdf}>
+                🛒 Lista de compras (PDF)
               </Button>
               {isAdmin ? (
                 <>
@@ -734,7 +830,9 @@ export function InventoryModule() {
                     <span>Insumo</span>
                     <span className="text-center">Nivel</span>
                     <span className="text-center">Existencia</span>
-                    <span className="text-center" title="Días que cubre la existencia al ritmo de consumo de los últimos 14 días">Duración estimada</span>
+                    <span className="text-center" title="Días que cubre la existencia al ritmo de consumo de los últimos 14 días">
+                      {group.items.some(showsDuration) ? "Duración estimada" : ""}
+                    </span>
                     <span className="w-6" />
                   </div>
                   <ul className="divide-y divide-line">
@@ -776,7 +874,6 @@ export function InventoryModule() {
                               <span className="mt-0.5 block truncate pl-4 text-xs text-muted">
                                 {ing.stock <= 0 && ing.min <= 0 ? "Sin existencia" : meta.label} · mínimo {unitLabel(ing.min, ing.unit)}
                                 {ing.supplier ? ` · ${ing.supplier}` : ""}
-                                {isAdmin ? ` · ${costLabel(ing.unitCost, ing.unit, currency)}` : ""}
                               </span>
                             </span>
 
@@ -809,7 +906,11 @@ export function InventoryModule() {
                                 short ? "text-danger" : "text-muted",
                               )}
                             >
-                              {proj
+                              {!showsDuration(ing)
+                                ? null
+                                : ing.shelfDays
+                                ? <span className="text-ink">Dura {shelfLabel(ing.shelfDays)}</span>
+                                : proj
                                 ? proj.days === null
                                   ? <span className="font-normal">Sin consumo</span>
                                   : proj.days < 1
@@ -877,11 +978,10 @@ export function InventoryModule() {
                 supplier: detail.supplier,
                 containerWeight: detail.containerWeight,
                 toGoOnly: detail.toGoOnly,
+                pieceSize: detail.pieceSize,
+                pieceUnit: detail.pieceUnit ?? "ml",
+                shelfDays: detail.shelfDays,
               });
-            }}
-            onRecipe={() => {
-              setDetailId(null);
-              setRecipeFor(detail);
             }}
             onDeleted={() => setDetailId(null)}
           />
@@ -894,19 +994,7 @@ export function InventoryModule() {
 
       <Modal open={purchase !== false} onClose={() => setPurchase(false)} title="Registrar compra" wide>
         {purchase !== false ? (
-          <PurchaseSheet preselect={purchase} projections={projections} onClose={() => setPurchase(false)} />
-        ) : null}
-      </Modal>
-
-      <Modal open={shopping} onClose={() => setShopping(false)} title="Lista de compras" wide>
-        {shopping ? (
-          <ShoppingSheet
-            projections={projections}
-            onReceive={(preset) => {
-              setShopping(false);
-              setPurchase(preset);
-            }}
-          />
+          <PurchaseSheet preselect={purchase} onClose={() => setPurchase(false)} />
         ) : null}
       </Modal>
 
@@ -916,17 +1004,6 @@ export function InventoryModule() {
 
       <IngredientForm form={form} setForm={setForm} />
 
-      {/* ------------------- Consumo por producto (desde el insumo) ------------------- */}
-      <Modal
-        open={!!recipeFor}
-        onClose={() => setRecipeFor(null)}
-        title={recipeFor ? `Consumo de ${recipeFor.name}` : ""}
-        wide
-      >
-        {recipeFor ? (
-          <IngredientUsagePanel ingredient={recipeFor} onClose={() => setRecipeFor(null)} />
-        ) : null}
-      </Modal>
     </div>
   );
 }
@@ -940,7 +1017,6 @@ function IngredientSheet({
   isAdmin,
   onPurchase,
   onEdit,
-  onRecipe,
   onDeleted,
 }: {
   ingredient: Ingredient;
@@ -949,13 +1025,15 @@ function IngredientSheet({
   isAdmin: boolean;
   onPurchase: () => void;
   onEdit: () => void;
-  onRecipe: () => void;
   onDeleted: () => void;
 }) {
   const { submit, busy, currency, tz } = useStore();
   const [history, setHistory] = useState<IngredientMovement[] | null>(null);
   const [mode, setMode] = useState<"contar" | "merma" | null>(null);
   const [value, setValue] = useState("");
+  // La merma se marca como «para llevar» o «para comer aquí»: el equipo lo pidió
+  // para saber de dónde salió lo que se tiró. Va en la nota del movimiento.
+  const [where, setWhere] = useState<"llevar" | "aqui" | null>(null);
   const meta = LEVEL_META[stockLevel(ing)];
 
   useEffect(() => {
@@ -976,19 +1054,22 @@ function IngredientSheet({
   const apply = async () => {
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0 || value.trim() === "") return;
+    if (mode === "merma" && !where) return;
+    const whereLabel = where === "llevar" ? "Para llevar" : "Para comer aquí";
     const done =
       mode === "contar"
         ? await submit(() => setStock(ing.id, n), {
             title: "Conteo registrado",
             detail: `${ing.name}: ${unitLabel(n, ing.unit)}`,
           })
-        : await submit(() => adjustStock(ing.id, -n, "merma", "Merma"), {
+        : await submit(() => adjustStock(ing.id, -n, "merma", whereLabel), {
             title: "Merma registrada",
-            detail: `−${unitLabel(n, ing.unit)} de ${ing.name}`,
+            detail: `−${unitLabel(n, ing.unit)} de ${ing.name} · ${whereLabel.toLowerCase()}`,
           });
     if (done !== null) {
       setMode(null);
       setValue("");
+      setWhere(null);
     }
   };
 
@@ -1009,7 +1090,8 @@ function IngredientSheet({
           {INGREDIENT_SECTIONS.find((x) => x.id === ing.section)?.label}
           {ing.supplier ? ` · se compra en ${ing.supplier}` : ""}
         </span>
-        {ing.isPackaging ? <Badge tone="neutral">Solo para llevar</Badge> : null}
+        {ing.isPackaging ? <Badge tone="neutral">Empaque</Badge> : null}
+        {ing.pieceSize ? <Badge tone="neutral">Cada pieza trae {unitLabel(ing.pieceSize, ing.pieceUnit ?? "ml")}</Badge> : null}
         {ing.stock < 0 ? <Badge tone="danger">Existencia negativa · realizar conteo</Badge> : null}
       </div>
 
@@ -1022,9 +1104,13 @@ function IngredientSheet({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className={cx("grid grid-cols-2 gap-2.5", showsDuration(ing) ? "sm:grid-cols-2" : "sm:grid-cols-1")}>
         {cell("Existencia", unitLabel(Math.round(ing.stock * 100) / 100, ing.unit), `Mínimo ${unitLabel(ing.min, ing.unit)}`)}
-        {cell(
+        {showsDuration(ing) && ing.shelfDays ? cell(
+          "Duración estimada",
+          shelfLabel(ing.shelfDays),
+          "Lo que dura en buen estado una vez hecho",
+        ) : showsDuration(ing) && cell(
           "Duración estimada",
           projection ? (projection.days === null ? "—" : projection.days < 1 ? "Se agota hoy" : `${Math.floor(projection.days)} días`) : "…",
           projection
@@ -1034,12 +1120,6 @@ function IngredientSheet({
                 ? "Con base en el consumo semanal estimado"
                 : "Sin consumo registrado"
             : undefined,
-        )}
-        {cell("Costo", costLabel(ing.unitCost, ing.unit, currency), ing.unitCost > 0 ? `Valor: ${money(Math.max(ing.stock, 0) * ing.unitCost, currency)}` : "Se obtiene al registrar compras")}
-        {cell(
-          "Compra sugerida",
-          projection && projection.suggested > 0 ? unitLabel(projection.suggested, ing.unit) : "—",
-          "Mínimo más una semana",
         )}
       </div>
 
@@ -1065,11 +1145,23 @@ function IngredientSheet({
             onClick={() => {
               setMode(mode === "merma" ? null : "merma");
               setValue("");
+              setWhere(null);
             }}
           >
             🗑️ Merma
           </Button>
         </div>
+        {mode === "merma" ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="¿De dónde fue la merma?">
+            <span className="text-sm font-bold text-ink">¿Fue para llevar o para comer aquí?</span>
+            <Button variant={where === "llevar" ? "primary" : "ghost"} size="sm" aria-pressed={where === "llevar"} onClick={() => setWhere("llevar")}>
+              🥤 Para llevar
+            </Button>
+            <Button variant={where === "aqui" ? "primary" : "ghost"} size="sm" aria-pressed={where === "aqui"} onClick={() => setWhere("aqui")}>
+              ☕ Para comer aquí
+            </Button>
+          </div>
+        ) : null}
         {mode ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-ink">
@@ -1092,7 +1184,7 @@ function IngredientSheet({
               className="w-28 text-center"
             />
             <span className="text-xs font-bold text-muted">{ing.unit}</span>
-            <Button variant="matcha" size="sm" disabled={busy || value.trim() === ""} onClick={() => void apply()}>
+            <Button variant="matcha" size="sm" disabled={busy || value.trim() === "" || (mode === "merma" && !where)} onClick={() => void apply()}>
               Guardar
             </Button>
           </div>
@@ -1106,11 +1198,7 @@ function IngredientSheet({
             ? `Se utiliza en ${uses.length} producto${uses.length === 1 ? "" : "s"}`
             : "Sin productos asociados"}
         </p>
-        {isAdmin ? (
-          <button type="button" onClick={onRecipe} className="focus-ring text-xs font-extrabold text-matcha-deep hover:underline">
-            Editar consumo →
-          </button>
-        ) : null}
+        <p className="text-xs text-muted">Cuánto descuenta cada producto se cambia en Productos.</p>
       </div>
 
       {/* ------------------------------ Historial ------------------------------ */}
@@ -1402,11 +1490,9 @@ interface PurchaseDraft {
  */
 function PurchaseSheet({
   preselect,
-  projections,
   onClose,
 }: {
   preselect: PurchasePreset | null;
-  projections: Map<string, Projection | null>;
   onClose: () => void;
 }) {
   const { state, submit, busy, currency } = useStore();
@@ -1588,7 +1674,6 @@ function PurchaseSheet({
                 if (!ing) return null;
                 const unitCost =
                   Number(r.qty) > 0 && r.total.trim() !== "" ? Number(r.total) / Number(r.qty) : null;
-                const suggested = projections.get(ing.id)?.suggested ?? 0;
                 const low = isLow(ing);
                 return (
                   <li
@@ -1605,7 +1690,6 @@ function PurchaseSheet({
                       <span className={cx("block text-[11px] leading-4", low ? "font-bold text-amber" : "text-muted")}>
                         Existencia {unitLabel(Math.round(Math.max(ing.stock, 0) * 100) / 100, ing.unit)}
                         {low ? " · bajo mínimo" : ""}
-                        {suggested > 0 ? ` · sugerido ${unitLabel(Math.ceil(suggested * 100) / 100, ing.unit)}` : ""}
                       </span>
                     </span>
                     <QtyField
@@ -1839,100 +1923,6 @@ function ImportSheet({ analysis, onClose }: { analysis: ImportAnalysis; onClose:
 
 const UNIT_LABEL_LONG: Record<Unit, string> = { g: "gramos", ml: "mililitros", pza: "piezas" };
 
-/* ------------------------------ Lista de compras ------------------------------ */
-
-/**
- * La compra sugerida separada por proveedor, como se sale a comprar: lo de
- * Costco, lo de Multi E, lo de MM. Cada bloque se copia de un toque (para
- * mandarlo por WhatsApp) o se convierte en «Registrar compra» con esos
- * insumos ya elegidos cuando llega la mercancía.
- */
-function ShoppingSheet({
-  projections,
-  onReceive,
-}: {
-  projections: Map<string, Projection | null>;
-  onReceive: (preset: PurchasePreset) => void;
-}) {
-  const { state, notify } = useStore();
-  const items = state.ingredients
-    .map((ing) => ({ ing, qty: projections.get(ing.id)?.suggested ?? 0 }))
-    .filter((x) => x.qty > 0);
-  const groups = new Map<string, typeof items>();
-  for (const x of items) {
-    const key = x.ing.supplier ?? "";
-    groups.set(key, [...(groups.get(key) ?? []), x]);
-  }
-  const ordered = [...groups.entries()].sort(([a], [b]) => (!a ? 1 : !b ? -1 : a.localeCompare(b, "es")));
-  const qtyText = (n: number, unit: Unit) => unitLabel(Math.ceil(n * 100) / 100, unit);
-
-  const copy = async (name: string, list: typeof items) => {
-    const text = [`Pedido ${name || "sin proveedor"}:`, ...list.map((x) => `- ${x.ing.name}: ${qtyText(x.qty, x.ing.unit)}`)].join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      notify("Lista copiada", "Lista disponible para pegar en WhatsApp o correo.");
-    } catch {
-      notify("No se pudo copiar", "El navegador no permitió acceder al portapapeles.", "warn");
-    }
-  };
-
-  if (!items.length) {
-    return (
-      <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-        No hay compras sugeridas. Aquí aparecen los insumos en su mínimo o por debajo, o cuya existencia no cubre una semana.
-      </p>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <p className="-mt-2 rounded-2xl bg-matcha-mist px-4 py-3 text-sm text-ink">
-        Cantidades sugeridas para cubrir el mínimo y una semana de consumo, agrupadas por proveedor.
-      </p>
-      {ordered.map(([name, list]) => (
-        <section key={name || "sin"} className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream/60 px-4 py-2.5">
-            <p className="text-sm font-extrabold text-ink">
-              🛒 {name || "Sin proveedor"} <span className="font-bold text-muted">· {list.length}</span>
-            </p>
-            <span className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => void copy(name, list)}>
-                Copiar lista
-              </Button>
-              <Button
-                variant="matcha"
-                size="sm"
-                onClick={() =>
-                  onReceive({
-                    ids: list.map((x) => x.ing.id),
-                    supplier: name,
-                    qty: Object.fromEntries(list.map((x) => [x.ing.id, x.qty])),
-                  })
-                }
-              >
-                Registrar recepción
-              </Button>
-            </span>
-          </div>
-          <ul className="divide-y divide-line">
-            {list.map(({ ing, qty }) => (
-              <li key={ing.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                <span className="min-w-0">
-                  <span className="block truncate font-bold text-ink">{ing.name}</span>
-                  <span className="block text-xs text-muted">
-                    Existencia {unitLabel(Math.round(Math.max(ing.stock, 0) * 100) / 100, ing.unit)} · mínimo {unitLabel(ing.min, ing.unit)}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right font-extrabold tabular-nums text-ink">{qtyText(qty, ing.unit)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
-
 /* ------------------------------ Costos y margen ------------------------------ */
 
 /**
@@ -1958,8 +1948,10 @@ function CostsPanel({ onOpenIngredient }: { onOpenIngredient: (id: string) => vo
         const ing = id ? byId.get(id) : undefined;
         if (!ing) continue;
         if (ing.unitCost <= 0) missing.push(ing);
-        if (item.temperature) byTemp[item.temperature] += item.qty * ing.unitCost;
-        else cost += item.qty * ing.unitCost;
+        // Receta en ml o g de un insumo que se cuenta por pieza: se pasa a piezas.
+        const perUnit = ing.unitCost / (ing.pieceSize ?? 1);
+        if (item.temperature) byTemp[item.temperature] += item.qty * perUnit;
+        else cost += item.qty * perUnit;
       }
       cost += Math.max(byTemp.frio, byTemp.caliente);
       const margin = p.price - cost;
@@ -2227,8 +2219,8 @@ function IngredientForm({
           >
             <span aria-hidden className="text-2xl">🥤</span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold text-ink">Empaque para llevar</span>
-              <span className="block text-xs text-muted">Solo se descuenta en pedidos para llevar</span>
+              <span className="block text-sm font-extrabold text-ink">Es empaque</span>
+              <span className="block text-xs text-muted">Al agregarlo a una receta arranca marcado para llevar y aquí en plástico. Se cambia en Productos.</span>
             </span>
             <span
               aria-hidden
@@ -2253,9 +2245,9 @@ function IngredientForm({
             >
               <span aria-hidden className="text-2xl">🧢</span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-extrabold text-ink">No va en «Para aquí en plástico»</span>
+                <span className="block text-sm font-extrabold text-ink">Solo para llevar</span>
                 <span className="block text-xs text-muted">
-                  Para tapas y porta vasos: en plástico se descuentan vaso y popote, pero esto no
+                  Tapas y porta vasos: al agregarlo a una receta arranca marcado solo para llevar
                 </span>
               </span>
               <span
@@ -2268,6 +2260,87 @@ function IngredientForm({
                 ✓
               </span>
             </button>
+          ) : null}
+
+          {form.kind === "produccion" || form.kind === "reposteria" ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-extrabold text-ink">
+                ¿Cuánto dura una vez hecho?
+                <span className="block text-[11px] font-normal text-muted">
+                  Se muestra como duración estimada y llena sola la caducidad en Preparados. Vacío si no aplica.
+                </span>
+              </span>
+              <span className="flex flex-wrap items-center gap-1.5">
+                {[7, 14, 21, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={form.shelfDays === d}
+                    onClick={() => setForm({ ...form, shelfDays: form.shelfDays === d ? null : d })}
+                    className={cx(
+                      "focus-ring rounded-full border px-3 py-1.5 text-xs font-extrabold",
+                      form.shelfDays === d ? "border-matcha-deep bg-matcha-deep text-white" : "border-line bg-white text-muted",
+                    )}
+                  >
+                    {shelfLabel(d)}
+                  </button>
+                ))}
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-label="Días que dura"
+                  value={form.shelfDays ? String(form.shelfDays) : ""}
+                  onChange={(e) => {
+                    const text = e.target.value.replace(/\D/g, "").slice(0, 3);
+                    setForm({ ...form, shelfDays: text === "" ? null : Number(text) });
+                  }}
+                  className="w-16 text-center"
+                />
+                <span className="text-xs font-bold text-muted">días</span>
+              </span>
+            </div>
+          ) : null}
+
+          {form.unit === "pza" ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-extrabold text-ink">
+                ¿Cuánto trae cada pieza?
+                <span className="block text-[11px] font-normal text-muted">
+                  Para leches, aguas y todo lo que se cuenta por pieza pero la receta pide ml o g. Vacío si no aplica.
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-label="Contenido de cada pieza"
+                  value={form.pieceSize ? String(form.pieceSize) : ""}
+                  onChange={(e) => {
+                    const text = numericText(e.target.value);
+                    if (text !== null) setForm({ ...form, pieceSize: text === "" ? null : Number(text) });
+                  }}
+                  className="w-24 text-center"
+                />
+                <span className="inline-flex overflow-hidden rounded-full border border-line" role="group" aria-label="Unidad del contenido">
+                  {(["ml", "g"] as const).map((u) => (
+                    <button
+                      key={u}
+                      type="button"
+                      aria-pressed={(form.pieceUnit ?? "ml") === u}
+                      onClick={() => setForm({ ...form, pieceUnit: u })}
+                      className={cx(
+                        "focus-ring px-3 py-1.5 text-xs font-extrabold",
+                        (form.pieceUnit ?? "ml") === u ? "bg-matcha-deep text-white" : "bg-white text-muted",
+                      )}
+                    >
+                      {u}
+                    </button>
+                  ))}
+                </span>
+              </span>
+            </div>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2316,7 +2389,7 @@ function IngredientForm({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-sm text-ink">
                     Nivel objetivo
-                    <span className="block text-[11px] text-muted">Base para calcular la compra sugerida</span>
+                    <span className="block text-[11px] text-muted">Escala de la barra de nivel</span>
                   </span>
                   <QtyField
                     label="Nivel objetivo"
@@ -2364,354 +2437,6 @@ function IngredientForm({
 
 /* --------------------- Panel de consumo por producto ------------------------- */
 
-/**
- * «¿Cuánto lleva cada producto?» — la receta vista desde el insumo.
- *
- * Rediseñado el 30/11 porque la versión anterior no se entendía: un campo y
- * un «Guardar» por renglón, textos largos y la leche explicada aparte. Ahora:
- *
- *   · Una pregunta clara arriba y, por producto, una tarjeta con − / + y la
- *     cantidad en palabras («3 g por bebida»), más lo que cuesta si hay costo.
- *   · Los cambios se marcan (borde verde, «Se quitará») y se guardan todos
- *     juntos con un solo botón al final, que dice cuántos cambios lleva.
- *   · Agregar a otro producto es un renglón más en la misma lista.
- *   · La leche va en su propio bloque con una frase corta.
- */
-function IngredientUsagePanel({
-  ingredient,
-  onClose,
-}: {
-  ingredient: Ingredient;
-  onClose: () => void;
-}) {
-  const { state, submit, busy, currency, notify } = useStore();
-  type Product = (typeof state.products)[number];
-
-  // Cantidades en edición, por clave «productId» o «milk-productId».
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [removed, setRemoved] = useState<Record<string, boolean>>({});
-  const [added, setAdded] = useState<{ productId: string; qty: string }[]>([]);
-
-  const step = ingredient.unit === "pza" ? 1 : ingredient.unit === "g" ? 1 : 10;
-  const unitWord =
-    ingredient.unit === "pza" ? "pza" : ingredient.unit === "g" ? "g" : "ml";
-
-  const direct = state.products
-    .map((product) => {
-      const line = product.recipe.find((r) => r.ingredientId === ingredient.id);
-      return line ? { product, qty: line.qty } : null;
-    })
-    .filter((x): x is { product: Product; qty: number } => Boolean(x))
-    .sort((a, b) => a.product.name.localeCompare(b.product.name, "es"));
-
-  const asMilk = state.milks.find((m) => m.ingredientId === ingredient.id);
-  const viaMilk = asMilk
-    ? state.products
-        .filter((p) => p.recipe.some((r) => r.ingredientId === "milk"))
-        .sort((a, b) => a.name.localeCompare(b.name, "es"))
-    : [];
-
-  const takenIds = new Set([...direct.map((d) => d.product.id), ...added.map((a) => a.productId)]);
-  const available = state.products
-    .filter((p) => !takenIds.has(p.id))
-    .sort((a, b) => a.name.localeCompare(b.name, "es"));
-
-  const costOf = (qty: number) =>
-    ingredient.unitCost > 0 && qty > 0 ? money(qty * ingredient.unitCost, currency) : null;
-
-  /* ------------------------------ Cambios ------------------------------ */
-
-  const changedKeys = [
-    ...direct
-      .filter(({ product, qty }) => {
-        const k = product.id;
-        return removed[k] || (drafts[k] !== undefined && Number(drafts[k]) !== qty && Number(drafts[k]) > 0);
-      })
-      .map(({ product }) => product.id),
-    ...viaMilk
-      .filter((p) => {
-        const k = `milk-${p.id}`;
-        const qty = p.recipe.find((r) => r.ingredientId === "milk")?.qty ?? 0;
-        return drafts[k] !== undefined && Number(drafts[k]) !== qty && Number(drafts[k]) > 0;
-      })
-      .map((p) => `milk-${p.id}`),
-  ];
-  const validAdds = added.filter((a) => a.productId && Number(a.qty) > 0);
-  const pending = changedKeys.length + validAdds.length;
-
-  /** Guarda un producto con su receta nueva. */
-  const saveRecipe = (product: Product, recipe: { ingredientId: string; qty: number }[]) =>
-    submit(
-      () =>
-        saveProduct({
-          id: product.id,
-          name: product.name,
-          category: product.category,
-          price: product.price,
-          desc: product.desc,
-          emoji: product.emoji,
-          active: product.active,
-          popular: product.popular,
-          mods: product.mods,
-          recipe,
-        }),
-      { silent: true },
-    );
-
-  const saveAll = async () => {
-    // Se junta todo lo que cambia por producto, para guardar cada uno una vez.
-    const touched = new Map<string, Product>();
-    for (const k of changedKeys) {
-      const id = k.startsWith("milk-") ? k.slice(5) : k;
-      const p = state.products.find((x) => x.id === id);
-      if (p) touched.set(id, p);
-    }
-    for (const a of validAdds) {
-      const p = state.products.find((x) => x.id === a.productId);
-      if (p) touched.set(p.id, p);
-    }
-
-    let saved = 0;
-    for (const product of touched.values()) {
-      let recipe = product.recipe.map((r) => ({ ingredientId: r.ingredientId, qty: r.qty }));
-      const k = product.id;
-      if (removed[k]) {
-        recipe = recipe.filter((r) => r.ingredientId !== ingredient.id);
-      } else if (drafts[k] !== undefined && Number(drafts[k]) > 0) {
-        recipe = recipe.map((r) => (r.ingredientId === ingredient.id ? { ...r, qty: Number(drafts[k]) } : r));
-      }
-      const mk = `milk-${product.id}`;
-      if (drafts[mk] !== undefined && Number(drafts[mk]) > 0) {
-        recipe = recipe.map((r) => (r.ingredientId === "milk" ? { ...r, qty: Number(drafts[mk]) } : r));
-      }
-      const add = validAdds.find((a) => a.productId === product.id);
-      if (add) recipe.push({ ingredientId: ingredient.id, qty: Number(add.qty) });
-
-      const ok = await saveRecipe(product, recipe);
-      if (ok === null) return; // el aviso de error ya salió; lo guardado hasta aquí se queda
-      saved += 1;
-    }
-    setDrafts({});
-    setRemoved({});
-    setAdded([]);
-    notify(
-      "Cambios guardados",
-      `${saved} producto${saved === 1 ? "" : "s"} actualizado${saved === 1 ? "" : "s"}`,
-    );
-  };
-
-  /* ------------------------------ Renglón ------------------------------ */
-
-  /** Una tarjeta por producto. Función, no componente, para no perder el foco. */
-  const card = (
-    key: string,
-    product: Product,
-    original: number,
-    opts: { removable?: boolean; isNew?: boolean } = {},
-  ) => {
-    const isRemoved = !!removed[key];
-    const value = drafts[key] ?? String(original);
-    const n = Number(value);
-    const changed = !isRemoved && !opts.isNew && drafts[key] !== undefined && n !== original;
-    const set = (v: string) => setDrafts((d) => ({ ...d, [key]: v }));
-    const bump = (delta: number) => set(String(Math.max(0, Math.round((n + delta) * 1000) / 1000)));
-    return (
-      <li
-        key={key}
-        className={cx(
-          "rounded-2xl border bg-white p-3.5 transition",
-          isRemoved ? "border-danger/30 bg-danger/5" : changed ? "border-matcha" : "border-line",
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-xl" aria-hidden>
-            {product.emoji}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={cx("block truncate text-sm font-extrabold text-ink", isRemoved && "line-through opacity-60")}>
-              {product.name}
-            </span>
-            <span className="block text-xs text-muted">
-              {isRemoved
-                ? "Se eliminará de la receta de este producto"
-                : n > 0
-                  ? `Descuenta ${unitLabel(n, ingredient.unit)} por unidad${costOf(n) ? ` · costo ${costOf(n)}` : ""}`
-                  : "Captura una cantidad"}
-            </span>
-          </span>
-          {isRemoved ? (
-            <Button variant="ghost" size="sm" onClick={() => setRemoved((r) => ({ ...r, [key]: false }))}>
-              Deshacer
-            </Button>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Menos"
-                onClick={() => bump(-step)}
-                className="focus-ring flex h-9 w-9 items-center justify-center rounded-full border border-line text-base font-extrabold text-ink hover:border-matcha"
-              >
-                −
-              </button>
-              <Input
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                aria-label={`Cantidad de ${ingredient.name} en ${product.name}`}
-                value={value}
-                onChange={(e) => {
-                  const text = numericText(e.target.value);
-                  if (text !== null) set(text);
-                }}
-                className="w-20 text-center font-bold"
-              />
-              <span className="w-7 text-xs font-bold text-muted">{unitWord}</span>
-              <button
-                type="button"
-                aria-label="Más"
-                onClick={() => bump(step)}
-                className="focus-ring flex h-9 w-9 items-center justify-center rounded-full border border-line text-base font-extrabold text-ink hover:border-matcha"
-              >
-                +
-              </button>
-              {opts.removable ? (
-                <button
-                  type="button"
-                  aria-label={`Quitar de ${product.name}`}
-                  title="Quitar de este producto"
-                  onClick={() => setRemoved((r) => ({ ...r, [key]: true }))}
-                  className="focus-ring ml-1 flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-danger/10 hover:text-danger"
-                >
-                  🗑️
-                </button>
-              ) : null}
-            </span>
-          )}
-        </div>
-      </li>
-    );
-  };
-
-  return (
-    <div className="space-y-5">
-      {/* La pregunta, en grande, para que se entienda qué es esta pantalla. */}
-      <div className="-mt-2 rounded-2xl bg-matcha-mist px-4 py-3.5">
-        <p className="display text-lg leading-snug text-ink">
-          Consumo de {ingredient.name.toLowerCase()} por producto
-        </p>
-        <p className="mt-1 text-xs leading-5 text-muted">
-          En cada venta se descuenta del inventario la cantidad indicada.
-          {ingredient.isPackaging ? " Como es empaque, solo en pedidos para llevar." : ""}
-        </p>
-      </div>
-
-      <section>
-        <p className="eyebrow">Productos que lo utilizan · {direct.length + added.length}</p>
-        {direct.length || added.length ? (
-          <ul className="mt-2 space-y-2">
-            {direct.map(({ product, qty }) => card(product.id, product, qty, { removable: true }))}
-            {added.map((a, idx) => {
-              const product = state.products.find((p) => p.id === a.productId);
-              return (
-                <li key={`new-${idx}`} className="rounded-2xl border border-dashed border-matcha bg-matcha-mist/40 p-3.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-matcha-deep px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">Nuevo</span>
-                    <Select
-                      aria-label="Producto"
-                      value={a.productId}
-                      onChange={(e) =>
-                        setAdded((list) => list.map((x, i) => (i === idx ? { ...x, productId: e.target.value } : x)))
-                      }
-                      className="min-w-0 flex-1"
-                    >
-                      <option value="">Seleccionar producto</option>
-                      {product ? <option value={product.id}>{product.name}</option> : null}
-                      {available.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.emoji} {p.name}
-                        </option>
-                      ))}
-                    </Select>
-                    <span className="flex items-center gap-1.5">
-                      <Input
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        aria-label="Cantidad"
-                        placeholder="0"
-                        value={a.qty}
-                        onChange={(e) => {
-                          const text = numericText(e.target.value);
-                          if (text !== null)
-                            setAdded((list) => list.map((x, i) => (i === idx ? { ...x, qty: text } : x)));
-                        }}
-                        className="w-20 text-center font-bold"
-                      />
-                      <span className="w-7 text-xs font-bold text-muted">{unitWord}</span>
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Cancelar"
-                      onClick={() => setAdded((list) => list.filter((_, i) => i !== idx))}
-                      className="focus-ring flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-cream hover:text-ink"
-                    >
-                      ×
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-2 rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-            {asMilk && viaMilk.length
-              ? "Ningún producto lo incluye de forma fija. Se descuenta cuando el cliente elige esta leche (ver abajo)."
-              : "Ningún producto utiliza este insumo. Asígnalo a un producto para descontarlo en cada venta."}
-          </p>
-        )}
-        {available.length ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2"
-            onClick={() => setAdded((list) => [...list, { productId: "", qty: "" }])}
-          >
-            + Asignar a otro producto
-          </Button>
-        ) : null}
-      </section>
-
-      {asMilk && viaMilk.length ? (
-        <section>
-          <p className="eyebrow">Cuando el cliente elige «{asMilk.name}»</p>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            Estos productos llevan leche. Esta cantidad es la misma sin importar qué leche elija el cliente.
-          </p>
-          <ul className="mt-2 space-y-2">
-            {viaMilk.map((p) =>
-              card(`milk-${p.id}`, p, p.recipe.find((r) => r.ingredientId === "milk")?.qty ?? 0),
-            )}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* Un solo botón para todo: dice cuántos cambios lleva. */}
-      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-1 pt-4">
-        <p className="text-xs text-muted">
-          {pending ? `${pending} cambio${pending === 1 ? "" : "s"} sin guardar` : "Sin cambios"}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            {pending ? "Descartar" : "Cerrar"}
-          </Button>
-          <Button variant="matcha" disabled={busy || !pending} onClick={() => void saveAll()}>
-            Guardar cambios
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ------------------------------ Aviso de stock ------------------------------- */
 

@@ -61,6 +61,19 @@ export interface Ingredient {
    * plástico: tapas, porta vasos (`…0023`).
    */
   toGoOnly: boolean;
+  /**
+   * Contenido de cada pieza (`…0025`): una leche de 946 ml. Existencia,
+   * compras y conteo siguen en piezas; las recetas se escriben en ml o g y al
+   * vender se divide entre esto. null = no aplica.
+   */
+  pieceSize: number | null;
+  pieceUnit: "ml" | "g" | null;
+  /**
+   * Vida útil en días una vez hecho (`…0026`): jarabe de limón 30, merengue
+   * 14. Si existe, Inventario la muestra en lugar de la duración calculada y
+   * Preparados la usa para la caducidad del lote. null = no aplica.
+   */
+  shelfDays: number | null;
   active: boolean;
 }
 
@@ -137,6 +150,12 @@ export interface RecipeItem {
    * Sin valor se usa siempre. Sirve para el empaque: vaso frío o caliente.
    */
   temperature?: Temperature | null;
+  /**
+   * En qué modos de servicio se descuenta (`…0024_empaque_por_receta.sql`).
+   * Nulo o vacío = siempre. Sirve para el empaque: el vaso y la tapa solo
+   * para llevar, el popote también en «aquí en plástico».
+   */
+  services?: ServiceMode[] | null;
 }
 
 export interface ModifierSupport {

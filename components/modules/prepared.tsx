@@ -43,6 +43,7 @@ import {
   QtyField,
   Select,
   Textarea,
+  Toggle,
   cx,
 } from "@/components/ui";
 
@@ -150,6 +151,7 @@ export function PreparedModule() {
       <PageHeader
         eyebrow="Cocina"
         title="Preparados"
+        desc="Lotes que se hacen en el local (masa, jarabes, mermeladas). Descuentan lo que se usó y suman lo que salió a un insumo, que después gastan los productos."
         actions={
           <Button variant="matcha" onClick={() => setForm(emptyForm(today))}>
             + Nuevo lote
@@ -437,6 +439,8 @@ function LotForm({
                   outputIngredientId: id,
                   unit: ing ? ing.unit : form.unit,
                   name: form.name.trim() || !ing ? form.name : ing.name,
+                  // Vida útil del insumo (`…0026`): la caducidad se llena sola.
+                  expiresOn: ing?.shelfDays ? addDays(form.producedOn, ing.shelfDays) : form.expiresOn,
                 });
               }}
             />
@@ -605,7 +609,12 @@ function LotForm({
 /* --------------------------- Insumo que produce ----------------------------- */
 
 /**
- * A qué insumo se suma lo que salió del lote. Sólo se ofrecen insumos de
+ * A qué insumo se suma lo que salió del lote, y cómo lo van a descontar los
+ * productos (pedido de TOMO, 23/12): con el interruptor «Por piezas» se cuentan
+ * las piezas que salieron (20 galletas → cada galleta vendida resta 1); sin él
+ * se suma el peso o volumen (1000 g de masa → cada galleta resta los gramos
+ * que diga su receta). El interruptor solo filtra la lista: piezas muestra
+ * insumos en pza; peso, los que van en g o ml. Sólo se ofrecen insumos de
  * Producción y Repostería (mermeladas, jarabes, merengue, galletas): ligar un
  * lote a un vaso o a la leche sería un error de captura. Al elegir uno, el lote
  * toma su unidad para que no se sumen gramos a mililitros.
@@ -618,12 +627,35 @@ function OutputPicker({
   onChange: (id: string | null) => void;
 }) {
   const { state } = useStore();
-  const options = state.ingredients
-    .filter((i) => i.kind === "produccion" || i.kind === "reposteria")
+  const all = state.ingredients.filter((i) => i.kind === "produccion" || i.kind === "reposteria");
+  const current = all.find((i) => i.id === value);
+  const [byPieces, setByPieces] = useState(current ? current.unit === "pza" : false);
+  const options = all
+    .filter((i) => (byPieces ? i.unit === "pza" : i.unit !== "pza"))
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
   const chosen = options.find((i) => i.id === value);
 
   return (
+    <div className="space-y-3">
+    <div className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper px-4 py-3">
+      <span className="min-w-0">
+        <span className="block text-sm font-extrabold text-ink">Por piezas</span>
+        <span className="block text-[11px] leading-4 text-muted">
+          {byPieces
+            ? "Cuentas las piezas que salieron (20 galletas) y cada producto vendido resta 1 pieza."
+            : "Apagado: se suma el peso o volumen (1000 g de masa) y cada producto resta los gramos de su receta."}
+        </span>
+      </span>
+      <Toggle
+        checked={byPieces}
+        onChange={(v) => {
+          setByPieces(v);
+          // Lo elegido ya no está en la lista nueva: se suelta.
+          if (current && (current.unit === "pza") !== v) onChange(null);
+        }}
+        label="Por piezas"
+      />
+    </div>
     <label className="block">
       <span className="text-sm font-extrabold text-ink">¿A qué insumo se suma?</span>
       <Select
@@ -643,9 +675,12 @@ function OutputPicker({
           ? `Lo que salió se suma a ${chosen.name} en Inventario, y cada venta que lo lleve en su receta lo descuenta.`
           : options.length
             ? "Elige uno para que lo que salió entre al inventario. Solo aparecen insumos de Producción y Repostería."
-            : "No hay insumos de Producción o Repostería. Dalos de alta en Inventario para poder ligarlos."}
+            : byPieces
+              ? "No hay insumos de Producción o Repostería en piezas. Dalos de alta en Inventario para poder ligarlos."
+              : "No hay insumos de Producción o Repostería en gramos o mililitros. Dalos de alta en Inventario para poder ligarlos."}
       </span>
     </label>
+    </div>
   );
 }
 

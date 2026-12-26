@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { checkout } from "@/lib/actions";
 import {
   ShiftChip,
@@ -11,6 +11,8 @@ import {
 import { useDerived, useStore } from "@/lib/store";
 import { money } from "@/lib/format";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
+import { cardTokenFromQr, QrScannerModal } from "@/components/qr-scanner";
+import { CardShareModal, NewCustomerModal } from "@/components/modules/customer-quick";
 import {
   PAYMENT_META,
   pointsFor,
@@ -21,6 +23,7 @@ import {
   type LineModifiers,
   type PaymentMethod,
   type Product,
+  SERVICE_MODE_IDS,
   type ServiceMode,
   type Sweetness,
   type Temperature,
@@ -126,6 +129,19 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
+/** Comanda en curso guardada en la pestaña (ver el efecto en PosModule). */
+const POS_DRAFT_KEY = "tomo:pos:comanda";
+interface PosDraft {
+  cart: CartLine[];
+  pickupName: string;
+  customerId: string;
+  serviceMode: ServiceMode;
+  promoPct: number;
+  discountCustomPct: string;
+  tipPct: number;
+  tipCustomPct: string;
+}
+
 export function PosModule() {
   const { state, currency, submit, busy, notify } = useStore();
   const { cashClosedToday } = useDerived();
@@ -139,6 +155,26 @@ export function PosModule() {
   // sobre la promoción elegida. Vacío = se usa la promoción.
   const [discountCustomPct, setDiscountCustomPct] = useState("");
   const [customerId, setCustomerId] = useState("");
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanMsg, setScanMsg] = useState<string | null>(null);
+  const [newCustomerOpen, setNewCustomerOpen] = useState(false);
+  const [shareCard, setShareCard] = useState<{
+    name: string;
+    phone: string;
+    cardToken: string;
+  } | null>(null);
+
+  // Al elegir, escanear o registrar a un cliente, su nombre pasa a «¿A nombre
+  // de?» para que en barra lo llamen sin escribirlo. Se puede corregir.
+  const pickCustomer = (id: string) => {
+    const prev = state.customers.find((x) => x.id === customerId);
+    setCustomerId(id);
+    setScanMsg(null);
+    const c = state.customers.find((x) => x.id === id);
+    if (c) setPickupName(c.name.slice(0, 40));
+    // Si se quita al cliente, solo se borra el nombre que él había puesto.
+    else if (prev && pickupName === prev.name.slice(0, 40)) setPickupName("");
+  };
   const [payment, setPayment] = useState<PaymentMethod>("efectivo");
   // Por omisión "para llevar": si el cajero olvida cambiarlo, el sistema
   // descuenta empaque de más y no de menos, que es el error menos costoso.
@@ -164,6 +200,69 @@ export function PosModule() {
   const [pickupName, setPickupName] = useState("");
   // Lo último que se cobró, para «Repetir última venta» (cliente de siempre).
   const [lastCart, setLastCart] = useState<CartLine[]>([]);
+
+  /*
+   * La comanda sobrevive si se cambia de pantalla (pedido de TOMO, 23/12):
+   * irse a Comandas o a Inventario a media orden la borraba. Se guarda en el
+   * almacenamiento de la pestaña (sessionStorage): sobrevive al cambio de
+   * pantalla y a recargar, no se comparte con otra caja y se borra al cerrar
+   * la pestaña. Al volver se descartan los productos que ya no están en el
+   * menú; los precios nunca salen de aquí, el servidor los vuelve a leer.
+   * Se restaura en un efecto (no al crear el estado) porque en el servidor
+   * no existe sessionStorage y el primer pintado tiene que coincidir.
+   */
+  const draftRestored = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(POS_DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as Partial<PosDraft>;
+        const activeIds = new Set(state.products.filter((x) => x.active).map((x) => x.id));
+        const lines = Array.isArray(saved.cart)
+          ? saved.cart.filter((l) => l && typeof l.productId === "string" && activeIds.has(l.productId) && l.qty > 0)
+          : [];
+        if (lines.length) setCart(lines);
+        if (typeof saved.pickupName === "string") setPickupName(saved.pickupName.slice(0, 40));
+        if (typeof saved.customerId === "string" && state.customers.some((c) => c.id === saved.customerId)) {
+          setCustomerId(saved.customerId);
+        }
+        if (saved.serviceMode && SERVICE_MODE_IDS.includes(saved.serviceMode)) setServiceMode(saved.serviceMode);
+        if (typeof saved.promoPct === "number") setPromoPct(saved.promoPct);
+        if (typeof saved.discountCustomPct === "string") setDiscountCustomPct(saved.discountCustomPct);
+        if (typeof saved.tipPct === "number") setTipPct(saved.tipPct);
+        if (typeof saved.tipCustomPct === "string") setTipCustomPct(saved.tipCustomPct);
+      }
+    } catch {
+      // Sin almacenamiento (modo privado) la caja funciona igual, solo no recuerda.
+    }
+    draftRestored.current = true;
+    // Solo al entrar a la pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!draftRestored.current) return;
+    try {
+      const empty =
+        !cart.length && !pickupName && !customerId && promoPct === 0 && !discountCustomPct && tipPct === 0 && !tipCustomPct;
+      if (empty) {
+        window.sessionStorage.removeItem(POS_DRAFT_KEY);
+      } else {
+        const draftToSave: PosDraft = {
+          cart,
+          pickupName,
+          customerId,
+          serviceMode,
+          promoPct,
+          discountCustomPct,
+          tipPct,
+          tipCustomPct,
+        };
+        window.sessionStorage.setItem(POS_DRAFT_KEY, JSON.stringify(draftToSave));
+      }
+    } catch {
+      // Igual que arriba: si no se puede guardar, no pasa nada.
+    }
+  }, [cart, pickupName, customerId, serviceMode, promoPct, discountCustomPct, tipPct, tipCustomPct]);
 
   /*
    * Ticket y panel de pago a la misma altura (solo lado a lado, desde tablet).
@@ -525,6 +624,7 @@ export function PosModule() {
     setPromoPct(0);
     setDiscountCustomPct("");
     setCustomerId("");
+    setScanMsg(null);
     setPayment("efectivo");
     setServiceMode("llevar");
     setCashReceived("");
@@ -538,8 +638,10 @@ export function PosModule() {
 
   /* ----------------------------- Cuerpo del ticket -------------------------- */
 
-  const packagingCount = state.ingredients.filter(
-    (i) => i.isPackaging && i.active,
+  // Productos con algún renglón que depende del modo (`…0024`): solo entonces
+  // vale la pena explicar qué cambia al elegir aquí o para llevar.
+  const packagingCount = state.products.filter((p) =>
+    p.recipe.some((r) => r.services && r.services.length),
   ).length;
 
   /*
@@ -900,10 +1002,10 @@ export function PosModule() {
         {state.flags.inventario && packagingCount > 0 ? (
           <p className="mt-1.5 text-xs leading-5 text-muted">
             {serviceMode === "llevar"
-              ? "Se descuentan vasos, tapas y demás empaque."
+              ? "Se descuenta el empaque marcado para llevar en cada producto."
               : serviceMode === "aqui_plastico"
-                ? "Se descuentan vaso y popote, sin tapa."
-                : "No se descuenta empaque: se sirve en vidrio o loza."}
+                ? "Se descuenta lo marcado para aquí en plástico en cada producto."
+                : "Se descuenta solo lo marcado para comer aquí en cada producto."}
           </p>
         ) : null}
       </div>
@@ -1046,11 +1148,12 @@ export function PosModule() {
           <p className="eyebrow">Cliente</p>
           {state.customers.length ? (
             <>
+              <div className="mt-2 flex gap-2">
               <select
                 aria-label="Cliente de lealtad"
                 value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
-                className="focus-ring mt-2 w-full rounded-full border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink"
+                onChange={(e) => pickCustomer(e.target.value)}
+                className="focus-ring min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink"
               >
                 <option value="">Venta al público</option>
                 {state.customers.map((c) => (
@@ -1059,6 +1162,45 @@ export function PosModule() {
                   </option>
                 ))}
               </select>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => {
+                    setScanMsg(null);
+                    setScanOpen(true);
+                  }}
+                >
+                  📷 Escanear
+                </Button>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2"
+                onClick={() => setNewCustomerOpen(true)}
+              >
+                + Nuevo cliente
+              </Button>
+              <QrScannerModal
+                open={scanOpen}
+                onClose={() => setScanOpen(false)}
+                onResult={(text) => {
+                  setScanOpen(false);
+                  const token = cardTokenFromQr(text);
+                  const found = token
+                    ? state.customers.find((c) => c.cardToken === token)
+                    : undefined;
+                  if (found) {
+                    pickCustomer(found.id);
+                  } else {
+                    setScanMsg("Ese código no es una tarjeta de cliente de este negocio.");
+                  }
+                }}
+              />
+              {scanMsg ? (
+                <p className="mt-1.5 text-xs font-extrabold text-danger">{scanMsg}</p>
+              ) : null}
               {selectedCustomer ? (
                 <p className="mt-1.5 text-xs text-muted">
                   Sumará {pointsFor(total, state.settings.pointsPerCurrency)}{" "}
@@ -1068,16 +1210,36 @@ export function PosModule() {
             </>
           ) : (
             <p className="mt-2 text-xs leading-5 text-muted">
-              Todavía no hay clientes registrados.{" "}
-              <Link
-                href="/clientes"
-                className="font-bold text-matcha-deep hover:underline"
-              >
-                Registra el primero
-              </Link>
-              .
+              Todavía no hay clientes registrados. Registra el primero con
+              «+ Nuevo cliente».
             </p>
           )}
+          {!state.customers.length ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-2"
+              onClick={() => setNewCustomerOpen(true)}
+            >
+              + Nuevo cliente
+            </Button>
+          ) : null}
+              <NewCustomerModal
+                open={newCustomerOpen}
+                onClose={() => setNewCustomerOpen(false)}
+                onCreated={(c) => {
+                  setNewCustomerOpen(false);
+                  setCustomerId(c.id);
+                  setScanMsg(null);
+                  setPickupName(c.name.slice(0, 40));
+                  setShareCard(c);
+                }}
+              />
+              <CardShareModal
+                customer={shareCard}
+                businessName={state.settings.businessName || "TomoMatcha"}
+                onClose={() => setShareCard(null)}
+              />
         </div>
       ) : null}
 
