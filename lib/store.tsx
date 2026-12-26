@@ -310,6 +310,8 @@ function productFromItem(item: OrderItem): Product {
     sortOrder: 0,
     recipe: [],
     mods: { milk: false, sweetness: false, temperature: false, extras: false },
+          defaultMilkId: null,
+          defaultTemperature: null,
   };
 }
 

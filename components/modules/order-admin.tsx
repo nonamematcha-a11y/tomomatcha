@@ -7,6 +7,7 @@ import {
   deleteOrderItem,
   setOrderItemQty,
 } from "@/lib/actions";
+import { recountNotice } from "@/lib/recount";
 import { useStore } from "@/lib/store";
 import { dayKey, dayKeyLabel, money, time } from "@/lib/format";
 import { PAYMENT_META, STATUS_META, cardPart, cashPart, discountAmount, type Order } from "@/lib/types";
@@ -233,9 +234,9 @@ function OrderRow({ order }: { order: Order }) {
             onConfirm={() =>
               void submit(() => deleteOrder(order.id), {
                 title: (data) => `Ticket #${data.folio} borrado`,
-                detail: cancelled
-                  ? "Se eliminó del histórico."
-                  : "Se devolvieron insumos y puntos.",
+                detail: (data) =>
+                  recountNotice(data.recounted) ??
+                  (cancelled ? "Se eliminó del histórico." : "Se devolvieron insumos y puntos."),
               })
             }
           />

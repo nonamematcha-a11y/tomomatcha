@@ -15,7 +15,8 @@
 
 import { useState } from "react";
 import { deleteExpense, registerExpense } from "@/lib/actions";
-import { useStore } from "@/lib/store";
+import { useDerived, useStore } from "@/lib/store";
+import { cashPart } from "@/lib/types";
 import { money, time } from "@/lib/format";
 import { Button, Input, cx, numericText } from "@/components/ui";
 
@@ -30,8 +31,26 @@ export function CashExpenses({ closed, compact }: { closed: boolean; compact?: b
   const amountNum = Number(amount) || 0;
   const valid = amountNum > 0 && concept.trim().length > 0;
 
+  // Lo que debería haber en el cajón ahora mismo, con la misma cuenta del
+  // corte. Gastar más que eso casi siempre es un cero de más: se avisa y se
+  // pide un segundo toque, sin prohibirlo (puede haber cambio sin registrar).
+  const { todayOrders } = useDerived();
+  const inDrawer =
+    Math.round(
+      ((state.todayShifts[0]?.openingFloat ?? 0) +
+        todayOrders.reduce((s, o) => s + cashPart(o), 0) -
+        total) *
+        100,
+    ) / 100;
+  const tooMuch = amountNum > 0 && amountNum > inDrawer;
+  const [confirmed, setConfirmed] = useState(false);
+
   const save = async () => {
     if (!valid) return;
+    if (tooMuch && !confirmed) {
+      setConfirmed(true);
+      return;
+    }
     const ok = await submit(() => registerExpense(amountNum, concept.trim()), {
       title: "Gasto registrado",
       detail: `${money(amountNum, currency)} · ${concept.trim()}`,
@@ -40,6 +59,7 @@ export function CashExpenses({ closed, compact }: { closed: boolean; compact?: b
       setAmount("");
       setConcept("");
       setAdding(false);
+      setConfirmed(false);
     }
   };
 
@@ -133,18 +153,30 @@ export function CashExpenses({ closed, compact }: { closed: boolean; compact?: b
                 value={amount}
                 onChange={(ev) => {
                   const text = numericText(ev.target.value);
-                  if (text !== null) setAmount(text);
+                  if (text !== null) {
+                    setAmount(text);
+                    setConfirmed(false);
+                  }
                 }}
                 className="!pl-8"
               />
             </div>
-            <Button variant="ghost" onClick={() => setAdding(false)}>
+            <Button variant="ghost" onClick={() => {
+                setAdding(false);
+                setConfirmed(false);
+              }}>
               Cancelar
             </Button>
             <Button disabled={!valid || busy} onClick={save}>
-              Guardar
+              {tooMuch && confirmed ? "Sí, guardar" : "Guardar"}
             </Button>
           </div>
+          {tooMuch ? (
+            <p className="text-xs font-bold text-danger">
+              Es más de lo que debería haber en el cajón ({money(inDrawer, currency)}). Revisa el
+              monto{confirmed ? "; si es correcto, toca «Sí, guardar»." : "."}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

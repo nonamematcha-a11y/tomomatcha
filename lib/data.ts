@@ -416,6 +416,8 @@ async function loadProducts(): Promise<Product[]> {
       temperature: row.mod_temperature,
       extras: row.mod_extras,
     },
+    defaultMilkId: row.default_milk_id ?? null,
+    defaultTemperature: row.default_temperature ?? null,
   }));
 }
 
@@ -638,6 +640,18 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     throw new Error(`No se pudo leer el equipo: ${staffRows.error.message}`);
   }
 
+  // El orden de cada producto cuenta dentro de su categoría (1, 2, 3…). Sin
+  // esto, «Todos» intercalaba el primero de Café con el primero de Matcha. El
+  // orden de la consulta (sort_order, nombre) se respeta dentro de cada una.
+  const categoryOrder = new Map(
+    ((categories.data ?? []) as CategoryRow[]).map((c, i) => [c.id, i] as const),
+  );
+  const orderedProducts = [...products].sort(
+    (x, y) =>
+      (categoryOrder.get(x.category) ?? Number.MAX_SAFE_INTEGER) -
+      (categoryOrder.get(y.category) ?? Number.MAX_SAFE_INTEGER),
+  );
+
   const settings = toSettings(settingsRow);
   const todayKey = dayKey(new Date(), settings.timezone);
   const todayShifts = ((shiftOpens.data ?? []) as ShiftOpenRow[])
@@ -677,7 +691,7 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     flags: toFlags(settingsRow),
     staff: staffRows.data ? staffRows.data.map(toStaff) : [me],
     categories: ((categories.data ?? []) as CategoryRow[]).map(toCategory),
-    products,
+    products: orderedProducts,
     ingredients: ((ingredients.data ?? []) as IngredientRow[]).map(toIngredient),
     milks: ((milks.data ?? []) as MilkOptionRow[]).map(toMilk),
     extras,

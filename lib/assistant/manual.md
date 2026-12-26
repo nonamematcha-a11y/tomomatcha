@@ -148,9 +148,9 @@ Dónde quedó lo que mostraba:
    - El botón **+** junto al precio hace lo mismo que tocar la tarjeta: en un producto personalizable (punto naranja) abre su ventana de opciones; en uno sin opciones lo agrega al momento y, si ya hay un renglón igual, sube su cantidad.
 2. En la ventana de personalización (debajo del nombre va el precio), cada grupo va en su propia tarjeta blanca con su título y, a la derecha, lo que está elegido («Leche · Deslactosada»). Según lo que permita ese producto (solo aparece lo personalizable), en este orden:
    - **Cantidad**: «¿Cuántos?» con − y + (de 1 a 99).
-   - **Leche**: un botón por leche disponible; las que tienen cargo lo muestran («Oatly avena +$15»). Por omisión la primera. La elegida se pinta verde con ✓.
+   - **Leche**: un botón por leche disponible; las que tienen cargo lo muestran («Oatly avena +$15»). Sale elegida la que el producto tenga en Productos («Leche que sale elegida»); si no tiene, la primera de la lista. La elegida se pinta verde con ✓.
    - **Dulzor**: «Sin azúcar», 25 %, 50 %, 75 % o 100 %. Por omisión 50 %.
-   - **Temperatura**: «Caliente 🔥» o «Frío 🧊». Por omisión caliente.
+   - **Temperatura**: «Caliente 🔥» o «Frío 🧊». Sale elegida la que el producto tenga en Productos; si no tiene, caliente.
    - **Extras**: lista con casilla, nombre y «+$X»; arriba dice cuántos van elegidos o «Opcional».
    - **Notas para barra**: texto libre de hasta 200 caracteres («Ej. sin popote, nombre para el vaso…»). Se ve en la comanda.
 3. El botón **«Agregar · $X»** queda fijo abajo aunque bajes (si la cantidad es mayor a 1 dice «Agregar 2 · $X»). El renglón entra a la orden.
@@ -171,7 +171,7 @@ Dónde quedó lo que mostraba:
   - **«👥 Dividir cuenta»**: reparte el total en partes iguales entre 2 y 20 personas (botones − y +; si sobran centavos van a la primera persona). Cada persona tiene «💵 Efectivo» o «💳 Tarjeta». Abajo se ve cuánto suma cada lado. «Aplicar» deja el ticket en Efectivo si todos pagan en efectivo, en Tarjeta si todos pagan con tarjeta, o en pago dividido con la suma de cada lado. La parte en efectivo queda capturada justa en «¿Con cuánto paga?». Sigue siendo **un solo ticket**; la división es del pago.
   - Si después del pago dividido se cambia el descuento o la propina y la parte con tarjeta ya no es menor que el total, aparece un aviso rojo y no deja cobrar hasta ajustarlo en «Dividir pago».
   - En el ticket el método sale como **«Mixto»** («Efectivo y tarjeta») y se ve cuánto fue de cada uno: en la comanda («💳 Tarjeta $X · 💵 Efectivo $Y»), en Administración de pedidos («Mixto (💳 $X · 💵 $Y)») y en el histórico de Reportes. En el corte, en el cambio de turno, en Inicio y en Reportes cada parte se suma a su método: la parte en efectivo al efectivo esperado del cajón y la parte con tarjeta a tarjeta. Por eso un ticket mixto cuenta en las dos columnas. La propina de un ticket mixto se reparte en proporción para saber cuánta quedó en el cajón. En el filtro del histórico, un ticket mixto aparece tanto en Efectivo como en Tarjeta.
-6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada» y el total, con los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
+6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada», el total y, si pagaron en efectivo, **«Entrega de cambio»** en grande con cuánto dar y con cuánto pagaron (o «Pago justo, sin cambio»). Se queda en pantalla hasta tocar uno de los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
 
 ### 5.3 Cómo se calcula el total
 - **Precio de una línea** = precio del producto + cargo de la leche elegida + precio de cada extra, por la cantidad.
@@ -249,7 +249,7 @@ Cabecera: «Corte de caja». Cuatro tarjetas de resumen:
 - **Venta total del día**: suma de todos los tickets del día no cancelados, con propina (dice cuánta propina incluye).
 - **Ventas en efectivo**: lo cobrado en efectivo (incluye la propina en efectivo y la parte en efectivo de los pagos divididos).
 - **Ventas con tarjeta**: lo cobrado con tarjeta, incluida la parte con tarjeta de los pagos divididos. Un ticket con pago dividido cuenta en los dos renglones. Si algún ticket viejo quedó como «Mercado Pago», se suma aquí, porque la terminal de Mercado Pago cobra con tarjeta.
-- **Gastos en efectivo** (recuadro «🧾 Gastos en efectivo», en Corte de caja y en la ventana «Cerrar día»): si durante el día salió dinero del cajón para pagar algo (hielo, garrafón, un proveedor), se toca **«+ Registrar gasto»**, se escribe en qué se gastó y el monto, y **«Guardar»**. Cualquier persona activa puede registrarlo. Cada gasto se lista con hora y quién lo anotó, y tiene «Quitar» por si se capturó mal. Con el día cerrado ya no se puede agregar ni quitar. Los gastos **restan** del efectivo esperado; en la conciliación aparece «Gastos en efectivo −$X». En el cambio de turno se restan los gastos registrados durante ese turno. El corte guarda el total de gastos aparte.
+- **Gastos en efectivo** (recuadro «🧾 Gastos en efectivo», en Corte de caja y en la ventana «Cerrar día»): si durante el día salió dinero del cajón para pagar algo (hielo, garrafón, un proveedor), se toca **«+ Registrar gasto»**, se escribe en qué se gastó y el monto, y **«Guardar»**. Cualquier persona activa puede registrarlo. Cada gasto se lista con hora y quién lo anotó, y tiene «Quitar» por si se capturó mal. Si el monto es mayor a lo que debería haber en el cajón, sale un aviso rojo y hay que tocar **«Sí, guardar»** para confirmarlo. Con el día cerrado ya no se puede agregar ni quitar. Los gastos **restan** del efectivo esperado; en la conciliación aparece «Gastos en efectivo −$X». En el cambio de turno se restan los gastos registrados durante ese turno. El corte guarda el total de gastos aparte.
 - **Efectivo esperado en caja**: fondo de apertura + ventas en efectivo − gastos en efectivo. Debajo dice «Fondo $X + ventas en efectivo» o «Sin fondo de apertura registrado».
 
 En «Cierre de hoy», **«Conciliación de efectivo»**: Fondo de apertura (el del primer turno del día), Ventas en efectivo, Propina en efectivo (si hubo) y **Efectivo esperado en caja**. A la derecha, «Ventas del día por forma de pago» con Efectivo y Tarjeta.
@@ -396,7 +396,7 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 
 ### 10.2 La tarjeta de un pedido
 - Arriba: el folio (#12) y la hora en que se cobró.
-- A la derecha: «hace N min» mientras no esté entregado. **Menos de 10 minutos** se ve normal, **desde 10** en naranja y **desde 20** cambia a una etiqueta roja «⚠ N min» y el borde de la tarjeta se vuelve rojo y más grueso. Al entregarse muestra «✔ HH:MM».
+- A la derecha: «hace N min» mientras no esté entregado (después de una hora dice «3 h» y después de un día «2 días»). **Menos de 10 minutos** se ve normal, **desde 10** en naranja y **desde 20** cambia a una etiqueta roja «⚠ N min» y el borde de la tarjeta se vuelve rojo y más grueso. Al entregarse muestra «✔ HH:MM».
 - **Colores tipo semáforo**: cada tarjeta lleva el borde del color de su columna, el fondo de la página no cambia. **Por hacer** en naranja y **Entregado** en verde tenue (la tarjeta se ve un poco más apagada porque ya no pide atención). El rojo solo aparece en pedidos de 20 minutos o más.
 - El contador corre desde que se cobró; **no se reinicia** al cambiar de estado. Se recalcula con cada actualización de pantalla (cada ~15 segundos), no cada segundo.
 - Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale primero, **grande, en mayúsculas y resaltado en amarillo**, para llamarlo al entregar.
@@ -413,11 +413,11 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 - Mover un pedido **no cambia dinero ni inventario**: los estados son de la barra, no de la caja.
 - Se puede seguir moviendo comandas aunque el corte del día ya esté hecho.
 - Cuidado con dos dispositivos a la vez: el sistema recibe «avanzar» o «regresar», no «pasar a tal estado». Si dos personas pulsan al mismo tiempo, el pedido puede pasar de «Por hacer» a «Entregado» de un jalón.
-- Un pedido abierto **no se cierra solo**: se queda en su columna hasta que alguien lo mueva o un administrador lo cancele. Los pedidos abiertos de días anteriores siguen apareciendo, con un «hace N min» enorme y en rojo.
+- Lo que se quede sin marcar **se cierra solo**: al hacer el corte, los pedidos pendientes de ese día o de días anteriores pasan a «Entregado»; si un día no hubo corte, pasa al iniciar el siguiente día o turno. Solo ordena el tablero: no cambia ventas, inventario ni puntos.
 
 ### 10.4 Controles de administrador en la tarjeta
 - **«Cancelar ticket»** → «Se devuelven insumos y puntos.» → **«Sí, cancelar»** (o «Cancelar» para arrepentirse). Ver sección 11.
-- **«Borrar ticket»** → «Desaparece del histórico y de los reportes. No se puede deshacer.» → **«Sí, borrar»**.
+- **«Más opciones»** → **«Borrar ticket»** → «Desaparece del histórico y de los reportes. No se puede deshacer.» → **«Sí, borrar»**.
 - Las confirmaciones se desarman solas a los 6 segundos.
 - Solo administradores ven estos botones.
 
@@ -458,6 +458,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 ### 11.3 Cancelar un ticket
 - En Comandas: «Cancelar ticket» → «Sí, cancelar». Aviso: «Ticket #N cancelado — Se devolvieron los insumos y los puntos.»
 - Devuelve al inventario los insumos que esa venta descontó y que todavía no se le habían devuelto: si antes se quitó un renglón, lo de ese renglón ya regresó y no vuelve a sumarse. Si el módulo Inventario estaba apagado cuando se vendió, no había nada que devolver.
+- Si alguno de esos insumos **se contó o ajustó después de la venta**, el aviso dice «Hubo un conteo después de esta venta. Si no la vuelves a cobrar, cuenta de nuevo: …». El conteo ya reflejaba esa venta, así que lo devuelto queda de más. Si el ticket se vuelve a cobrar, el cobro nuevo descuenta otra vez y no hay que contar. Al borrar un ticket sale el mismo aviso.
 - La venta se queda con su folio, sus renglones y su total, pero **ninguna suma la cuenta**: ni Reportes ni el corte.
 - Funciona con tickets ya entregados.
 - **No se puede deshacer** ni reactivar; un ticket cancelado ya no se mueve («Un ticket cancelado ya no se mueve.»).
@@ -566,7 +567,7 @@ Se abre al tocar un insumo. De arriba abajo:
 «📥 Registrar compra» (o el mismo botón en la ficha de un insumo) va en tres pasos numerados:
 1. **Producto**: buscador «Buscar producto…» y botones con todos los insumos; los que están bajo mínimo salen primero con borde naranja. Un toque lo marca (✓, fondo oscuro) y otro lo desmarca. Arriba dice cuántos van seleccionados.
 2. **Proveedor**: se llena solo con el **proveedor habitual del primer producto marcado** («Proveedor habitual de [producto]»). Se cambia con los botones de proveedores o escribiendo en «Otro proveedor (opcional)».
-3. **Detalles**: una tabla con los productos marcados: **Producto** (debajo, la existencia actual, «bajo mínimo» si aplica y la cantidad sugerida), **Cantidad recibida** (con su unidad), **Importe** (lo pagado, opcional), **Costo unit.** (se calcula solo, por kilo, litro o pieza) y una × para quitarlo. Los renglones con cantidad se marcan en verde. **Los renglones sin cantidad no se registran.**
+3. **Detalles**: una tabla con los productos marcados: **Producto** (debajo, la existencia actual y «bajo mínimo» si aplica), **Cantidad recibida** (con su unidad), **Importe** (lo pagado, opcional), **Costo unit.** (se calcula solo, por kilo, litro o pieza) y una × para quitarlo. Los renglones con cantidad se marcan en verde. **Los renglones sin cantidad no se registran.**
 - Abajo, la franja de totales: **Productos recibidos** e **Importe total**, con «Cancelar» y **«Registrar compra»**. Aviso «Compra registrada».
 - **Costo**: con importe, el costo por unidad del insumo se recalcula como **promedio ponderado**: lo que ya había vale lo que costó y lo que llega vale lo que se pagó. Sin importe, la existencia sube pero el costo no cambia.
 - Una compra **suma**; un conteo **reemplaza**.
@@ -693,9 +694,10 @@ El menú vive aquí y se edita sin depender de nadie.
 El empleado ve el texto «Consulta la carta y quita del menú lo que se haya acabado. Precios, recetas y altas las lleva administración.»
 
 ### 14.2 La pantalla
-- Cabecera «Menú · sin tocar código» / «Productos» y, para el administrador, «+ Nuevo producto».
+- Cabecera «Menú · sin tocar código» / «Productos» y, para el administrador, «+ Nuevo producto». Un producto nuevo queda al final de su categoría.
 - Tarjetas: «En el menú» (activos), «Pausados», «Categorías» y «Precio promedio» (de los activos).
 - Chips de categorías (con «oculta» las apagadas). Sin chips de conteo.
+- Para el administrador, con Inventario encendido, un recuadro lista los productos del menú que **no tienen receta** y por eso no descuentan inventario.
 - Cada producto: foto o emoji, nombre, insignias («Popular», «Fuera del menú» si está pausado, «Sin receta» si no tiene receta y Inventario está encendido), descripción, precio (el administrador lo edita tocándolo) y el **interruptor** de disponibilidad. «Receta y opciones ▾» despliega la receta y, para el administrador, «Personalización», fotos, «Editar producto» y «Eliminar producto».
 
 ### 14.3 Pausar o reactivar un producto [Todos]
@@ -712,12 +714,13 @@ Formulario «Nuevo producto» / «Editar producto»:
 4. **Categoría**.
 5. **Precio** en la moneda del negocio.
 6. **Descripción** (aparece en el punto de venta; máx. 300).
-7. Interruptores **«Activo en el menú»** y **«Marcar como popular»** (la insignia «Popular» es solo visual: no cambia el orden).
-8. **«Personalización permitida»**: **Leche**, **Dulzor**, **Temperatura**, **Extras**. Solo aparece en la caja lo que el producto permita.
+7. Interruptores **«Activo en el menú»** y **«Marcar como popular»** (en la caja se ve como una estrella ★; es solo visual, no cambia el orden).
+8. **«Personalización permitida»**: **Leche**, **Dulzor**, **Temperatura**, **Extras**. Solo aparece en la caja lo que el producto permita. Con Leche o Temperatura prendidas aparecen **«Leche que sale elegida»** y **«Temperatura que sale elegida»**: con qué abre el producto en la caja. Quien cobra lo puede cambiar.
 9. **Receta · lo que descuenta cada venta**: filas de insumo + cantidad. La primera opción de la lista es **«Leche elegida por el cliente»** (descuenta la leche que se pida en la caja; enciende «Leche» y no se puede apagar mientras esté en la receta). Botón «+ Agregar renglón».
    - Si el producto permite **Temperatura**, cada renglón (menos la leche) trae un selector **«Siempre» / «Solo frío» / «Solo caliente»**. Sirve para el empaque: el vaso Jaguar, su tapa y el popote van en «Solo frío»; el vaso y la tapa calientes en «Solo caliente». Al cobrar se descuenta sólo lo que corresponde a lo que se pidió, y al quitar o cambiar un renglón del ticket se devuelve lo mismo. En la ficha del producto, esos renglones muestran la etiqueta «Solo frío» o «Solo caliente».
    - Si el producto **no** permite Temperatura, el selector no aparece y todos los renglones se usan siempre.
    - Debajo de cada renglón va **«Se descuenta en: 🍽️ Aquí · 🥤 Aquí en plástico · 🛍️ Para llevar»**. Toca un botón para apagarlo (se ve tachado) o prenderlo; al menos uno queda prendido. Ejemplo: en un latte, el vaso, la tapa y el popote se apagan en «Aquí» porque para comer aquí se sirve en loza; la tapa también se apaga en «Aquí en plástico». Al cobrar se descuenta según cómo se pidió. En la ficha del producto esos renglones muestran una etiqueta como «Solo aquí en plástico y para llevar». Un insumo marcado como empaque arranca ya con aquí apagado.
+   - Si la cantidad parece un error (más de 3 piezas, o más de 1000 ml o g por producto) sale un aviso rojo debajo del renglón. Solo avisa: se puede guardar.
 10. **«Crear producto»** / **«Guardar cambios»**. Avisos «Producto creado» / «Producto actualizado».
 
 Reglas de la receta: máximo 30 renglones; no repetir insumo («La receta repite un insumo. Súmalo en un solo renglón.»); cantidades entre 0.001 y 100 000. Un producto **sin receta se vende, pero no descuenta nada**; la etiqueta «Sin receta» lo avisa (con Inventario encendido).

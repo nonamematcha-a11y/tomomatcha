@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { cancelOrder, deleteOrder, moveOrder } from "@/lib/actions";
 import { useDerived, useStore } from "@/lib/store";
+import { recountNotice } from "@/lib/recount";
 import { dayKey, minutesSince, money, time } from "@/lib/format";
 import {
   ORDER_FLOW,
@@ -63,6 +64,7 @@ function OrderCard({ order }: { order: Order }) {
   const delivered = order.status === "entregado";
   const waited = minutesSince(order.createdAt);
   const isAdmin = state.role === "admin";
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const late = !delivered && order.status !== "cancelado" && waited >= WAIT_LATE_MIN;
 
@@ -88,11 +90,11 @@ function OrderCard({ order }: { order: Order }) {
         ) : (
           late ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-danger px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white">
-              <span aria-hidden>⚠</span> {waited} min
+              <span aria-hidden>⚠</span> {waitText(waited)}
             </span>
           ) : (
             <Badge tone={waited >= WAIT_WARN_MIN ? "amber" : "neutral"}>
-              hace {waited} min
+              hace {waitText(waited)}
             </Badge>
           )
         )}
@@ -263,7 +265,8 @@ function OrderCard({ order }: { order: Order }) {
               onConfirm={() =>
                 void submit(() => cancelOrder(order.id), {
                   title: `Ticket #${order.folio} cancelado`,
-                  detail: "Se devolvieron los insumos y los puntos.",
+                  detail: (data) =>
+                    recountNotice(data.recounted) ?? "Se devolvieron los insumos y los puntos.",
                 })
               }
             />
@@ -272,8 +275,10 @@ function OrderCard({ order }: { order: Order }) {
            * Borrar es distinto de cancelar: el ticket desaparece de la base.
            * Está aquí para poder limpiar pruebas, porque hasta que la venta no
            * se va no se puede borrar el producto que la generó ni el insumo de
-           * su receta.
+           * su receta. Va detrás de «Más opciones» para que no se toque por
+           * error al querer cancelar.
            */}
+          {moreOpen ? (
           <ConfirmButton
             label="Borrar ticket"
             confirmLabel="Sí, borrar"
@@ -282,13 +287,23 @@ function OrderCard({ order }: { order: Order }) {
             onConfirm={() =>
               void submit(() => deleteOrder(order.id), {
                 title: (data) => `Ticket #${data.folio} borrado`,
-                detail:
-                  order.status === "cancelado"
+                detail: (data) =>
+                  recountNotice(data.recounted) ??
+                  (order.status === "cancelado"
                     ? "Se eliminó del histórico."
-                    : "Se devolvieron insumos y puntos, y se eliminó del histórico.",
+                    : "Se devolvieron insumos y puntos, y se eliminó del histórico."),
               })
             }
           />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMoreOpen(true)}
+              className="focus-ring ml-auto rounded-full px-3 py-1.5 text-xs font-bold text-muted hover:text-ink"
+            >
+              Más opciones
+            </button>
+          )}
         </div>
       ) : null}
     </Card>
@@ -467,6 +482,14 @@ export function OrdersModule() {
       ) : null}
     </div>
   );
+}
+
+/** «35 min», «3 h» o «2 días»: en minutos, un pedido olvidado no se entiende. */
+function waitText(min: number): string {
+  if (min < 60) return `${min} min`;
+  if (min < 60 * 24) return `${Math.floor(min / 60)} h`;
+  const days = Math.floor(min / (60 * 24));
+  return days === 1 ? "1 día" : `${days} días`;
 }
 
 /** «10» o «12.5», sin ceros de más. */

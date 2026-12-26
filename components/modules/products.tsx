@@ -32,6 +32,7 @@ import {
   slugifyCategory,
   type Category,
   type CategoryId,
+  type MilkOption,
   type ModifierSupport,
   type Product,
 } from "@/lib/types";
@@ -168,6 +169,8 @@ export function ProductsModule() {
       )
     : 0;
 
+  const withoutRecipe = state.products.filter((p) => p.active && !p.recipe.length);
+
   const visible =
     category === "todos"
       ? state.products
@@ -238,6 +241,8 @@ export function ProductsModule() {
       active: p.active,
       popular: p.popular,
       mods: { ...p.mods },
+      defaultMilkId: p.defaultMilkId,
+      defaultTemperature: p.defaultTemperature,
       recipe: p.recipe.map((r) => ({
         ingredientId: r.ingredientId,
         qty: r.qty,
@@ -431,6 +436,18 @@ export function ProductsModule() {
               </button>
             ))}
           </div>
+
+          {/* Sin receta el producto se vende y no descuenta nada: se avisa junto. */}
+          {isAdmin && state.flags.inventario && withoutRecipe.length ? (
+            <div className="rounded-2xl border border-amber/40 bg-amber/5 px-4 py-3 text-xs leading-5 text-ink">
+              <span className="font-extrabold">
+                {withoutRecipe.length === 1
+                  ? "1 producto del menú no tiene receta"
+                  : `${withoutRecipe.length} productos del menú no tienen receta`}
+              </span>{" "}
+              y al venderse no descuentan inventario: {withoutRecipe.map((p) => p.name).join(", ")}.
+            </div>
+          ) : null}
 
           {/* -------------------------------- Lista -------------------------------- */}
           <div className="space-y-2.5">
@@ -1052,6 +1069,7 @@ export function ProductsModule() {
             onChange={setProductForm}
             categories={state.categories}
             ingredients={state.ingredients}
+            milks={state.milks}
             currency={currency}
             busy={busy}
             imageKey={
@@ -1225,7 +1243,7 @@ export function ProductsModule() {
                   <option value="">No descuenta inventario</option>
                   {state.ingredients.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.name} ({i.pieceSize ? i.pieceUnit : i.unit})
+                      {i.name} ({i.unit})
                     </option>
                   ))}
                 </Select>
@@ -1298,7 +1316,7 @@ export function ProductsModule() {
                     >
                       {state.ingredients.map((i) => (
                         <option key={i.id} value={i.id}>
-                          {i.name} ({i.unit})
+                          {i.name} ({i.pieceSize ? i.pieceUnit : i.unit})
                         </option>
                       ))}
                     </Select>
@@ -1423,6 +1441,7 @@ function ProductForm({
   onChange,
   categories,
   ingredients,
+  milks,
   currency,
   busy,
   imageKey,
@@ -1444,6 +1463,7 @@ function ProductForm({
     pieceSize: number | null;
     pieceUnit: "ml" | "g" | null;
   }[];
+  milks: MilkOption[];
   currency: string;
   busy: boolean;
   /** Foto ya guardada del producto (sólo al editar). */
@@ -1457,6 +1477,23 @@ function ProductForm({
   onSave: () => void;
 }) {
   const hasMilkLine = value.recipe.some((r) => r.ingredientId === "milk");
+
+  /*
+   * Cantidades que casi siempre son un error de captura. El Pasaporte se dio
+   * de alta con 41 por venta (era la existencia) y descontó 123 en tres ventas.
+   * Solo avisa: puede haber un producto que de verdad lleve tanto.
+   */
+  const oddQty = (row: ProductInput["recipe"][number]): string | null => {
+    const ing = ingredients.find((i) => i.id === row.ingredientId);
+    const unit = row.ingredientId === "milk" ? "ml" : ing?.pieceSize ? ing.pieceUnit : ing?.unit;
+    if (unit === "pza" && row.qty > 3) {
+      return `Cada venta va a descontar ${row.qty} piezas. Aquí va lo que lleva un producto, no lo que hay en existencia.`;
+    }
+    if ((unit === "ml" || unit === "g") && row.qty > 1000) {
+      return `Cada venta va a descontar ${row.qty} ${unit}. Revisa que sea lo que lleva un solo producto.`;
+    }
+    return null;
+  };
 
   // El precio se escribe como texto para poder borrarlo por completo; al
   // guardar se manda el número. Sin esto el 0 se queda pegado en el campo.
@@ -1656,6 +1693,45 @@ function ProductForm({
             encendida.
           </p>
         ) : null}
+        {value.mods.milk || value.mods.temperature ? (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {value.mods.milk ? (
+              <Field label="Leche que sale elegida" hint="En la caja se puede cambiar">
+                <Select
+                  value={value.defaultMilkId ?? ""}
+                  onChange={(e) => onChange({ ...value, defaultMilkId: e.target.value || null })}
+                >
+                  <option value="">La primera de la lista</option>
+                  {milks
+                    .filter((m) => m.available || m.id === value.defaultMilkId)
+                    .map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                        {m.surcharge > 0 ? ` (+${m.surcharge})` : ""}
+                        {m.available ? "" : " · apagada"}
+                      </option>
+                    ))}
+                </Select>
+              </Field>
+            ) : null}
+            {value.mods.temperature ? (
+              <Field label="Temperatura que sale elegida" hint="En la caja se puede cambiar">
+                <Select
+                  value={value.defaultTemperature ?? "caliente"}
+                  onChange={(e) =>
+                    onChange({
+                      ...value,
+                      defaultTemperature: e.target.value === "frio" ? "frio" : "caliente",
+                    })
+                  }
+                >
+                  <option value="caliente">Caliente</option>
+                  <option value="frio">Frío</option>
+                </Select>
+              </Field>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {/* --------------------------------- Receta --------------------------------- */}
@@ -1674,9 +1750,10 @@ function ProductForm({
                   })();
             const canTag = value.mods.temperature && row.ingredientId !== "milk";
             return (
-              <div key={idx} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+              <div key={idx} className="flex flex-wrap items-center gap-2 border-b border-line pb-2 last-of-type:border-b-0">
                 <Select
                   aria-label="Insumo de la receta"
+                  className="!w-auto min-w-0 flex-1 basis-52"
                   value={row.ingredientId}
                   onChange={(e) => {
                     const recipe = [...value.recipe];
@@ -1700,7 +1777,7 @@ function ProductForm({
                   <option value="milk">Leche elegida por el cliente</option>
                   {ingredients.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.name} ({i.unit})
+                      {i.name} ({i.pieceSize ? i.pieceUnit : i.unit})
                     </option>
                   ))}
                 </Select>
@@ -1713,7 +1790,7 @@ function ProductForm({
                       recipe[idx] = { ...row, qty: v ?? 0 };
                       onChange({ ...value, recipe });
                     }}
-                    className="w-24"
+                    className="!w-24"
                   />
                   <span className="w-8 text-xs font-bold text-muted">{unit}</span>
                 </span>
@@ -1729,7 +1806,7 @@ function ProductForm({
                       };
                       onChange({ ...value, recipe });
                     }}
-                    className="w-auto shrink-0"
+                    className="!w-auto shrink-0"
                   >
                     <option value="">Siempre</option>
                     <option value="frio">Solo frío</option>
@@ -1783,6 +1860,9 @@ function ProductForm({
                     );
                   })}
                 </div>
+                {oddQty(row) ? (
+                  <p className="basis-full pb-1 text-xs font-bold text-danger">⚠ {oddQty(row)}</p>
+                ) : null}
               </div>
             );
           })}
