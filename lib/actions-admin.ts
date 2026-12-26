@@ -210,7 +210,9 @@ export async function saveProduct(
 
     const { data, error } = await supabase
       .from("products")
-      .insert(patch)
+      // Al final de su categoría: el orden del menú empieza en 1 y un 0 por
+      // omisión pondría cada producto nuevo hasta arriba.
+      .insert({ ...patch, sort_order: 100 })
       .select("id")
       .single();
     if (error) throw new Error(translateNameConflict(error.message, "producto"));

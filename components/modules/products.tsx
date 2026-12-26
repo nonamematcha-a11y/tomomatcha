@@ -1225,7 +1225,7 @@ export function ProductsModule() {
                   <option value="">No descuenta inventario</option>
                   {state.ingredients.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.name} ({i.pieceSize ? i.pieceUnit : i.unit})
+                      {i.name} ({i.unit})
                     </option>
                   ))}
                 </Select>
@@ -1298,7 +1298,7 @@ export function ProductsModule() {
                     >
                       {state.ingredients.map((i) => (
                         <option key={i.id} value={i.id}>
-                          {i.name} ({i.unit})
+                          {i.name} ({i.pieceSize ? i.pieceUnit : i.unit})
                         </option>
                       ))}
                     </Select>
@@ -1674,9 +1674,10 @@ function ProductForm({
                   })();
             const canTag = value.mods.temperature && row.ingredientId !== "milk";
             return (
-              <div key={idx} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+              <div key={idx} className="flex flex-wrap items-center gap-2 border-b border-line pb-2 last-of-type:border-b-0">
                 <Select
                   aria-label="Insumo de la receta"
+                  className="min-w-0 flex-1 basis-56"
                   value={row.ingredientId}
                   onChange={(e) => {
                     const recipe = [...value.recipe];
@@ -1700,7 +1701,7 @@ function ProductForm({
                   <option value="milk">Leche elegida por el cliente</option>
                   {ingredients.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.name} ({i.unit})
+                      {i.name} ({i.pieceSize ? i.pieceUnit : i.unit})
                     </option>
                   ))}
                 </Select>
