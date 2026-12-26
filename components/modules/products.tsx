@@ -1753,7 +1753,7 @@ function ProductForm({
               <div key={idx} className="flex flex-wrap items-center gap-2 border-b border-line pb-2 last-of-type:border-b-0">
                 <Select
                   aria-label="Insumo de la receta"
-                  className="min-w-0 flex-1 basis-56"
+                  className="!w-auto min-w-0 flex-1 basis-52"
                   value={row.ingredientId}
                   onChange={(e) => {
                     const recipe = [...value.recipe];
@@ -1790,7 +1790,7 @@ function ProductForm({
                       recipe[idx] = { ...row, qty: v ?? 0 };
                       onChange({ ...value, recipe });
                     }}
-                    className="w-24"
+                    className="!w-24"
                   />
                   <span className="w-8 text-xs font-bold text-muted">{unit}</span>
                 </span>
@@ -1806,7 +1806,7 @@ function ProductForm({
                       };
                       onChange({ ...value, recipe });
                     }}
-                    className="w-auto shrink-0"
+                    className="!w-auto shrink-0"
                   >
                     <option value="">Siempre</option>
                     <option value="frio">Solo frío</option>
