@@ -693,7 +693,7 @@ El menú vive aquí y se edita sin depender de nadie.
 El empleado ve el texto «Consulta la carta y quita del menú lo que se haya acabado. Precios, recetas y altas las lleva administración.»
 
 ### 14.2 La pantalla
-- Cabecera «Menú · sin tocar código» / «Productos» y, para el administrador, «+ Nuevo producto».
+- Cabecera «Menú · sin tocar código» / «Productos» y, para el administrador, «+ Nuevo producto». Un producto nuevo queda al final de su categoría.
 - Tarjetas: «En el menú» (activos), «Pausados», «Categorías» y «Precio promedio» (de los activos).
 - Chips de categorías (con «oculta» las apagadas). Sin chips de conteo.
 - Cada producto: foto o emoji, nombre, insignias («Popular», «Fuera del menú» si está pausado, «Sin receta» si no tiene receta y Inventario está encendido), descripción, precio (el administrador lo edita tocándolo) y el **interruptor** de disponibilidad. «Receta y opciones ▾» despliega la receta y, para el administrador, «Personalización», fotos, «Editar producto» y «Eliminar producto».
