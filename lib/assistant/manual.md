@@ -90,7 +90,7 @@ Convenciones:
 
 Notas:
 - Un empleado que abre por su cuenta una pantalla de administración ve un candado 🔒 con el título «[Módulo] es solo para administración», el recordatorio de que su perfil es empleado con acceso a Punto de venta, Comandas, Inventario y Productos, y el botón «Ir al punto de venta». No es un error del sistema: es su perfil.
-- Al entrar, la aplicación abre siempre en el **Punto de venta** (administradores y empleados). Inicio ya no existe en el menú. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema**; la configuración sigue siendo de administración.
+- Al entrar, la aplicación abre siempre en el **Punto de venta** (administradores y empleados). Inicio ya no existe en el menú. Para trabajar van a Punto de venta o Comandas. En el menú tienen **Ajustes**, pero ahí solo ven el **Manual del sistema** y los **Videos guía**; la configuración sigue siendo de administración.
 - Este rol lo cambia un administrador en **Ajustes → Equipo** (sección 9.6).
 
 ### 3.2 Cómo se obtiene el acceso
@@ -336,9 +336,14 @@ No modifica ni cancela tickets (eso es Administración de pedidos), no exporta a
 
 ---
 
-## 9. AJUSTES [Solo administradores; el manual lo ven todos]
+## 9. AJUSTES [Solo administradores; el manual y los videos los ven todos]
 
-Arriba de todo está el **Manual del sistema** («Instrucciones», se abre con «Abrir manual»). Un empleado que entra a Ajustes solo ve el manual, con el título «Manual del sistema»; el resto de la pantalla es de administración. Las pantallas ya no traen un texto explicativo bajo el título: esas explicaciones están en el manual.
+Arriba de todo está el **Manual del sistema** («Instrucciones», se abre con «Abrir manual»). Un empleado que entra a Ajustes solo ve el manual y los videos, con el título «Manual y videos»; el resto de la pantalla es de administración. Las pantallas ya no traen un texto explicativo bajo el título: esas explicaciones están en el manual.
+
+Debajo del manual están los **Videos guía** («Aprende viendo»): un video por tarea, de menos de un minuto, con voz y subtítulos. Toca uno y se abre ahí mismo.
+- **Para todos**: Iniciar el día; Cobrar una venta; Dividir pago y dividir cuenta; Registrar un gasto; Cambiar turno y cerrar el día; Aquí, aquí en plástico o para llevar; Registrar una compra; Conteo físico; Registrar merma; Lista de compras; Cambiar un precio o sacar algo del menú.
+- **Solo los ve el administrador**: Dar de alta un insumo; Registrar un lote; Agregar un producto nuevo; Cambiar una receta; Corregir o cancelar un ticket.
+Si alguien pregunta cómo hacer una de esas tareas, además de explicarla puedes decirle que hay un video en Ajustes.
 
 Botones y secciones, de arriba abajo. Si hay cuentas esperando, arriba aparece «N cuenta(s) esperando autorización»: se activan en «Equipo».
 

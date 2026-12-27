@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { InstructionsPanel } from "@/components/instructions";
+import { VideoGuides } from "@/components/video-guides";
 import {
   removeLogo,
   removeStaff,
@@ -107,11 +108,14 @@ export function SettingsModule() {
       <div className="space-y-6">
         <PageHeader
           eyebrow="Ayuda"
-          title="Manual del sistema"
+          title="Manual y videos"
           desc="Cómo se usa cada pantalla, paso a paso. La configuración del negocio la cambia un administrador."
         />
         <div id="manual" className="scroll-mt-24">
           <InstructionsPanel />
+        </div>
+        <div id="videos" className="scroll-mt-24">
+          <VideoGuides isAdmin={false} />
         </div>
         <BastionFooter />
       </div>
@@ -127,12 +131,17 @@ export function SettingsModule() {
       <PageHeader
         eyebrow="Configuración del negocio"
         title="Ajustes"
-        desc="Manual del sistema, datos del negocio, módulos activos, equipo con acceso y estado de las conexiones."
+        desc="Manual y videos del sistema, datos del negocio, módulos activos, equipo con acceso y estado de las conexiones."
       />
 
       {/* -------------------------------- Manual -------------------------------- */}
       <div id="manual" className="scroll-mt-24">
         <InstructionsPanel />
+      </div>
+
+      {/* ----------------------------- Videos guía ----------------------------- */}
+      <div id="videos" className="scroll-mt-24">
+        <VideoGuides isAdmin />
       </div>
 
       {/* -------------------------- Equipo pendiente -------------------------- */}
