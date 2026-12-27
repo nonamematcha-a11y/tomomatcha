@@ -340,9 +340,10 @@ No modifica ni cancela tickets (eso es Administración de pedidos), no exporta a
 
 Arriba de todo está el **Manual del sistema** («Instrucciones», se abre con «Abrir manual»). Un empleado que entra a Ajustes solo ve el manual y los videos, con el título «Manual y videos»; el resto de la pantalla es de administración. Las pantallas ya no traen un texto explicativo bajo el título: esas explicaciones están en el manual.
 
-Debajo del manual están los **Videos guía** («Aprende viendo»): un video por tarea, de menos de un minuto, con voz y subtítulos. Toca uno y se abre ahí mismo.
-- **Para todos**: Iniciar el día; Cobrar una venta; Dividir pago y dividir cuenta; Registrar un gasto; Cambiar turno y cerrar el día; Aquí, aquí en plástico o para llevar; Registrar una compra; Conteo físico; Registrar merma; Lista de compras; Cambiar un precio o sacar algo del menú.
-- **Solo los ve el administrador**: Dar de alta un insumo; Registrar un lote; Agregar un producto nuevo; Cambiar una receta; Corregir o cancelar un ticket.
+Debajo del manual están los **Videos guía** («Aprende viendo»): un video por tarea, de menos de un minuto, con voz y subtítulos. Están en pestañas y numerados en el orden en que se usan. Toca uno y se abre ahí mismo; el botón «Siguiente» abre el que sigue de esa pestaña.
+- **Turno en caja** (todos): 1 Iniciar el día; 2 Cobrar una venta; 3 Aquí, aquí en plástico o para llevar; 4 Dividir pago y dividir cuenta; 5 Registrar un gasto; 6 Cambiar turno y cerrar el día.
+- **Inventario** (todos): 1 Lista de compras; 2 Registrar una compra; 3 Registrar merma; 4 Conteo físico.
+- **Menú y administración** (administrador): 1 Dar de alta un insumo; 2 Agregar un producto nuevo; 3 Cambiar una receta; 4 Cambiar un precio o sacar algo del menú; 5 Registrar un lote; 6 Corregir o cancelar un ticket. El empleado ve esta pestaña como **Menú** y solo con «Cambiar un precio o sacar algo del menú».
 Si alguien pregunta cómo hacer una de esas tareas, además de explicarla puedes decirle que hay un video en Ajustes.
 
 Botones y secciones, de arriba abajo. Si hay cuentas esperando, arriba aparece «N cuenta(s) esperando autorización»: se activan en «Equipo».
