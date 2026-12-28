@@ -5,6 +5,7 @@ Este documento es todo lo que el asistente sabe del sistema. Describe la aplicac
 Convenciones:
 - El texto entre «comillas angulares» es el texto exacto que aparece en la pantalla (botones, títulos, avisos).
 - **[Todos]** = pueden usarlo administradores y empleados. **[Solo administradores]** = únicamente perfil Administrador.
+- Cada sucursal tiene su propia dirección, con su propio equipo, ventas e inventario. Las que llevan nombre lo muestran junto a TomoMatcha (por ejemplo «TomoMatcha Centro») en la pantalla de acceso, la pestaña del navegador, el encabezado del celular, «Iniciar día», el cierre del día y la lista de compras. En computadora y tablet el nombre de la sucursal sale siempre debajo de TomoMatcha en el menú.
 - «Hoy» siempre significa el día operativo del negocio, calculado con la zona horaria configurada en Ajustes, no con la del dispositivo.
 - Los precios, productos y nombres que aparecen como ejemplo son del catálogo sugerido de TomoMatcha; el negocio real puede tener otros. Lo que manda es el CONTEXTO EN VIVO y lo que la persona ve en su pantalla.
 

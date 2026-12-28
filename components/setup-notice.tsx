@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BRANCH_LABEL } from "@/lib/branch";
 
 /* ============================================================================
  * Pantallas de estado del sistema (sin sesión, sin permisos, sin configurar).
@@ -23,6 +24,7 @@ function Frame({
       <div className="w-full max-w-xl">
         <p className="display text-center text-2xl text-ink">
           Tomo<span className="text-matcha-deep">Matcha</span>
+          {BRANCH_LABEL ? ` ${BRANCH_LABEL}` : null}
         </p>
         <div className="card mt-6 p-7">
           <span className="text-4xl" aria-hidden>

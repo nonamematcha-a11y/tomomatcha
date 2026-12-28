@@ -20,6 +20,7 @@
  * ========================================================================== */
 
 import { useEffect, useRef, useState } from "react";
+import { BRANCH_LABEL, BRAND_NAME } from "@/lib/branch";
 
 const EASE = "cubic-bezier(.2,.8,.2,1)";
 
@@ -334,6 +335,9 @@ export function ClosingCurtain({
             <p className="mt-2 text-sm text-white">
               {greetingFor(tz)}, {name.split(" ")[0]}. Hasta mañana.
             </p>
+            {BRANCH_LABEL ? (
+              <p className="mt-2 text-sm font-bold text-[#eab832]">{BRAND_NAME}</p>
+            ) : null}
           </div>
           <div className="flex flex-wrap justify-center gap-2">
             {chips.map((c) => (
