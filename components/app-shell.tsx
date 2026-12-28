@@ -11,6 +11,7 @@ import { daysUntil } from "@/lib/types";
 import { SHOW_INICIO_UI, SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Icons, type IconName } from "./icons";
 import { Badge, Modal, ToastViewport, cx } from "./ui";
+import { BRANCH_LABEL } from "@/lib/branch";
 
 interface NavItem {
   href: string;
@@ -303,6 +304,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : null}
               <span className="display text-xl lg:hidden">
                 Tomo<span className="text-matcha-deep">Matcha</span>
+                {BRANCH_LABEL ? ` ${BRANCH_LABEL}` : null}
               </span>
               <span className="hidden text-sm font-semibold text-muted first-letter:uppercase lg:block">
                 {longDate(state.loadedAt, tz)}

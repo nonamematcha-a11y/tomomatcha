@@ -53,6 +53,7 @@ import {
   cx,
   numericText,
 } from "@/components/ui";
+import { BRAND_NAME } from "@/lib/branch";
 
 /* ------------------------------- Utilidades ---------------------------------- */
 
@@ -382,7 +383,7 @@ export function InventoryModule() {
       pdf.bar(0, 0, 612, 10, [0.81, 0.31, 0.18]);
       if (first) {
         pdf.text(L, 58, "Lista de compras", 24, { bold: true });
-        pdf.text(L, 80, `TomoMatcha · ${date}`, 11, { gray: true });
+        pdf.text(L, 80, `${BRAND_NAME} · ${date}`, 11, { gray: true });
         pdf.text(L, 100, `${items.length} insumo${items.length === 1 ? "" : "s"} en su mínimo o por debajo. Palomea lo que compres y anota cuánto.`, 10, { gray: true });
         y = 128;
       } else {

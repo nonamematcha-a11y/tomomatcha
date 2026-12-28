@@ -31,6 +31,7 @@ import { cardPart, cashPart } from "@/lib/types";
 import { CashExpenses } from "@/components/cash-expenses";
 import { money, time } from "@/lib/format";
 import { cx, Input, Modal, numericText } from "@/components/ui";
+import { BRANCH_LABEL, BRAND_NAME } from "@/lib/branch";
 
 /* --------------------------------- Apertura --------------------------------- */
 
@@ -86,6 +87,9 @@ export function ShiftStartOverlay() {
         alt="TomoMatcha"
         className="w-[min(170px,40vw)]"
       />
+      {BRANCH_LABEL ? (
+        <p className="display -mt-3 text-2xl text-[#393d34]">{BRAND_NAME}</p>
+      ) : null}
       <div className="animate-rise w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-lift motion-reduce:animate-none">
         <div className="px-6 pt-7 text-center">
           <p className="display text-base text-ink">{greetingFor(state.settings.timezone)}</p>

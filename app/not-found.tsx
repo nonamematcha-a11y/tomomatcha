@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BRANCH_LABEL } from "@/lib/branch";
 
 export default function NotFound() {
   return (
@@ -6,6 +7,7 @@ export default function NotFound() {
       <div className="max-w-md text-center">
         <p className="display text-2xl text-ink">
           Tomo<span className="text-matcha-deep">Matcha</span>
+          {BRANCH_LABEL ? ` ${BRANCH_LABEL}` : null}
         </p>
         <p className="mt-8 text-5xl" aria-hidden>
           🍵

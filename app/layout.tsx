@@ -5,6 +5,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { EnvBanner } from "@/components/env-banner";
 import { clerkStatus, environmentLabel } from "@/lib/env";
 import "./globals.css";
+import { BRAND_NAME } from "@/lib/branch";
 
 // Las fuentes se auto-hospedan en el build: la aplicación no pide tipografías
 // a servidores externos en tiempo de ejecución.
@@ -29,8 +30,8 @@ export const metadata: Metadata = {
   // La plantilla también antepone el aviso al título propio de cada página
   // (p. ej. «Entrar · TomoMatcha»), no sólo al título por omisión.
   title: envLabel
-    ? { template: "[TEST] %s", default: "[TEST] TomoMatcha · Operación" }
-    : "TomoMatcha · Operación",
+    ? { template: "[TEST] %s", default: `[TEST] ${BRAND_NAME} · Operación` }
+    : `${BRAND_NAME} · Operación`,
   description:
     "Sistema de operación de TomoMatcha: punto de venta, comandas, inventario por receta, reportes, lealtad y corte de caja.",
   robots: { index: false, follow: false },
