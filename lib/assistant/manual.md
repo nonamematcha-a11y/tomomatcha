@@ -752,6 +752,7 @@ Las categorías las crea el negocio (no vienen fijas): se crean, renombran, reor
 Tarjeta «Leches y extras de toda la carta» (opciones globales: valen para todo el menú).
 - **Leches**: cada una tiene nombre, «Cargo extra» (0 si no cuesta más; 0–10 000), y «Insumo que descuenta» (déjalo vacío si se prepara en agua: «No descuenta inventario»). Interruptor para ofrecerla, «Editar» y «Eliminar». Una leche apagada («Apagada») ya no sale en la caja.
 - **Extras**: nombre, precio (0–10 000) y los insumos que descuentan («Insumos que descuenta» con cantidad; máximo 10 renglones). Interruptor, «Editar» y «Eliminar».
+- **«Cambio a No Name Matcha»**: no tiene insumos en la lista a propósito. Al marcarlo, la bebida descuenta No Name en lugar de Hikari, en los mismos gramos de su receta. Un «Hikari Matcha 1g» pedido aparte sigue descontando Hikari. Este cambio de insumo no se configura en pantalla; no le agregues insumos.
 - Al borrar una leche o un extra no se afectan los tickets ya cobrados.
 
 ### 14.9 Qué no se puede en Productos

@@ -125,6 +125,9 @@ export type ExtraRow = {
   price: number;
   available: boolean;
   sort_order: number;
+  /** `…0029`: donde la receta pida este insumo, usa `swap_to_ingredient_id`. */
+  swap_from_ingredient_id: string | null;
+  swap_to_ingredient_id: string | null;
   created_at: string;
   updated_at: string;
 }
