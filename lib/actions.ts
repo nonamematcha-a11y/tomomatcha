@@ -20,6 +20,7 @@ import { dayKey } from "./format";
 import { db, num } from "./supabase";
 import type { MovementReasonDb } from "./database.types";
 import {
+  EXTRA_MAX_UNITS,
   HISTORY_BUCKET_IDS,
   HISTORY_EXPORT_MAX,
   HISTORY_PAGE_SIZE,
@@ -64,6 +65,8 @@ const PAYMENTS: PaymentMethod[] = ["efectivo", "tarjeta", "mercadopago", "mixto"
 const SERVICE_MODES: ServiceMode[] = ["aqui", "aqui_plastico", "llevar"];
 const TEMPERATURES = ["caliente", "frio"] as const;
 const SWEETNESS = [0, 25, 50, 75, 100];
+/** Tope de extras por bebida, contando cada unidad repetida. */
+const LINE_EXTRAS_MAX = 60;
 
 /** Valida los renglones de un cobro: sólo ids, cantidades y elecciones. */
 function parseLines(raw: CheckoutPayload["lines"]) {
@@ -71,6 +74,21 @@ function parseLines(raw: CheckoutPayload["lines"]) {
     const sweetness = line.modifiers?.sweetness;
     if (sweetness !== undefined && !SWEETNESS.includes(sweetness)) {
       throw new ValidationError("El nivel de dulzor no es válido.");
+    }
+    // Se rechaza en vez de recortar: recortar cobraría menos de lo que la
+    // pantalla acaba de enseñar.
+    const extraIds = (line.modifiers?.extraIds ?? []).map((id) =>
+      reqId(id, "El extra"),
+    );
+    if (extraIds.length > LINE_EXTRAS_MAX) {
+      throw new ValidationError("Demasiados extras en una sola bebida.");
+    }
+    const units = new Map<string, number>();
+    for (const id of extraIds) units.set(id, (units.get(id) ?? 0) + 1);
+    if ([...units.values()].some((n) => n > EXTRA_MAX_UNITS)) {
+      throw new ValidationError(
+        `De un mismo extra se pueden poner hasta ${EXTRA_MAX_UNITS} por bebida.`,
+      );
     }
     return {
       productId: reqId(line.productId, "El producto"),
@@ -82,9 +100,7 @@ function parseLines(raw: CheckoutPayload["lines"]) {
       temperature: line.modifiers?.temperature
         ? oneOf(line.modifiers.temperature, TEMPERATURES, "La temperatura")
         : null,
-      extraIds: (line.modifiers?.extraIds ?? [])
-        .slice(0, 12)
-        .map((id) => reqId(id, "El extra")),
+      extraIds,
       notes: optText(line.modifiers?.notes, 200),
     };
   });

@@ -152,10 +152,10 @@ Dónde quedó lo que mostraba:
    - **Leche**: un botón por leche disponible; las que tienen cargo lo muestran («Oatly avena +$15»). Sale elegida la que el producto tenga en Productos («Leche que sale elegida»); si no tiene, la primera de la lista. La elegida se pinta verde con ✓.
    - **Dulzor**: «Sin azúcar», 25 %, 50 %, 75 % o 100 %. Por omisión 50 %.
    - **Temperatura**: «Caliente 🔥» o «Frío 🧊». Sale elegida la que el producto tenga en Productos; si no tiene, caliente.
-   - **Extras**: lista con casilla, nombre y «+$X»; arriba dice cuántos van elegidos o «Opcional».
+   - **Extras**: lista con casilla, nombre y «+$X»; arriba dice cuántos van elegidos o «Opcional». Al marcar un extra aparecen − y + a su derecha para poner más de uno en la misma bebida (hasta 9): por ejemplo, «Hikari Matcha 1g» con 2 son 2 g, se cobra dos veces y descuenta 2 g. Con − en 1 se quita. El − y + solo sale en extras que descuentan algún insumo; uno sin insumos (por ejemplo un cambio de matcha) solo se marca o se quita. La cantidad es **por bebida**: 2 bebidas con 2 g cada una llevan 4 g.
    - **Notas para barra**: texto libre de hasta 200 caracteres («Ej. sin popote, nombre para el vaso…»). Se ve en la comanda.
 3. El botón **«Agregar · $X»** queda fijo abajo aunque bajes (si la cantidad es mayor a 1 dice «Agregar 2 · $X»). El renglón entra a la orden.
-4. Repite con los demás productos. Cada renglón de la orden muestra su cantidad en un círculo negro (sin botones + ni −). Para **cambiar la cantidad** o cualquier otra cosa, tócalo en la orden: se abre su ventana con la cantidad (− y +) y el botón «Guardar · $X». En productos sin opciones, tocar otra vez su **+** en el catálogo también sube la cantidad. Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X»; si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
+4. Repite con los demás productos. Cada renglón de la orden muestra su cantidad en un círculo negro (sin botones + ni −). Para **cambiar la cantidad** o cualquier otra cosa, tócalo en la orden: se abre su ventana con la cantidad (− y +) y el botón «Guardar · $X». En productos sin opciones, tocar otra vez su **+** en el catálogo también sube la cantidad. Para **quitarlo**, la ✕ a su derecha. Cada renglón muestra su precio y, debajo, el desglose: el producto con su precio, la leche («sin costo» o «+$X») y cada extra con «+$X» (si lleva más de uno, «2× Hikari Matcha 1g +$20»); si la cantidad es mayor a 1 añade «$precio × N». Dulzor y temperatura van en otra línea. Abajo va el subtotal.
 5. **¿A nombre de?** (opcional, hasta 40 letras): el nombre del cliente. Sale grande en la comanda para llamarlo en barra. Si el ticket va ligado a un cliente de lealtad, se usa el nombre de ese cliente.
 6. Pulsa **«Continuar al cobro →»**.
 - **Repetir última venta**: con la orden vacía, el botón «↺ Repetir última venta · N artículos» vuelve a cargar lo último que se cobró desde ese equipo (mismos productos y personalizaciones; los que ya no están en el menú se omiten). Se olvida al recargar la página.
@@ -175,7 +175,7 @@ Dónde quedó lo que mostraba:
 6. Pulsa **«Cobrar $X»**. Aparece «Cobro completado» con «Venta #N registrada», el total y, si pagaron en efectivo, **«Entrega de cambio»** en grande con cuánto dar y con cuánto pagaron (o «Pago justo, sin cambio»). Se queda en pantalla hasta tocar uno de los botones «Nueva venta» y «Ver comanda». La caja vuelve sola a la fase 1.
 
 ### 5.3 Cómo se calcula el total
-- **Precio de una línea** = precio del producto + cargo de la leche elegida + precio de cada extra, por la cantidad.
+- **Precio de una línea** = precio del producto + cargo de la leche elegida + precio de cada extra (por las veces que se puso), por la cantidad.
 - **Subtotal** = suma de las líneas.
 - **Descuento** = el porcentaje de la promoción (el escrito en el campo «Descuento») aplicado sobre el subtotal. Da el **consumo**.
 - **Propina** = el porcentaje elegido aplicado sobre el **consumo ya con descuento**. La promoción nunca le quita nada a la propina.
@@ -408,7 +408,7 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 - El contador corre desde que se cobró; **no se reinicia** al cambiar de estado. Se recalcula con cada actualización de pantalla (cada ~15 segundos), no cada segundo.
 - Si se cobró con nombre («¿A nombre de?») o con cliente de lealtad, el nombre sale primero, **grande, en mayúsculas y resaltado en amarillo**, para llamarlo al entregar.
 - Debajo, la etiqueta de servicio: «🍽️ Para aquí» o «🥤 Para llevar».
-- Renglones: cantidad × producto con su importe a la derecha y, debajo, el desglose con los precios del momento del cobro (producto, leche «sin costo» o «+$X», cada extra «+$X» y «$precio × N» si hay más de uno). Luego «Sin azúcar» o «N% dulzor» y «Caliente» o «Frío». Las notas del cajero salen en cursiva con 📝.
+- Renglones: cantidad × producto con su importe a la derecha y, debajo, el desglose con los precios del momento del cobro (producto, leche «sin costo» o «+$X», cada extra «+$X», con «2×» adelante si la bebida lleva más de uno, y «$precio × N» si hay más de un producto igual). Luego «Sin azúcar» o «N% dulzor» y «Caliente» o «Frío». Las notas del cajero salen en cursiva con 📝.
 - Pie: total; si hubo propina, «incluye $X de propina»; si hubo descuento, «· descuento N% (−$X)»; el método de pago. Si el pago fue dividido, debajo sale un recuadro verde «💳 Tarjeta $X · 💵 Efectivo $Y» con cuánto fue de cada uno.
 
 ### 10.3 Cómo avanza un pedido
