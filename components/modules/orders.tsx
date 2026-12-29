@@ -12,7 +12,7 @@ import {
   SERVICE_META,
   STATUS_META,
   type Order,
-  type OrderStatus, cardPart, cashPart, discountAmount} from "@/lib/types";
+  type OrderStatus, cardPart, cashPart, discountAmount, groupExtras} from "@/lib/types";
 import { Icons } from "@/components/icons";
 import {
   Badge,
@@ -134,8 +134,8 @@ function OrderCard({ order }: { order: Order }) {
               amount: milkCharge > 0 ? `+${money(milkCharge, currency)}` : "sin costo",
             });
           }
-          for (const extra of extras) {
-            breakdown.push({ label: extra.name, amount: `+${money(extra.price, currency)}` });
+          for (const extra of groupExtras(extras)) {
+            breakdown.push({ label: extra.label, amount: `+${money(extra.amount, currency)}` });
           }
           const details: string[] = [];
           if (item.modifiers.sweetness !== undefined) {

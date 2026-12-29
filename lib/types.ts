@@ -211,12 +211,36 @@ export interface OrderExtraSnapshot {
   price: number;
 }
 
+/** Cuántas unidades de un mismo extra admite una bebida. */
+export const EXTRA_MAX_UNITS = 9;
+
+/**
+ * Junta los extras repetidos de un renglón: 2 g de matcha se guardan como el
+ * mismo extra dos veces, y en pantalla se leen «2× …» con su importe sumado.
+ */
+export function groupExtras<T extends { id: string; name: string; price: number }>(
+  extras: T[],
+): { label: string; amount: number }[] {
+  const byId = new Map<string, { name: string; count: number; amount: number }>();
+  for (const e of extras) {
+    const group = byId.get(e.id) ?? { name: e.name, count: 0, amount: 0 };
+    group.count += 1;
+    group.amount = Math.round((group.amount + e.price) * 100) / 100;
+    byId.set(e.id, group);
+  }
+  return [...byId.values()].map((g) => ({
+    label: g.count > 1 ? `${g.count}× ${g.name}` : g.name,
+    amount: g.amount,
+  }));
+}
+
 export interface LineModifiers {
   milkId?: string;
   /** Nombre de la leche al momento de la venta (el histórico no cambia después) */
   milkName?: string;
   sweetness?: Sweetness;
   temperature?: Temperature;
+  /** Un id por unidad: el mismo extra dos veces son dos porciones. */
   extraIds: string[];
   extras?: OrderExtraSnapshot[];
   notes?: string;

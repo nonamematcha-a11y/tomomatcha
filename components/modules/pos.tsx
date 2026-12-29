@@ -14,6 +14,8 @@ import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { cardTokenFromQr, QrScannerModal } from "@/components/qr-scanner";
 import { CardShareModal, NewCustomerModal } from "@/components/modules/customer-quick";
 import {
+  EXTRA_MAX_UNITS,
+  groupExtras,
   PAYMENT_META,
   pointsFor,
   SERVICE_META,
@@ -390,9 +392,11 @@ export function PosModule() {
         amount: milk.surcharge > 0 ? `+${money(milk.surcharge, currency)}` : "sin costo",
       });
     }
-    for (const id of line.modifiers.extraIds) {
-      const extra = state.extras.find((e) => e.id === id);
-      if (extra) rows.push({ label: extra.name, amount: `+${money(extra.price, currency)}` });
+    const extras = line.modifiers.extraIds.flatMap(
+      (id) => state.extras.find((e) => e.id === id) ?? [],
+    );
+    for (const extra of groupExtras(extras)) {
+      rows.push({ label: extra.label, amount: `+${money(extra.amount, currency)}` });
     }
     return rows;
   };
@@ -488,7 +492,7 @@ export function PosModule() {
     !a.notes &&
     !b.notes &&
     a.extraIds.length === b.extraIds.length &&
-    a.extraIds.every((id) => b.extraIds.includes(id));
+    [...a.extraIds].sort().join() === [...b.extraIds].sort().join();
 
   /*
    * Agregar rápido: un toque suma el producto con lo normal. Si ya hay un
@@ -1904,9 +1908,16 @@ export function PosModule() {
               >
                 <ul className="divide-y divide-line">
                   {availableExtras.map((e) => {
-                    const on = draft.extraIds.includes(e.id);
+                    const units = draft.extraIds.filter((id) => id === e.id).length;
+                    const on = units > 0;
+                    // Solo se repite lo que gasta un insumo (gramos, porciones).
+                    // Un cambio de matcha no se pide «dos veces».
+                    const canRepeat = on && e.recipe.length > 0;
                     return (
-                      <li key={e.id}>
+                      <li
+                        key={e.id}
+                        className={cx("flex items-center transition", on ? "bg-matcha-mist/70" : "hover:bg-cream/50")}
+                      >
                         <button
                           type="button"
                           aria-pressed={on}
@@ -1916,10 +1927,7 @@ export function PosModule() {
                               extraIds: on ? draft.extraIds.filter((id) => id !== e.id) : [...draft.extraIds, e.id],
                             })
                           }
-                          className={cx(
-                            "focus-ring flex w-full items-center gap-3 px-4 py-3 text-left transition",
-                            on ? "bg-matcha-mist/70" : "hover:bg-cream/50",
-                          )}
+                          className="focus-ring flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
                         >
                           <span
                             aria-hidden
@@ -1932,9 +1940,34 @@ export function PosModule() {
                           </span>
                           <span className="min-w-0 flex-1 break-words text-sm font-bold text-ink">{e.name}</span>
                           <span className={cx("shrink-0 text-xs font-extrabold", on ? "text-matcha-deep" : "text-muted")}>
-                            +{money(e.price, currency)}
+                            +{money(e.price * Math.max(units, 1), currency)}
                           </span>
                         </button>
+                        {canRepeat ? (
+                          <div className="mr-3 flex shrink-0 items-center gap-1 rounded-full bg-cream p-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const at = draft.extraIds.lastIndexOf(e.id);
+                                setDraft({ ...draft, extraIds: draft.extraIds.filter((_, i) => i !== at) });
+                              }}
+                              aria-label={`Quitar uno de ${e.name}`}
+                              className="focus-ring h-9 w-9 rounded-full bg-white text-lg font-extrabold text-ink shadow-sm"
+                            >
+                              −
+                            </button>
+                            <span className="display w-7 text-center text-lg text-ink" aria-live="polite">{units}</span>
+                            <button
+                              type="button"
+                              onClick={() => setDraft({ ...draft, extraIds: [...draft.extraIds, e.id] })}
+                              disabled={units >= EXTRA_MAX_UNITS}
+                              aria-label={`Agregar otro de ${e.name}`}
+                              className="focus-ring h-9 w-9 rounded-full bg-white text-lg font-extrabold text-ink shadow-sm disabled:opacity-35"
+                            >
+                              +
+                            </button>
+                          </div>
+                        ) : null}
                       </li>
                     );
                   })}
