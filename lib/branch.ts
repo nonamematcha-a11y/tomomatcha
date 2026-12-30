@@ -14,3 +14,11 @@ export const BRANCH_LABEL: string = (process.env.NEXT_PUBLIC_BRANCH_LABEL ?? "")
 
 /** Nombre completo para títulos y textos: «TomoMatcha Centro» o «TomoMatcha». */
 export const BRAND_NAME: string = BRANCH_LABEL ? `TomoMatcha ${BRANCH_LABEL}` : "TomoMatcha";
+
+/**
+ * Menú lateral en amarillo Tiger, sólo en Centro (pedido de TomoMatcha,
+ * 30/12/2026): así se distingue de un vistazo en qué sucursal se está
+ * cobrando. Depende de la variable y no del nombre guardado en Ajustes, para
+ * que renombrar la sucursal no cambie el color.
+ */
+export const YELLOW_MENU: boolean = BRANCH_LABEL.toLowerCase() === "centro";
