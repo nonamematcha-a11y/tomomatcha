@@ -82,7 +82,8 @@ const MENU = YELLOW_MENU
   ? {
       surface: "bg-tiger text-ink",
       brand: "text-ink",
-      branch: "text-ink/80",
+      branch: "text-ink",
+      arrow: "text-ink/80",
       item: "text-ink/90 hover:bg-ink/10 hover:text-ink",
       itemCurrent: "text-ink",
       icon: "text-ink/75 group-hover:text-ink",
@@ -97,7 +98,8 @@ const MENU = YELLOW_MENU
   : {
       surface: "bg-ink text-paper",
       brand: "text-matcha-light",
-      branch: "text-paper/40",
+      branch: "text-paper",
+      arrow: "text-paper/40",
       item: "text-paper/75 hover:bg-white/8 hover:text-paper",
       itemCurrent: "text-paper",
       icon: "text-paper/50 group-hover:text-paper/80",
@@ -256,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Tomo<span className={MENU.brand}>Matcha</span>
             </span>
           </Link>
-          <p className={cx("mt-2.5 truncate text-[10px] font-bold uppercase tracking-[0.22em]", MENU.branch)}>
+          <p className={cx("mt-2 truncate text-base font-extrabold uppercase leading-tight tracking-[0.14em]", MENU.branch)}>
             {state.settings.branchName}
           </p>
         </div>
@@ -300,7 +302,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ) : null}
                   <span
                     aria-hidden
-                    className={cx("text-[10px] transition-transform", MENU.branch, open && "rotate-90")}
+                    className={cx("text-[10px] transition-transform", MENU.arrow, open && "rotate-90")}
                   >
                     ▶
                   </span>
