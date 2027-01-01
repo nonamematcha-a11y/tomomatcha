@@ -11,7 +11,7 @@ import {
 import { useStore } from "@/lib/store";
 import { shortDate } from "@/lib/format";
 import { realName } from "@/lib/card-token";
-import { STAMP_GOAL, stampTerms } from "@/lib/types";
+import { stampTerms } from "@/lib/card-design";
 import { StampCardFace } from "@/components/stamp-card";
 import { CardDesigner } from "@/components/modules/card-designer";
 import { CounterQrModal } from "@/components/modules/customer-quick";
@@ -83,7 +83,8 @@ export function CustomersModule() {
   const customers = state.customers;
   const totalVisits = customers.reduce((sum, c) => sum + c.visits, 0);
   const totalStamps = customers.reduce((sum, c) => sum + c.stamps, 0);
-  const rewardsReady = customers.filter((c) => c.stamps >= STAMP_GOAL).length;
+  const { goal } = state.settings.cardDesign;
+  const rewardsReady = customers.filter((c) => c.stamps >= goal).length;
 
   const q = query.trim().toLowerCase();
   const filtered = q
@@ -136,7 +137,7 @@ export function CustomersModule() {
             aria-pressed={tab === id}
             onClick={() => setTab(id)}
           >
-            {id === "clientes" ? "Clientes" : "Diseño"}
+            {id === "clientes" ? "Clientes" : "Diseño y premio"}
           </Button>
         ))}
       </div>
@@ -171,7 +172,7 @@ export function CustomersModule() {
             <Stat
               label="Premios por canjear"
               value={rewardsReady}
-              hint={`Clientes con ${STAMP_GOAL} sellos o más`}
+              hint={`Clientes con ${goal} sellos o más`}
             />
           </div>
 
@@ -224,7 +225,7 @@ export function CustomersModule() {
                             <span className="truncate text-sm font-extrabold text-ink">
                               {c.name}
                             </span>
-                            {c.stamps >= STAMP_GOAL ? <Badge tone="matcha">Premio listo</Badge> : null}
+                            {c.stamps >= goal ? <Badge tone="matcha">Premio listo</Badge> : null}
                           </span>
                           <span className="mt-1 block truncate text-xs text-muted">
                             {c.phone || c.email || "Sin contacto"} · {c.visits}{" "}

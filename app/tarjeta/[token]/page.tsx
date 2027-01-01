@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { appleWalletReady } from "@/lib/apple-wallet";
 import { loadCard, originOf } from "@/lib/card";
 import { googleWallet } from "@/lib/env";
-import { stampTerms } from "@/lib/types";
+import { stampTerms } from "@/lib/card-design";
 import { StampCardFace } from "@/components/stamp-card";
 
 /* ============================================================================

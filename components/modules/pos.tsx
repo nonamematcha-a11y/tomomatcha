@@ -24,7 +24,6 @@ import {
   EXTRA_MAX_UNITS,
   groupExtras,
   PAYMENT_META,
-  STAMP_GOAL,
   SERVICE_META,
   SWEETNESS_STEPS,
   type CartLine,
@@ -37,6 +36,7 @@ import {
   type Sweetness,
   type Temperature,
 } from "@/lib/types";
+import { isReward } from "@/lib/card-design";
 import {
   ConfirmButton,
   Button,
@@ -436,12 +436,17 @@ export function PosModule() {
   const selectedCustomer = state.customers.find((c) => c.id === customerId);
   // El premio es un solo producto en su propio ticket: así el descuento es
   // exacto y el ticket dice por qué salió en $0.
+  const { cardDesign } = state.settings;
+  const rewardName =
+    cart.length === 1 && cart[0].qty === 1
+      ? state.products.find((p) => p.id === cart[0].productId)?.name
+      : undefined;
   const canRedeem =
     SHOW_LEALTAD_UI &&
     state.flags.lealtad &&
-    (selectedCustomer?.stamps ?? 0) >= STAMP_GOAL &&
-    cart.length === 1 &&
-    cart[0].qty === 1;
+    (selectedCustomer?.stamps ?? 0) >= cardDesign.goal &&
+    rewardName !== undefined &&
+    isReward(cardDesign, rewardName);
   const redeeming = redeemAsked && canRedeem;
   const discountPct = redeeming
     ? 100
@@ -1274,9 +1279,9 @@ export function PosModule() {
                 : `${selectedCustomer.name} no suma sello: el ticket va en $0.`}
             </p>
           ) : null}
-          {selectedCustomer && selectedCustomer.stamps >= STAMP_GOAL ? (
+          {selectedCustomer && selectedCustomer.stamps >= cardDesign.goal ? (
             <div className="mt-2 rounded-2xl border-2 border-matcha-deep bg-matcha-mist px-4 py-3">
-              <p className="text-sm font-extrabold text-ink">🎁 Tiene un premio disponible</p>
+              <p className="text-sm font-extrabold text-ink">🎁 Tiene un premio: {cardDesign.rewardText}</p>
               {canRedeem ? (
                 <Button
                   variant={redeeming ? "ghost" : "matcha"}
@@ -1293,8 +1298,9 @@ export function PosModule() {
                 </Button>
               ) : (
                 <p className="mt-1 text-xs text-ink">
-                  Para usarlo, deja en el ticket solo el producto gratis. Lo demás se cobra en
-                  otro ticket.
+                  {rewardName === undefined
+                    ? "Para usarlo, deja en el ticket solo el producto gratis. Lo demás se cobra en otro ticket."
+                    : `${rewardName} no entra en el premio.`}
                 </p>
               )}
             </div>

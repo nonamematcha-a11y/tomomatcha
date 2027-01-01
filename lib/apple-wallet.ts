@@ -7,8 +7,7 @@ import path from "node:path";
 import { PKPass } from "passkit-generator";
 import { BRANCHES, CARD_NAME } from "./branch";
 import type { StampCard } from "./card";
-import { cardFace, type CardField } from "./card-design";
-import { nearbyText, stampTerms } from "./types";
+import { cardFace, nearbyText, stampTerms, type CardField } from "./card-design";
 
 /* ============================================================================
  * Tarjeta de sellos para Apple Wallet.

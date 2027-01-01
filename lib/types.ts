@@ -590,25 +590,6 @@ export function discountAmount(o: { subtotal: number; total: number; tip: number
 
 export const SWEETNESS_STEPS: Sweetness[] = [0, 25, 50, 75, 100];
 
-/** Tarjeta de sellos: uno por compra; al juntarlos, el siguiente es gratis. */
-export const STAMP_GOAL = 8;
-
-/** Lo que dice la tarjeta sobre el premio, igual en la web y en el celular. */
-export const stampTerms = (design: CardDesign): string =>
-  `Un sello por compra. Al juntar ${STAMP_GOAL}: ${design.rewardText}.`;
-
-/** «5 sellos», para «Te faltan». */
-export const stampsLeft = (stamps: number): string => {
-  const left = Math.max(0, STAMP_GOAL - stamps);
-  return `${left} ${left === 1 ? "sello" : "sellos"}`;
-};
-
-/** Lo que dice el iPhone al pasar cerca; en Android el texto lo pone Google. */
-export const nearbyText = (stamps: number, design: CardDesign): string =>
-  stamps >= STAMP_GOAL
-    ? `Estás cerca de Tomo. Tu premio te espera: ${design.rewardText}.`
-    : `Estás cerca de Tomo. Te ${STAMP_GOAL - stamps === 1 ? "falta" : "faltan"} ${stampsLeft(stamps)} para tu premio: ${design.rewardText}.`;
-
 /* --------------------------- Reglas de inventario ---------------------------- */
 
 export type StockLevel = "critico" | "resurtir" | "ok";
