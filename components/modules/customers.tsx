@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 import {
-  addPoints,
+  addStamp,
   archiveCustomer,
-  redeemReward,
   saveCustomer,
   type CustomerInput,
 } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { shortDate } from "@/lib/format";
-import { loyaltyTier } from "@/lib/types";
+import { STAMP_GOAL, stampReward } from "@/lib/types";
+import { CounterQrModal } from "@/components/modules/customer-quick";
 import { Icons } from "@/components/icons";
 import {
   AccessGate,
@@ -43,12 +43,6 @@ function initials(name: string): string {
   return `${first}${last}`.toUpperCase();
 }
 
-function tierTone(tierName: string): "ink" | "matcha" | "neutral" {
-  if (tierName === "Ceremonial") return "ink";
-  if (tierName === "Hoja") return "matcha";
-  return "neutral";
-}
-
 const EMPTY_CUSTOMER: CustomerInput = {
   name: "",
   phone: "",
@@ -61,6 +55,7 @@ export function CustomersModule() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form, setForm] = useState<CustomerInput | null>(null);
+  const [counterQrOpen, setCounterQrOpen] = useState(false);
   const [origin, setOrigin] = useState("");
 
   // La URL del QR se arma en el navegador para que funcione en cualquier
@@ -74,29 +69,15 @@ export function CustomersModule() {
     return (
       <FlagGate
         module="Clientes y lealtad"
-        detail="El programa de lealtad está apagado en Ajustes. Enciéndelo para registrar clientes, acumular puntos y usar la tarjeta digital."
+        detail="El programa de lealtad está apagado en Ajustes. Enciéndelo para registrar clientes, juntar sellos y usar la tarjeta digital."
       />
     );
   }
 
   const customers = state.customers;
-  const totalPoints = customers.reduce((sum, c) => sum + c.points, 0);
   const totalVisits = customers.reduce((sum, c) => sum + c.visits, 0);
-  const rewardCost = state.settings.rewardCost;
-
-  const tierCounts = new Map<string, number>();
-  for (const c of customers) {
-    const name = loyaltyTier(c.points).name;
-    tierCounts.set(name, (tierCounts.get(name) ?? 0) + 1);
-  }
-  let commonTier = "—";
-  let commonCount = 0;
-  tierCounts.forEach((count, name) => {
-    if (count > commonCount) {
-      commonCount = count;
-      commonTier = name;
-    }
-  });
+  const totalStamps = customers.reduce((sum, c) => sum + c.stamps, 0);
+  const rewardsReady = customers.filter((c) => c.stamps >= STAMP_GOAL).length;
 
   const q = query.trim().toLowerCase();
   const filtered = q
@@ -108,7 +89,6 @@ export function CustomersModule() {
     : customers;
 
   const selected = customers.find((c) => c.id === selectedId) ?? filtered[0];
-  const selectedTier = selected ? loyaltyTier(selected.points) : null;
   const cardUrl = selected && origin ? `${origin}/tarjeta/${selected.cardToken}` : "";
 
   const submitForm = async () => {
@@ -128,19 +108,25 @@ export function CustomersModule() {
       <PageHeader
         eyebrow="Lealtad · tarjeta digital con QR"
         title="Clientes"
-        desc={`Cada cliente suma ${state.settings.pointsPerCurrency} punto${state.settings.pointsPerCurrency === 1 ? "" : "s"} por cada peso de compra y tiene su tarjeta digital con QR escaneable.`}
+        desc={`Un sello por compra. Al juntar ${STAMP_GOAL}, el siguiente matcha es gratis.`}
         actions={
-          <Button variant="matcha" onClick={() => setForm({ ...EMPTY_CUSTOMER })}>
-            + Nuevo cliente
-          </Button>
+          <>
+            <Button variant="ghost" onClick={() => setCounterQrOpen(true)}>
+              Código del mostrador
+            </Button>
+            <Button variant="matcha" onClick={() => setForm({ ...EMPTY_CUSTOMER })}>
+              + Nuevo cliente
+            </Button>
+          </>
         }
       />
+      <CounterQrModal open={counterQrOpen} onClose={() => setCounterQrOpen(false)} />
 
       {!customers.length ? (
         <EmptyState
           emoji="🪪"
           title="Todavía no hay clientes"
-          desc="Registra al primero desde aquí o directo en la caja al cobrar. Cada uno recibe su tarjeta con QR para acumular puntos."
+          desc="Muéstrales el código del mostrador: lo escanean, agregan su tarjeta y quedan registrados en su primera compra."
           action={
             <Button variant="matcha" onClick={() => setForm({ ...EMPTY_CUSTOMER })}>
               Registrar cliente
@@ -155,25 +141,16 @@ export function CustomersModule() {
               value={customers.length}
               hint="Programa de lealtad activo"
             />
-            <Stat
-              label="Puntos en circulación"
-              value={totalPoints.toLocaleString("es-MX")}
-              hint={`Canje desde ${rewardCost.toLocaleString("es-MX")} pts`}
-              tone="matcha"
-            />
+            <Stat label="Sellos en circulación" value={totalStamps} tone="matcha" />
             <Stat
               label="Visitas acumuladas"
               value={totalVisits.toLocaleString("es-MX")}
               hint="Compras con cliente identificado"
             />
             <Stat
-              label="Nivel más común"
-              value={commonTier}
-              hint={
-                commonCount
-                  ? `${commonCount} de ${customers.length} clientes`
-                  : "Sin clientes"
-              }
+              label="Premios por canjear"
+              value={rewardsReady}
+              hint={`Clientes con ${STAMP_GOAL} sellos o más`}
             />
           </div>
 
@@ -200,7 +177,6 @@ export function CustomersModule() {
               {filtered.length ? (
                 <div className="space-y-2.5">
                   {filtered.map((c, i) => {
-                    const tier = loyaltyTier(c.points);
                     const isSelected = selected?.id === c.id;
                     return (
                       <button
@@ -227,7 +203,7 @@ export function CustomersModule() {
                             <span className="truncate text-sm font-extrabold text-ink">
                               {c.name}
                             </span>
-                            <Badge tone={tierTone(tier.name)}>{tier.name}</Badge>
+                            {c.stamps >= STAMP_GOAL ? <Badge tone="matcha">Premio listo</Badge> : null}
                           </span>
                           <span className="mt-1 block truncate text-xs text-muted">
                             {c.phone || c.email || "Sin contacto"} · {c.visits}{" "}
@@ -237,10 +213,10 @@ export function CustomersModule() {
                         </span>
                         <span className="shrink-0 text-right">
                           <span className="display block text-xl text-ink">
-                            {c.points.toLocaleString("es-MX")}
+                            {c.stamps}
                           </span>
                           <span className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted">
-                            pts
+                            {c.stamps === 1 ? "sello" : "sellos"}
                           </span>
                         </span>
                       </button>
@@ -263,7 +239,7 @@ export function CustomersModule() {
 
             {/* --------------------------- Panel derecho --------------------------- */}
             <div className="space-y-5 self-start lg:sticky lg:top-24">
-              {selected && selectedTier ? (
+              {selected ? (
                 <>
                   <div className="relative overflow-hidden rounded-xl3 bg-ink p-6 text-paper shadow-lift">
                     <div
@@ -275,42 +251,17 @@ export function CustomersModule() {
                         {state.settings.businessName} · Lealtad
                       </p>
                       <p className="display mt-2 text-2xl">{selected.name}</p>
-                      <div className="mt-3 flex items-end justify-between gap-3">
-                        <p>
-                          <span className="display text-4xl">
-                            {selected.points.toLocaleString("es-MX")}
-                          </span>{" "}
-                          <span className="text-sm text-paper/70">puntos</span>
-                        </p>
-                        <Badge
-                          tone={tierTone(selectedTier.name)}
-                          className="ring-1 ring-paper/25"
-                        >
-                          {selectedTier.name}
-                        </Badge>
-                      </div>
-
-                      {selectedTier.next !== null ? (
-                        <div className="mt-4">
-                          <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
-                            <div
-                              className="h-full rounded-full bg-matcha-light"
-                              style={{
-                                width: `${Math.min((selected.points / selectedTier.next) * 100, 100)}%`,
-                              }}
-                            />
-                          </div>
-                          <p className="mt-1.5 text-xs text-paper/70">
-                            Le faltan{" "}
-                            {(selectedTier.next - selected.points).toLocaleString(
-                              "es-MX",
-                            )}{" "}
-                            pts para nivel {loyaltyTier(selectedTier.next).name}
-                          </p>
-                        </div>
-                      ) : (
-                        <p className="mt-4 text-xs text-paper/70">Nivel máximo 🌿</p>
-                      )}
+                      <p className="mt-3">
+                        <span className="display text-4xl">{selected.stamps}</span>{" "}
+                        <span className="text-sm text-paper/70">de {STAMP_GOAL} sellos</span>
+                      </p>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/wallet/apple-${Math.min(selected.stamps, STAMP_GOAL)}.png`}
+                        alt=""
+                        className="mt-3 w-full"
+                      />
+                      <p className="mt-2 text-xs text-paper/70">{stampReward(selected.stamps)}</p>
 
                       <div className="mt-5 flex justify-center rounded-xl2 bg-white p-3">
                         {cardUrl ? (
@@ -324,7 +275,7 @@ export function CustomersModule() {
                         )}
                       </div>
                       <p className="mt-2.5 text-center text-[10px] leading-4 text-paper/60">
-                        Al escanearlo se abre la tarjeta del cliente con sus puntos
+                        Al escanearlo se abre la tarjeta del cliente con sus sellos
                       </p>
                     </div>
                   </div>
@@ -336,45 +287,18 @@ export function CustomersModule() {
                         variant="matcha"
                         disabled={busy}
                         onClick={() =>
-                          void submit(
-                            () =>
-                              addPoints(selected.id, 50, "Cortesía en barra"),
-                            {
-                              title: "Puntos agregados",
-                              detail: `+50 pts a ${selected.name}`,
-                            },
-                          )
+                          void submit(() => addStamp(selected.id), {
+                            title: "Sello agregado",
+                            detail: `+1 a ${selected.name}`,
+                          })
                         }
                       >
-                        Sumar 50 pts (cortesía)
+                        Sumar 1 sello (cortesía)
                       </Button>
-                      <Button
-                        variant="ghost"
-                        disabled={busy || selected.points < rewardCost}
-                        onClick={() =>
-                          void submit(
-                            () =>
-                              redeemReward(
-                                selected.id,
-                                rewardCost,
-                                `Bebida de cortesía para ${selected.name}`,
-                              ),
-                            {
-                              title: "Recompensa canjeada",
-                              detail: `−${rewardCost} pts a ${selected.name}`,
-                            },
-                          )
-                        }
-                      >
-                        Canjear bebida · {rewardCost} pts
-                      </Button>
-                      {selected.points < rewardCost ? (
-                        <p className="text-xs text-muted">
-                          Le faltan{" "}
-                          {(rewardCost - selected.points).toLocaleString("es-MX")}{" "}
-                          pts para canjear su bebida.
-                        </p>
-                      ) : null}
+                      <p className="text-xs text-muted">
+                        El premio se canjea en la caja: elige al cliente, deja en el ticket solo el
+                        producto gratis y toca «Usar premio».
+                      </p>
                     </div>
 
                     <div className="mt-4 space-y-1 border-t border-line pt-4 text-xs text-muted">

@@ -3,15 +3,16 @@ import "server-only";
 import { createSign } from "node:crypto";
 import { appUrl, googleWallet } from "./env";
 import { BRAND_NAME } from "./branch";
-import { db, isSupabaseConfigured } from "./supabase";
+import type { StampCard } from "./card";
+import { STAMP_GOAL, stampReward } from "./types";
 
 /* ============================================================================
  * Tarjeta de lealtad en Google Wallet.
  *
- * La tarjeta del teléfono es una copia: los puntos viven en `customers` y aquí
- * sólo se reflejan. Por eso nada de esto puede frenar una venta; si Google no
- * responde se anota en el registro y la tarjeta se pone al día con el siguiente
- * movimiento del cliente.
+ * La tarjeta del teléfono es una copia: los sellos se cuentan en la base y
+ * aquí sólo se reflejan. Por eso nada de esto puede frenar una venta; si Google
+ * no responde se anota en el registro y la tarjeta se pone al día con el
+ * siguiente movimiento del cliente.
  *
  * Cada sucursal usa su propia clase (GOOGLE_WALLET_CLASS) porque cada una tiene
  * su base y sus clientes, aunque compartan la misma cuenta de emisor.
@@ -22,13 +23,6 @@ import { db, isSupabaseConfigured } from "./supabase";
 
 const API = "https://walletobjects.googleapis.com/walletobjects/v1";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-
-interface WalletCustomer {
-  name: string;
-  points: number;
-  card_token: string;
-  active: boolean;
-}
 
 function signJwt(claims: object): string {
   const part = (value: object) =>
@@ -90,38 +84,57 @@ async function upsert(
 const classId = () => `${googleWallet.issuerId}.${googleWallet.classSuffix}`;
 const objectId = (cardToken: string) => `${classId()}-${cardToken}`;
 
-const balance = (customer: WalletCustomer) => ({
-  state: customer.active ? "ACTIVE" : "INACTIVE",
-  loyaltyPoints: { label: "Puntos", balance: { int: customer.points } },
+const image = (file: string, alt: string) => ({
+  sourceUri: { uri: `${appUrl}/wallet/${file}` },
+  contentDescription: { defaultValue: { language: "es", value: alt } },
 });
 
-/** Deja la tarjeta lista en Google y devuelve el enlace para guardarla. */
-export async function googleWalletSaveUrl(
-  customer: WalletCustomer,
-  cardUrl: string,
-): Promise<string> {
-  const token = await accessToken();
-  await upsert(token, "loyaltyClass", {
-    id: classId(),
-    issuerName: BRAND_NAME,
-    programName: "Lealtad",
-    programLogo: {
-      sourceUri: { uri: `${appUrl}/brand/tm-logo.png` },
-      contentDescription: { defaultValue: { language: "es", value: BRAND_NAME } },
-    },
-    hexBackgroundColor: "#231c16",
-    countryCode: "MX",
-    reviewStatus: "UNDER_REVIEW",
-  } as { id: string });
-  await upsert(token, "loyaltyObject", {
-    id: objectId(customer.card_token),
-    classId: classId(),
-    accountName: customer.name,
-    accountId: customer.card_token.slice(-6).toUpperCase(),
-    barcode: { type: "QR_CODE", value: cardUrl },
-    ...balance(customer),
-  } as { id: string });
+const stampFields = (stamps: number) => ({
+  loyaltyPoints: {
+    label: "Sellos",
+    balance: { string: `${Math.min(stamps, STAMP_GOAL)} de ${STAMP_GOAL}` },
+  },
+  secondaryLoyaltyPoints: { label: "Premio", balance: { string: stampReward(stamps) } },
+  heroImage: image(`google-${Math.min(stamps, STAMP_GOAL)}.png`, "Tus sellos"),
+});
 
+/** La clase es una por sucursal: basta con dejarla al día una vez por arranque. */
+let classReady: Promise<void> | null = null;
+function ensureClass(): Promise<void> {
+  classReady ??= accessToken()
+    .then((token) =>
+      upsert(token, "loyaltyClass", {
+        id: classId(),
+        issuerName: BRAND_NAME,
+        programName: BRAND_NAME,
+        programLogo: image("logo.png", BRAND_NAME),
+        hexBackgroundColor: "#231c16",
+        countryCode: "MX",
+        reviewStatus: "UNDER_REVIEW",
+        textModulesData: [
+          {
+            id: "terminos",
+            header: "Cómo funciona",
+            body: `Un sello por compra. Al juntar ${STAMP_GOAL}, tu siguiente matcha es gratis.`,
+          },
+        ],
+      } as { id: string }),
+    )
+    .catch((error) => {
+      classReady = null;
+      throw error;
+    });
+  return classReady;
+}
+
+/**
+ * Enlace para guardar la tarjeta.
+ *
+ * La tarjeta va completa dentro del enlace firmado: Google la crea sólo si el
+ * cliente la guarda, así que abrir el enlace mil veces no crea mil tarjetas.
+ */
+export async function googleWalletSaveUrl(card: StampCard, cardUrl: string): Promise<string> {
+  await ensureClass();
   const jwt = signJwt({
     iss: googleWallet.clientEmail,
     aud: "google",
@@ -129,45 +142,37 @@ export async function googleWalletSaveUrl(
     iat: Math.floor(Date.now() / 1000),
     origins: [],
     payload: {
-      loyaltyObjects: [{ id: objectId(customer.card_token), classId: classId() }],
+      loyaltyObjects: [
+        {
+          id: objectId(card.token),
+          classId: classId(),
+          state: "ACTIVE",
+          accountId: card.token.slice(-4).toUpperCase(),
+          ...(card.name ? { accountName: card.name } : {}),
+          barcode: { type: "QR_CODE", value: cardUrl },
+          ...stampFields(card.stamps),
+        },
+      ],
     },
   });
   return `https://pay.google.com/gp/v/save/${jwt}`;
 }
 
-/**
- * Pone al día las tarjetas de los clientes que acaban de cambiar.
- *
- * Busca por `updated_at` en vez de recibir al cliente porque los puntos se
- * mueven desde muchos lados (cobro, canje, cancelar, editar o borrar un
- * ticket) y varios lo hacen dentro de Postgres. Nunca lanza.
- */
-export async function syncGoogleWallet(): Promise<void> {
-  if (!googleWallet.ok || !isSupabaseConfigured()) return;
-  try {
-    const { data, error } = await db()
-      .from("customers")
-      .select("name, points, card_token, active")
-      .gt("updated_at", new Date(Date.now() - 2 * 60_000).toISOString());
-    if (error) throw new Error(error.message);
-    if (!data.length) return;
-
-    const token = await accessToken();
-    await Promise.all(
-      data.map(async (customer) => {
-        const response = await call(
-          token,
-          "PATCH",
-          `loyaltyObject/${objectId(customer.card_token)}`,
-          { ...balance(customer), notifyPreference: "NOTIFY_ON_UPDATE" },
-        );
-        // 404: ese cliente no ha guardado su tarjeta en Google Wallet.
-        if (!response.ok && response.status !== 404) {
-          console.error("Google Wallet, puntos:", response.status, await response.text());
-        }
-      }),
-    );
-  } catch (error) {
-    console.error("Google Wallet, sincronización:", error);
-  }
+/** Cambia los sellos de las tarjetas ya guardadas y le avisa a cada cliente. */
+export async function pushGoogleWallet(cards: (StampCard & { active: boolean })[]): Promise<void> {
+  const token = await accessToken();
+  await Promise.all(
+    cards.map(async (card) => {
+      const response = await call(token, "PATCH", `loyaltyObject/${objectId(card.token)}`, {
+        state: card.active ? "ACTIVE" : "INACTIVE",
+        ...(card.name ? { accountName: card.name } : {}),
+        ...stampFields(card.stamps),
+        notifyPreference: "NOTIFY_ON_UPDATE",
+      });
+      // 404: ese cliente no ha guardado su tarjeta en Google Wallet.
+      if (!response.ok && response.status !== 404) {
+        console.error("Google Wallet, sellos:", response.status, await response.text());
+      }
+    }),
+  );
 }

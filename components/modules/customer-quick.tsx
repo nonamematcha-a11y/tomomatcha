@@ -78,7 +78,7 @@ export function NewCustomerModal({
           />
         </Field>
         <p className="text-xs text-muted">
-          Al guardar, el cliente queda puesto en esta venta y suma sus puntos al cobrar.
+          Al guardar, el cliente queda puesto en esta venta y suma su sello al cobrar.
         </p>
         <div className="flex gap-2">
           <Button variant="ghost" className="flex-1" onClick={onClose}>
@@ -93,6 +93,38 @@ export function NewCustomerModal({
             Guardar
           </Button>
         </div>
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * El código del mostrador: el cliente lo escanea y agrega su tarjeta solo, sin
+ * dar datos. Es el mismo para todos, así que también se puede imprimir.
+ */
+export function CounterQrModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  return (
+    <Modal open={open} onClose={onClose} title="Agregar tarjeta">
+      <div className="flex flex-col items-center space-y-4 text-center">
+        {origin ? (
+          <QrCode
+            value={`${origin}/tarjeta/nueva`}
+            alt="Código QR para agregar la tarjeta de sellos"
+            className="w-60 max-w-full"
+          />
+        ) : null}
+        <p className="text-sm text-muted">
+          El cliente lo escanea con la cámara de su celular y agrega su tarjeta. Después toca
+          «📷 Escanear» y lee la tarjeta para darle su sello.
+        </p>
+        <Button variant="ghost" className="w-full" onClick={onClose}>
+          Listo
+        </Button>
       </div>
     </Modal>
   );
@@ -115,7 +147,7 @@ export function CardShareModal({
   if (!customer || !origin) return null;
   const url = cardUrl(origin, customer.cardToken);
   const firstName = customer.name.trim().split(/\s+/)[0] ?? customer.name;
-  const text = `Hola ${firstName}, esta es tu tarjeta de lealtad de ${businessName}: ${url}\nMuéstrala en la caja en cada visita para sumar tus puntos.`;
+  const text = `Hola ${firstName}, esta es tu tarjeta de lealtad de ${businessName}: ${url}\nMuéstrala en la caja en cada visita para juntar tus sellos.`;
   const wa = `https://wa.me/${whatsappNumber(customer.phone)}?text=${encodeURIComponent(text)}`;
 
   return (

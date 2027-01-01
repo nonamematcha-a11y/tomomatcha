@@ -185,14 +185,14 @@ function toMilk(row: MilkOptionRow): MilkOption {
   };
 }
 
-function toCustomer(row: CustomerRow): Customer {
+function toCustomer(row: CustomerRow, stamps: number): Customer {
   return {
     id: row.id,
     name: row.name,
     phone: row.phone ?? "",
     email: row.email ?? "",
     notes: row.notes ?? "",
-    points: row.points,
+    stamps,
     visits: row.visits,
     cardToken: row.card_token,
     since: row.since,
@@ -334,7 +334,6 @@ function toOrder(row: OrderRow, items: OrderItem[]): Order {
     deliveredAt: row.delivered_at ?? undefined,
     customerId: row.customer_id ?? undefined,
     customerName: row.customer_name ?? undefined,
-    pointsEarned: row.points_earned ?? undefined,
     createdByName: row.created_by_name ?? undefined,
   };
 }
@@ -529,6 +528,7 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     categories,
     products,
     customers,
+    stamps,
     orders,
     cashCloses,
     preparedItems,
@@ -556,6 +556,12 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     supabase
       .from("customers")
       .select("*")
+      .eq("active", true)
+      .order("last_visit", { ascending: false, nullsFirst: false })
+      .limit(CUSTOMER_LIMIT),
+    supabase
+      .from("customer_stamps")
+      .select("customer_id, stamps")
       .eq("active", true)
       .order("last_visit", { ascending: false, nullsFirst: false })
       .limit(CUSTOMER_LIMIT),
@@ -617,6 +623,9 @@ export async function loadAppState(me: Staff): Promise<AppState> {
   if (customers.error) {
     throw new Error(`No se pudieron leer los clientes: ${customers.error.message}`);
   }
+  // Los sellos no pueden tirar la caja: si fallan, se cobra igual y salen en 0.
+  if (stamps.error) console.error("Sellos, leer:", stamps.error.message);
+  const stampsOf = new Map((stamps.data ?? []).map((s) => [s.customer_id, s.stamps]));
   if (cashCloses.error) {
     throw new Error(`No se pudieron leer los cortes: ${cashCloses.error.message}`);
   }
@@ -696,7 +705,9 @@ export async function loadAppState(me: Staff): Promise<AppState> {
     milks: ((milks.data ?? []) as MilkOptionRow[]).map(toMilk),
     extras,
     orders,
-    customers: ((customers.data ?? []) as CustomerRow[]).map(toCustomer),
+    customers: ((customers.data ?? []) as CustomerRow[]).map((row) =>
+      toCustomer(row, stampsOf.get(row.id) ?? 0),
+    ),
     preparedItems: ((preparedItems.data ?? []) as PreparedItemRow[]).map(
       toPreparedItem,
     ),

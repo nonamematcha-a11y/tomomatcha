@@ -296,7 +296,7 @@ export function NumberInput({
 > & {
   value: number | null | undefined;
   onValueChange: (value: number | null) => void;
-  /** `true` para cantidades sin decimales (puntos, número de reseñas). */
+  /** `true` para cantidades sin decimales (número de reseñas). */
   integer?: boolean;
 }) {
   // El cero arranca en blanco: el marcador de posición ya dice que vale 0, y

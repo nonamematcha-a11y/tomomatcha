@@ -2,22 +2,24 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
-import { db, isSupabaseConfigured } from "@/lib/supabase";
-import { loyaltyTier } from "@/lib/types";
-import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
+import { appleWalletReady } from "@/lib/apple-wallet";
+import { BRAND_NAME } from "@/lib/branch";
+import { loadCard, originOf } from "@/lib/card";
 import { googleWallet } from "@/lib/env";
+import { STAMP_GOAL, stampReward } from "@/lib/types";
 
 /* ============================================================================
- * Tarjeta de lealtad del cliente · página pública.
+ * Tarjeta de sellos del cliente · página pública.
  *
- * Es lo que abre el cliente en su teléfono al escanear el QR de su tarjeta. Se
- * llega por un token aleatorio de 24 caracteres, no por el id del cliente, y
- * sólo muestra lo suyo: nombre, puntos y nivel. Nunca teléfono ni correo, y no
- * hay forma de listar clientes desde aquí.
+ * Es lo que abre el cliente en su teléfono cuando no puede, o no quiere,
+ * guardarla en Google o Apple Wallet. Se llega por un código aleatorio de 24
+ * caracteres, no por el id del cliente, y sólo muestra lo suyo: nombre y
+ * sellos. Nunca teléfono ni correo, y no hay forma de listar clientes desde
+ * aquí.
  *
  * Trae su propio QR (la dirección de esta misma tarjeta) para que en la caja
- * se escanee con «📷 Escanear» y se elija al cliente sin buscarlo. Se dibuja
- * aquí en el servidor porque /api/qr pide sesión y esta página es pública.
+ * se escanee con «📷 Escanear». Se dibuja aquí en el servidor porque /api/qr
+ * pide sesión y esta página es pública.
  * ========================================================================== */
 
 export const dynamic = "force-dynamic";
@@ -27,7 +29,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const TOKEN_RE = /^[a-f0-9]{16,64}$/i;
+const BUTTON =
+  "focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-full bg-black px-5 py-3 text-sm font-bold text-white";
 
 export default async function Page({
   params,
@@ -38,43 +41,14 @@ export default async function Page({
 }) {
   const { token } = await params;
   const walletFailed = (await searchParams).wallet === "error";
-
-  // La tarjeta pública está oculta mientras el módulo de lealtad no se muestre.
-  if (!SHOW_LEALTAD_UI) notFound();
-
-  if (!TOKEN_RE.test(token) || !isSupabaseConfigured()) notFound();
-
-  const supabase = db();
-
-  const [customer, settings] = await Promise.all([
-    supabase
-      .from("customers")
-      .select("name, points, visits, since")
-      .eq("card_token", token)
-      .eq("active", true)
-      .maybeSingle(),
-    supabase
-      .from("settings")
-      .select("business_name, branch_name, reward_cost, flag_lealtad")
-      .eq("id", 1)
-      .maybeSingle(),
-  ]);
-
-  if (customer.error || !customer.data) notFound();
-  if (settings.data && !settings.data.flag_lealtad) notFound();
-
-  const { name, points, visits } = customer.data;
-  const tier = loyaltyTier(points);
-  const rewardCost = settings.data?.reward_cost ?? 500;
-  const business = settings.data?.business_name ?? "TomoMatcha";
-  const firstName = name.trim().split(/\s+/)[0] ?? name;
-  const missingForReward = Math.max(0, rewardCost - points);
+  const card = await loadCard(token);
+  if (!card) notFound();
 
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  const cardUrl = host ? `${proto}://${host}/tarjeta/${token}` : token;
-  const qrSvg = await QRCode.toString(cardUrl, {
+  const agent = h.get("user-agent") ?? "";
+  const stamps = Math.min(card.stamps, STAMP_GOAL);
+  const firstName = card.name?.trim().split(/\s+/)[0];
+  const qrSvg = await QRCode.toString(`${originOf(h)}/tarjeta/${token}`, {
     type: "svg",
     errorCorrectionLevel: "M",
     margin: 1,
@@ -84,53 +58,28 @@ export default async function Page({
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper px-5 py-12">
       <div className="w-full max-w-sm">
-        <div className="relative overflow-hidden rounded-xl3 bg-ink p-7 text-paper shadow-lift">
-          <div
-            aria-hidden
-            className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-matcha-deep/40 blur-2xl"
-          />
-          <div className="relative">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-matcha-light">
-              {business} · Lealtad
-            </p>
-            <p className="display mt-2 text-3xl">{firstName}</p>
-
-            <p className="mt-5">
-              <span className="display text-5xl">
-                {points.toLocaleString("es-MX")}
-              </span>{" "}
-              <span className="text-sm text-paper/70">puntos</span>
-            </p>
-
-            <div className="mt-4 flex items-center gap-2">
-              <span className="rounded-full bg-matcha-light px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-ink">
-                Nivel {tier.name}
+        <section className="overflow-hidden rounded-xl3 bg-ink text-paper shadow-lift">
+          <div className="flex items-center justify-between gap-3 p-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/wallet/apple-logo.png" alt={BRAND_NAME} className="h-10 w-auto" />
+            <p className="text-right">
+              <span className="block text-xs text-paper/70">{firstName ?? "Sellos"}</span>
+              <span className="display text-2xl">
+                {stamps} de {STAMP_GOAL}
               </span>
-              <span className="text-xs text-paper/60">
-                {visits} {visits === 1 ? "visita" : "visitas"}
-              </span>
-            </div>
-
-            {tier.next !== null ? (
-              <div className="mt-5">
-                <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
-                  <div
-                    className="h-full rounded-full bg-matcha-light"
-                    style={{
-                      width: `${Math.min((points / tier.next) * 100, 100)}%`,
-                    }}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-paper/70">
-                  Te faltan {(tier.next - points).toLocaleString("es-MX")} puntos
-                  para el nivel {loyaltyTier(tier.next).name}.
-                </p>
-              </div>
-            ) : (
-              <p className="mt-5 text-xs text-paper/70">Nivel máximo 🌿</p>
-            )}
+            </p>
           </div>
-        </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/wallet/apple-${stamps}.png`}
+            alt={`${stamps} de ${STAMP_GOAL} sellos`}
+            className="w-full"
+          />
+          <p className="p-5">
+            <span className="block text-xs text-paper/70">Premio</span>
+            <span className="font-bold">{stampReward(card.stamps)}</span>
+          </p>
+        </section>
 
         <div className="card mt-4 flex flex-col items-center p-5 text-center">
           <div
@@ -139,42 +88,33 @@ export default async function Page({
             aria-label="Código QR de tu tarjeta"
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
-          <p className="mt-3 text-xs text-muted">
-            Muestra este código en la caja para sumar tus puntos.
+          <p className="mt-3 text-sm text-muted">
+            Muestra este código en la caja. Un sello por compra; al juntar {STAMP_GOAL}, tu
+            siguiente matcha es gratis.
           </p>
-          {/* shortcut: botón propio, cambiar por el distintivo oficial de Google antes de producción. */}
-          {googleWallet.ok && (
-            <a
-              href={`/tarjeta/${token}/google`}
-              className="focus-ring mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-black px-5 py-3 text-sm font-bold text-white"
-            >
-              Guardar en Google Wallet
-            </a>
-          )}
-          {walletFailed && (
+          <div className="mt-4 w-full space-y-3 empty:hidden">
+            {/* shortcut: botones propios, cambiar por los distintivos oficiales al publicar. */}
+            {googleWallet.ok && !/iPhone|iPad/i.test(agent) ? (
+              <a href={`/tarjeta/${token}/google`} className={BUTTON}>
+                Guardar en Google Wallet
+              </a>
+            ) : null}
+            {appleWalletReady() && !/Android/i.test(agent) ? (
+              <a href={`/tarjeta/${token}/apple`} className={BUTTON}>
+                Agregar a Apple Wallet
+              </a>
+            ) : null}
+          </div>
+          {walletFailed ? (
             <p role="alert" className="mt-3 text-xs font-bold text-danger">
-              No se pudo abrir Google Wallet. Inténtalo otra vez en un momento.
+              No se pudo abrir la cartera de tu celular. Inténtalo otra vez en un momento.
             </p>
-          )}
+          ) : null}
         </div>
 
-        <div className="card mt-4 p-5 text-sm leading-6 text-muted">
-          {missingForReward === 0 ? (
-            <p className="font-bold text-matcha-deep">
-              ¡Ya puedes canjear una bebida! Muestra esta tarjeta en barra.
-            </p>
-          ) : (
-            <p>
-              Con <strong>{rewardCost.toLocaleString("es-MX")} puntos</strong>{" "}
-              canjeas una bebida. Te faltan{" "}
-              <strong>{missingForReward.toLocaleString("es-MX")}</strong>.
-            </p>
-          )}
-          <p className="mt-3 text-xs">
-            Muestra esta pantalla en la barra para acumular puntos en tu próxima
-            compra.
-          </p>
-        </div>
+        <p className="mt-4 text-center text-xs text-muted">
+          Para volver a abrirla, escanea otra vez el código del mostrador con este celular.
+        </p>
       </div>
     </main>
   );

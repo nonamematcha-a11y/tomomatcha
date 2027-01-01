@@ -208,11 +208,6 @@ function OrderCard({ order }: { order: Order }) {
         </p>
         <div className="flex items-center gap-2">
           <Badge tone="neutral">{PAYMENT_META[order.payment].short}</Badge>
-          {order.pointsEarned ? (
-            <span className="text-[11px] font-extrabold text-matcha-deep">
-              +{order.pointsEarned} pts
-            </span>
-          ) : null}
         </div>
       </div>
 
@@ -260,13 +255,13 @@ function OrderCard({ order }: { order: Order }) {
             <ConfirmButton
               label="Cancelar ticket"
               confirmLabel="Sí, cancelar"
-              question="Se devuelven insumos y puntos."
+              question="Se devuelven insumos y sellos."
               disabled={busy}
               onConfirm={() =>
                 void submit(() => cancelOrder(order.id), {
                   title: `Ticket #${order.folio} cancelado`,
                   detail: (data) =>
-                    recountNotice(data.recounted) ?? "Se devolvieron los insumos y los puntos.",
+                    recountNotice(data.recounted) ?? "Se devolvieron los insumos y los sellos.",
                 })
               }
             />
@@ -291,7 +286,7 @@ function OrderCard({ order }: { order: Order }) {
                   recountNotice(data.recounted) ??
                   (order.status === "cancelado"
                     ? "Se eliminó del histórico."
-                    : "Se devolvieron insumos y puntos, y se eliminó del histórico."),
+                    : "Se devolvieron insumos y sellos, y se eliminó del histórico."),
               })
             }
           />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { checkout } from "@/lib/actions";
+import { claimCard, checkout } from "@/lib/actions";
 import {
   ShiftChip,
   ShiftCloseModal,
@@ -10,14 +10,15 @@ import {
 } from "@/components/modules/shift";
 import { useDerived, useStore } from "@/lib/store";
 import { money } from "@/lib/format";
+import { CARD_TOKEN_RE } from "@/lib/card-token";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { cardTokenFromQr, QrScannerModal } from "@/components/qr-scanner";
-import { CardShareModal, NewCustomerModal } from "@/components/modules/customer-quick";
+import { CardShareModal, CounterQrModal, NewCustomerModal } from "@/components/modules/customer-quick";
 import {
   EXTRA_MAX_UNITS,
   groupExtras,
   PAYMENT_META,
-  pointsFor,
+  STAMP_GOAL,
   SERVICE_META,
   SWEETNESS_STEPS,
   type CartLine,
@@ -160,6 +161,8 @@ export function PosModule() {
   const [scanOpen, setScanOpen] = useState(false);
   const [scanMsg, setScanMsg] = useState<string | null>(null);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
+  const [counterQrOpen, setCounterQrOpen] = useState(false);
+  const [redeemAsked, setRedeemAsked] = useState(false);
   const [shareCard, setShareCard] = useState<{
     name: string;
     phone: string;
@@ -169,6 +172,7 @@ export function PosModule() {
   // Al elegir, escanear o registrar a un cliente, su nombre pasa a «¿A nombre
   // de?» para que en barra lo llamen sin escribirlo. Se puede corregir.
   const pickCustomer = (id: string) => {
+    setRedeemAsked(false);
     const prev = state.customers.find((x) => x.id === customerId);
     setCustomerId(id);
     setScanMsg(null);
@@ -418,7 +422,19 @@ export function PosModule() {
   const discountTyped = discountCustomPct.trim() !== "";
   const typedDiscount = Number(discountCustomPct) || 0;
   const discountOverflow = discountTyped && typedDiscount > 100;
-  const discountPct = discountTyped
+  const selectedCustomer = state.customers.find((c) => c.id === customerId);
+  // El premio es un solo producto en su propio ticket: así el descuento es
+  // exacto y el ticket dice por qué salió en $0.
+  const canRedeem =
+    SHOW_LEALTAD_UI &&
+    state.flags.lealtad &&
+    (selectedCustomer?.stamps ?? 0) >= STAMP_GOAL &&
+    cart.length === 1 &&
+    cart[0].qty === 1;
+  const redeeming = redeemAsked && canRedeem;
+  const discountPct = redeeming
+    ? 100
+    : discountTyped
     ? Math.min(Math.max(typedDiscount, 0), 100)
     : promoPct;
   const consumo = Math.round(subtotal * (1 - discountPct / 100) * 100) / 100;
@@ -437,10 +453,11 @@ export function PosModule() {
 
   const total = Math.round((consumo + tip) * 100) / 100;
   const itemCount = cart.reduce((n, l) => n + l.qty, 0);
-  const discountLabel = discountTyped
+  const discountLabel = redeeming
+    ? "Premio de lealtad"
+    : discountTyped
     ? `Descuento ${pctLabel(discountPct)}%`
     : PROMOS.find((p) => p.pct === promoPct)?.label;
-  const selectedCustomer = state.customers.find((c) => c.id === customerId);
 
   // Mercado Pago ya no se ofrece en el cobro; si quedara elegido, vale efectivo.
   const activePayment: PaymentMethod =
@@ -597,6 +614,31 @@ export function PosModule() {
   const canCharge =
     cart.length > 0 && !cashClosedToday && cashOk && splitOk && !tipOverflow && !busy;
 
+  // La primera vez que se escanea una tarjeta, aquí nace el cliente.
+  const scanCard = async (text: string) => {
+    const token = cardTokenFromQr(text);
+    const found = token ? state.customers.find((c) => c.cardToken === token) : undefined;
+    if (found) return pickCustomer(found.id);
+    if (!token || !CARD_TOKEN_RE.test(token)) {
+      setScanMsg("Ese código no es una tarjeta de cliente de este negocio.");
+      return;
+    }
+    // Cada sucursal lleva sus propios sellos, en su propio dominio.
+    if (!text.trim().startsWith(`${window.location.origin}/`)) {
+      setScanMsg("Esa tarjeta es de otra sucursal; aquí no suma sellos.");
+      return;
+    }
+    const claimed = await submit(() => claimCard(token, pickupName.trim() || undefined), {
+      title: "Tarjeta registrada",
+      detail: "El sello se suma al cobrar.",
+    });
+    if (claimed) {
+      setRedeemAsked(false);
+      setCustomerId(claimed.id);
+      setScanMsg(null);
+    }
+  };
+
   const handleCheckout = async () => {
     if (!canCharge) return;
     const chargedTotal = total;
@@ -619,6 +661,7 @@ export function PosModule() {
             SHOW_LEALTAD_UI && state.flags.lealtad && customerId
               ? customerId
               : undefined,
+          redeem: redeeming || undefined,
           cashReceived:
             paysCash && cashReceived !== "" ? received : undefined,
           cardAmount: pay === "mixto" ? cardAmount : undefined,
@@ -641,6 +684,7 @@ export function PosModule() {
     setPromoPct(0);
     setDiscountCustomPct("");
     setCustomerId("");
+    setRedeemAsked(false);
     setScanMsg(null);
     setPayment("efectivo");
     setServiceMode("llevar");
@@ -1168,9 +1212,8 @@ export function PosModule() {
       {SHOW_LEALTAD_UI && state.flags.lealtad ? (
         <div className="border-t border-line pt-4">
           <p className="eyebrow">Cliente</p>
-          {state.customers.length ? (
-            <>
-              <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex gap-2">
+            {state.customers.length ? (
               <select
                 aria-label="Cliente de lealtad"
                 value={customerId}
@@ -1180,72 +1223,76 @@ export function PosModule() {
                 <option value="">Venta al público</option>
                 {state.customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} · {c.points} pts
+                    {c.name} · {c.stamps} {c.stamps === 1 ? "sello" : "sellos"}
                   </option>
                 ))}
               </select>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => {
-                    setScanMsg(null);
-                    setScanOpen(true);
-                  }}
-                >
-                  📷 Escanear
-                </Button>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-2"
-                onClick={() => setNewCustomerOpen(true)}
-              >
-                + Nuevo cliente
-              </Button>
-              <QrScannerModal
-                open={scanOpen}
-                onClose={() => setScanOpen(false)}
-                onResult={(text) => {
-                  setScanOpen(false);
-                  const token = cardTokenFromQr(text);
-                  const found = token
-                    ? state.customers.find((c) => c.cardToken === token)
-                    : undefined;
-                  if (found) {
-                    pickCustomer(found.id);
-                  } else {
-                    setScanMsg("Ese código no es una tarjeta de cliente de este negocio.");
-                  }
-                }}
-              />
-              {scanMsg ? (
-                <p className="mt-1.5 text-xs font-extrabold text-danger">{scanMsg}</p>
-              ) : null}
-              {selectedCustomer ? (
-                <p className="mt-1.5 text-xs text-muted">
-                  Sumará {pointsFor(total, state.settings.pointsPerCurrency)}{" "}
-                  puntos a {selectedCustomer.name}.
-                </p>
-              ) : null}
-            </>
-          ) : (
-            <p className="mt-2 text-xs leading-5 text-muted">
-              Todavía no hay clientes registrados. Registra el primero con
-              «+ Nuevo cliente».
-            </p>
-          )}
-          {!state.customers.length ? (
+            ) : null}
             <Button
               variant="ghost"
               size="sm"
-              className="mt-2"
-              onClick={() => setNewCustomerOpen(true)}
+              className="shrink-0"
+              disabled={busy}
+              onClick={() => {
+                setScanMsg(null);
+                setScanOpen(true);
+              }}
             >
+              📷 Escanear
+            </Button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setCounterQrOpen(true)}>
+              Agregar tarjeta
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setNewCustomerOpen(true)}>
               + Nuevo cliente
             </Button>
+          </div>
+          {scanMsg ? (
+            <p role="alert" className="mt-1.5 text-xs font-extrabold text-danger">{scanMsg}</p>
           ) : null}
+          {selectedCustomer && !redeeming ? (
+            <p className="mt-1.5 text-xs text-muted">
+              {consumo > 0
+                ? `Suma 1 sello a ${selectedCustomer.name}: llevará ${selectedCustomer.stamps + 1}.`
+                : `${selectedCustomer.name} no suma sello: el ticket va en $0.`}
+            </p>
+          ) : null}
+          {selectedCustomer && selectedCustomer.stamps >= STAMP_GOAL ? (
+            <div className="mt-2 rounded-2xl border-2 border-matcha-deep bg-matcha-mist px-4 py-3">
+              <p className="text-sm font-extrabold text-ink">🎁 Tiene un premio disponible</p>
+              {canRedeem ? (
+                <Button
+                  variant={redeeming ? "ghost" : "matcha"}
+                  size="sm"
+                  className="mt-2"
+                  onClick={() => {
+                    setRedeemAsked(!redeeming);
+                    // En $0 no hay nada que dividir ni pasar por la terminal.
+                    setPayment("efectivo");
+                    setCardSplit("");
+                  }}
+                >
+                  {redeeming ? "Quitar premio" : "Usar premio: este producto gratis"}
+                </Button>
+              ) : (
+                <p className="mt-1 text-xs text-ink">
+                  Para usarlo, deja en el ticket solo el producto gratis. Lo demás se cobra en
+                  otro ticket.
+                </p>
+              )}
+            </div>
+          ) : null}
+          <QrScannerModal
+            open={scanOpen}
+            onClose={() => setScanOpen(false)}
+            onResult={(text) => {
+              setScanOpen(false);
+              void scanCard(text);
+            }}
+          />
+          <CounterQrModal open={counterQrOpen} onClose={() => setCounterQrOpen(false)} />
               <NewCustomerModal
                 open={newCustomerOpen}
                 onClose={() => setNewCustomerOpen(false)}

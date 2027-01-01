@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
+import { STAMP_GOAL } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Badge, Button, Input, cx } from "@/components/ui";
 
@@ -49,8 +50,6 @@ interface ManualContext {
   branchName: string;
   currency: string;
   timezone: string;
-  pointsPerCurrency: number;
-  rewardCost: number;
   /** Categorías activas del menú, como se ven en el filtro de la caja. */
   categories: string[];
   inventarioOn: boolean;
@@ -69,12 +68,11 @@ function enumerate(items: string[]): string {
 
 function buildSections(ctx: ManualContext): Section[] {
   // La lealtad tiene dos interruptores distintos: la bandera del negocio
-  // (¿otorga puntos?) y la visibilidad de la interfaz (¿existe la pantalla?).
+  // (¿suma sellos?) y la visibilidad de la interfaz (¿existe la pantalla?).
   // El manual sólo la explica cuando las dos cosas están de acuerdo, porque
   // describir una pantalla que no está confunde más que callar.
   const lealtadVisible = SHOW_LEALTAD_UI;
   const lealtadActiva = SHOW_LEALTAD_UI && ctx.lealtadOn;
-  const punto = `${ctx.pointsPerCurrency} punto${ctx.pointsPerCurrency === 1 ? "" : "s"}`;
   const categorias = ctx.categories.length
     ? enumerate(ctx.categories.slice(0, 5))
     : "las que hayas creado en Productos";
@@ -118,7 +116,7 @@ function buildSections(ctx: ManualContext): Section[] {
             "Productos preparados — lotes hechos en casa (jarabes, pasteles) y sus caducidades.",
             "Productos — el menú: categorías, precios, fotos, recetas y qué se puede personalizar.",
             ...(lealtadVisible
-              ? ["Clientes — el programa de lealtad: puntos, visitas y tarjeta digital."]
+              ? ["Clientes — el programa de lealtad: sellos, visitas y tarjeta digital."]
               : []),
             "Reportes — cuánto vendiste en cualquier periodo, comparado con el anterior, y qué se vendió más.",
             "Administración de pedidos — corregir o eliminar tickets capturados por error.",
@@ -129,7 +127,7 @@ function buildSections(ctx: ManualContext): Section[] {
         {
           kind: "aviso",
           tone: "amber",
-          text: `Cada venta descuenta insumos de verdad${lealtadActiva ? " y suma puntos de verdad" : ""}. Si quieres practicar, avísale a un administrador: él puede borrar los tickets de prueba desde Administración de pedidos.`,
+          text: `Cada venta descuenta insumos de verdad${lealtadActiva ? " y suma sellos de verdad" : ""}. Si quieres practicar, avísale a un administrador: él puede borrar los tickets de prueba desde Administración de pedidos.`,
         },
       ],
     },
@@ -260,7 +258,7 @@ function buildSections(ctx: ManualContext): Section[] {
             "Repite con todos los productos del pedido hasta cerrar el ticket.",
             "Aplica una promoción si corresponde: «Descuento 10 %» o «Cliente frecuente 15 %».",
             ...(lealtadActiva
-              ? ["Elige al cliente de lealtad si está registrado, para que la compra le sume sus puntos."]
+              ? ["Elige al cliente de lealtad si está registrado, para que la compra le sume su sello."]
               : []),
             "Marca la propina: 10 %, 15 %, 20 %, «Sin propina» o escribe el monto exacto.",
             `Elige el método de pago: efectivo, tarjeta${ctx.mercadoPagoOn ? " o Mercado Pago" : ""}.`,
@@ -280,8 +278,8 @@ function buildSections(ctx: ManualContext): Section[] {
             ...(lealtadVisible
               ? [
                   ctx.lealtadOn
-                    ? `Si elegiste cliente, se le suman ${punto} por cada peso de la compra.`
-                    : "El programa de lealtad está apagado, así que no se otorgan puntos.",
+                    ? "Si elegiste cliente, se le suma un sello."
+                    : "El programa de lealtad está apagado, así que no se suman sellos.",
                 ]
               : []),
             "Se actualizan el resumen del día, los reportes y el corte de caja.",
@@ -559,29 +557,29 @@ function buildSections(ctx: ManualContext): Section[] {
       title: "Clientes y programa de lealtad",
       audience: "admin",
       summary:
-        "Registrar clientes, cómo se acumulan y se canjean los puntos, y la tarjeta digital con QR.",
+        "Registrar clientes, cómo se juntan y se canjean los sellos, y la tarjeta digital con QR.",
       blocks: [
         {
           kind: "parrafo",
-          text: `Cada cliente registrado acumula ${punto} por cada peso de compra y tiene su tarjeta digital con un QR escaneable. El canje de una bebida cuesta ${ctx.rewardCost} puntos.`,
+          text: `Cada compra suma un sello. Al juntar ${STAMP_GOAL}, el siguiente matcha es gratis. La tarjeta vive en el celular del cliente y trae un QR para la caja.`,
         },
         {
           kind: "pasos",
           title: "Cómo se usa",
           items: [
-            "Registra al cliente con su nombre y teléfono (el correo y las notas son opcionales).",
-            "En la caja, elígelo antes de cobrar para que la compra le sume puntos.",
-            "Abre su ficha para ver puntos, visitas, nivel y su QR.",
-            "Cuando junte los puntos suficientes, usa «Canjear bebida»: los puntos se descuentan y queda registrado.",
+            "Toca «Agregar tarjeta» en la caja: el cliente escanea el código y guarda su tarjeta, sin dar datos.",
+            "Antes de cobrar toca «📷 Escanear» y lee su tarjeta. Al cobrar se suma el sello.",
+            "Abre su ficha en Clientes para ver sellos, visitas y su QR, o para ponerle nombre.",
+            `Con ${STAMP_GOAL} sellos, deja en el ticket solo el producto gratis y toca «Usar premio». El ticket sale en $0 y se descuentan los sellos.`,
           ],
         },
         {
           kind: "lista",
           title: "Detalles",
           items: [
-            "La tarjeta se abre escaneando el QR: el cliente ve sus puntos sin instalar nada.",
-            "Los movimientos de puntos quedan registrados, así que siempre se puede explicar un saldo.",
-            "Si el programa de lealtad se apaga en Ajustes, deja de sumar puntos y de pedir cliente al cobrar.",
+            "La tarjeta se abre escaneando el QR: el cliente ve sus sellos sin instalar nada.",
+            "Los sellos se cuentan de las compras: si se cancela un ticket, su sello se quita solo.",
+            "Si el programa de lealtad se apaga en Ajustes, deja de sumar sellos y de pedir cliente al cobrar.",
             ctx.resenasOn
               ? "Desde aquí también se imprime el QR de reseñas de Google que se pone en barra."
               : "El módulo de reseñas de Google está apagado en Ajustes.",
@@ -634,15 +632,15 @@ function buildSections(ctx: ManualContext): Section[] {
           items: [
             {
               term: "Cancelar un ticket",
-              desc: `La venta se conserva marcada como cancelada y se devuelven los insumos${lealtadActiva ? " y se retiran los puntos" : ""}. Es la herramienta del día a día: la venta ocurrió y el historial tiene que poder explicarla. Sólo se puede antes del corte de ese día.`,
+              desc: `La venta se conserva marcada como cancelada y se devuelven los insumos${lealtadActiva ? " y se retira su sello" : ""}. Es la herramienta del día a día: la venta ocurrió y el historial tiene que poder explicarla. Sólo se puede antes del corte de ese día.`,
             },
             {
               term: "Quitar un renglón",
-              desc: "Elimina un solo producto del ticket, devuelve sus insumos y rehace subtotal, total y puntos. La propina se conserva y sólo se recorta si el consumo baja por debajo de ella. El último renglón no se puede quitar: un ticket vacío no significa nada.",
+              desc: "Elimina un solo producto del ticket, devuelve sus insumos y rehace subtotal y total. La propina se conserva y sólo se recorta si el consumo baja por debajo de ella. El último renglón no se puede quitar: un ticket vacío no significa nada.",
             },
             {
               term: "Borrar el ticket",
-              desc: `La venta desaparece de la base y de los reportes. Existe para limpiar capturas de prueba, no para operar. Antes de borrar se devuelven los insumos${lealtadActiva ? " y los puntos" : ""}, y tampoco se puede si el día ya tiene corte cerrado.`,
+              desc: `La venta desaparece de la base y de los reportes. Existe para limpiar capturas de prueba, no para operar. Antes de borrar se devuelven los insumos${lealtadActiva ? " y se retira su sello" : ""}, y tampoco se puede si el día ya tiene corte cerrado.`,
             },
           ],
         },
@@ -723,10 +721,6 @@ function buildSections(ctx: ManualContext): Section[] {
             ...(lealtadVisible
               ? [
                   {
-                    term: "Lealtad",
-                    desc: "Cuántos puntos da cada peso y cuántos puntos cuesta canjear una bebida.",
-                  },
-                  {
                     term: "Reseñas de Google",
                     desc: "El enlace del negocio genera el QR imprimible; la calificación y el número de reseñas se capturan a mano.",
                   },
@@ -753,7 +747,7 @@ function buildSections(ctx: ManualContext): Section[] {
             "Inventario — apagado, las ventas dejan de descontar existencias.",
             ...(lealtadVisible
               ? [
-                  "Lealtad y clientes — apagado, no se otorgan puntos ni se elige cliente al cobrar.",
+                  "Lealtad y clientes — apagado, no se suman sellos ni se elige cliente al cobrar.",
                   "Reseñas de Google — muestra u oculta el QR y la calificación.",
                 ]
               : []),
@@ -784,11 +778,11 @@ function buildSections(ctx: ManualContext): Section[] {
           kind: "lista",
           items: [
             "Los precios los pone el servidor. La caja envía qué se pidió y cuánto, nunca el precio: el total se recalcula leyendo el menú de la base.",
-            `Cobrar es una sola operación. El ticket, el descuento de insumos, los movimientos${lealtadActiva ? " y los puntos" : ""} ocurren juntos: o queda todo, o no queda nada.`,
+            `Cobrar es una sola operación. El ticket, el descuento de insumos, los movimientos${lealtadActiva ? " y el sello" : ""} ocurren juntos: o queda todo, o no queda nada.`,
             "Cada acción devuelve el estado completo. Por eso la pantalla siempre muestra lo último, aunque otra caja haya vendido hace un segundo.",
             `El día operativo usa la zona horaria del negocio (${ctx.timezone}), no la del dispositivo. Abrir el panel desde otro huso horario no cambia el corte.`,
             "Nadie lee la base de datos desde fuera. El único camino es el servidor de la aplicación, después de comprobar quién eres y qué puedes hacer.",
-            `Todo movimiento de inventario${lealtadActiva ? " y de puntos" : ""} queda auditado: quién, cuánto y por qué.`,
+            `Todo movimiento de inventario${lealtadActiva ? " y todo premio canjeado" : ""} queda auditado: quién, cuánto y por qué.`,
             "El historial de una venta no depende del menú de hoy: cada renglón guardó su propia copia del producto, así que borrar del menú nunca borra el pasado.",
             "La aplicación carga los últimos días de ventas para ser rápida, y ninguna venta se pierde por eso: el histórico completo se consulta desde Reportes, hasta la primera que se cobró.",
             "Los pagos con tarjeta y Mercado Pago se registran, no se procesan: no hay terminal conectada, el corte los separa para conciliarlos.",
@@ -1058,8 +1052,6 @@ export function InstructionsPanel() {
         branchName: state.settings.branchName,
         currency: state.settings.currency,
         timezone: state.settings.timezone,
-        pointsPerCurrency: state.settings.pointsPerCurrency,
-        rewardCost: state.settings.rewardCost,
         categories: state.categories
           .filter((c) => c.active)
           .map((c) => c.label),
