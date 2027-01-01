@@ -314,7 +314,6 @@ export interface Order {
   deliveredAt?: string;
   customerId?: string;
   customerName?: string;
-  pointsEarned?: number;
   createdByName?: string;
 }
 
@@ -324,7 +323,7 @@ export interface Customer {
   phone: string;
   email: string;
   notes: string;
-  points: number;
+  stamps: number;
   visits: number;
   cardToken: string;
   since: string;
@@ -486,6 +485,8 @@ export interface CheckoutPayload {
   /** Propina en importe. El servidor la valida contra el consumo. */
   tip?: number;
   customerId?: string;
+  /** Canjea los sellos del cliente: el único producto del ticket sale gratis. */
+  redeem?: boolean;
   cashReceived?: number;
   /** Sólo con pago «mixto»: la parte con tarjeta. El servidor la valida. */
   cardAmount?: number;
@@ -586,19 +587,13 @@ export function discountAmount(o: { subtotal: number; total: number; tip: number
 
 export const SWEETNESS_STEPS: Sweetness[] = [0, 25, 50, 75, 100];
 
-/** Puntos de lealtad ganados por una compra. */
-export function pointsFor(total: number, pointsPerCurrency = 1): number {
-  return Math.round(total * pointsPerCurrency);
-}
+/** Tarjeta de sellos: uno por compra; al juntarlos, el siguiente es gratis. */
+export const STAMP_GOAL = 8;
+export const STAMP_REWARD = "Matcha gratis";
 
-export function loyaltyTier(points: number): {
-  name: string;
-  next: number | null;
-} {
-  if (points >= 1500) return { name: "Ceremonial", next: null };
-  if (points >= 600) return { name: "Hoja", next: 1500 };
-  return { name: "Brote", next: 600 };
-}
+/** Lo que dice la tarjeta sobre el premio, igual en la web y en el celular. */
+export const stampReward = (stamps: number): string =>
+  stamps >= STAMP_GOAL ? "¡Listo para canjear!" : STAMP_REWARD;
 
 /* --------------------------- Reglas de inventario ---------------------------- */
 

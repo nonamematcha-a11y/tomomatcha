@@ -33,13 +33,13 @@ const NAV: NavItem[] = [
   { href: "/preparados", label: "Productos preparados", short: "Preparados", icon: "preparados", employee: false },
   { href: "/productos", label: "Productos", short: "Productos", icon: "productos", employee: true },
   { href: "/reportes", label: "Reportes", short: "Reportes", icon: "reportes", employee: false },
-  // Clientes y lealtad está oculto temporalmente (ver SHOW_LEALTAD_UI).
+  // Sólo sale con el módulo de lealtad visible (ver SHOW_LEALTAD_UI).
   ...(SHOW_LEALTAD_UI
     ? [
         {
           href: "/clientes",
           label: "Clientes y lealtad",
-          short: "Clientes",
+          short: "Lealtad",
           icon: "clientes",
           employee: false,
         } as NavItem,

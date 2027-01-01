@@ -59,14 +59,14 @@ const MODULES: {
     name: "Pagos con Mercado Pago",
     desc: "Añade Mercado Pago como método de cobro. El registro es manual: la aplicación no procesa el pago, sólo lo contabiliza en el corte.",
   },
-  // El módulo de lealtad está oculto temporalmente (ver SHOW_LEALTAD_UI).
+  // Sólo aparece si el módulo de lealtad está visible (ver SHOW_LEALTAD_UI).
   ...(SHOW_LEALTAD_UI
     ? [
         {
           key: "lealtad" as keyof FeatureFlags,
           emoji: "💚",
           name: "Lealtad y clientes",
-          desc: "Tarjeta digital con QR, puntos por compra y canjes. También controla el selector de cliente en el punto de venta.",
+          desc: "Tarjeta de sellos con QR: uno por compra y premio al completarla. También controla el selector de cliente en el punto de venta.",
         },
       ]
     : []),
@@ -198,30 +198,6 @@ export function SettingsModule() {
             />
           </Field>
         </div>
-
-        {/* Ajustes de puntos: ocultos junto con el módulo de lealtad. */}
-        {SHOW_LEALTAD_UI ? (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Puntos por peso"
-              hint="1 = un punto por cada peso de compra"
-            >
-              <NumberInput
-                value={form.pointsPerCurrency}
-                onValueChange={(v) =>
-                  setForm({ ...form, pointsPerCurrency: v ?? 0 })
-                }
-              />
-            </Field>
-            <Field label="Puntos para canjear una bebida">
-              <NumberInput
-                integer
-                value={form.rewardCost}
-                onValueChange={(v) => setForm({ ...form, rewardCost: v ?? 0 })}
-              />
-            </Field>
-          </div>
-        ) : null}
 
         <div className="mt-5 border-t border-line pt-4">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted">

@@ -209,7 +209,7 @@ Qué se descuenta en cada modo **se configura en el producto**, no en Inventario
 - Vender un producto pausado o inactivo (no aparece en el catálogo).
 - Cobrar con el corte del día ya hecho.
 - Guardar un ticket «para después»: el ticket en armado vive en la pantalla. **Si sales de Punto de venta a otro módulo o recargas la página, el ticket en armado se pierde.** Termina el cobro antes de irte.
-- Asignar un cliente de lealtad: esa opción está oculta en producción (en el ambiente de pruebas sí aparece; ver sección 15).
+- Asignar un cliente de lealtad, si el CONTEXTO EN VIVO dice que ese módulo está oculto (ver sección 15).
 - Cobrar sin internet.
 
 ### 5.7 Errores y avisos frecuentes al cobrar
@@ -368,7 +368,7 @@ Se aplican al instante al tocarlos (no hay botón de guardar) y **cambian el com
 - **Inventario de insumos**: apagado, las ventas dejan de descontar existencias; el módulo Inventario muestra «Inventario está desactivado»; el POS deja de recordar el empaque.
 - **Reseñas de Google**: muestra u oculta el QR de reseñas en Ajustes.
 - **Pagos con Mercado Pago**: hoy no cambia la caja, que solo ofrece Efectivo y Tarjeta. Se conserva para las ventas viejas registradas con ese método.
-- (El módulo «Lealtad y clientes» existe pero está oculto en la versión actual; ver sección 15.)
+- «Lealtad y clientes»: la tarjeta de sellos; solo aparece si el módulo está visible (ver sección 15).
 
 Ojo: apagar Inventario no borra nada; las ventas hechas con el módulo apagado simplemente no descontaron insumos, y al encenderlo de nuevo no se recalculan. Piénsalo antes de mover un interruptor a media operación.
 
@@ -423,7 +423,7 @@ Cada venta cobrada llega aquí como una tarjeta. El tablero tiene **tres columna
 - Lo que se quede sin marcar **se cierra solo**: al hacer el corte, los pedidos pendientes de ese día o de días anteriores pasan a «Entregado»; si un día no hubo corte, pasa al iniciar el siguiente día o turno. Solo ordena el tablero: no cambia ventas, inventario ni puntos.
 
 ### 10.4 Controles de administrador en la tarjeta
-- **«Cancelar ticket»** → «Se devuelven insumos y puntos.» → **«Sí, cancelar»** (o «Cancelar» para arrepentirse). Ver sección 11.
+- **«Cancelar ticket»** → «Se devuelven insumos y sellos.» → **«Sí, cancelar»** (o «Cancelar» para arrepentirse). Ver sección 11.
 - **«Más opciones»** → **«Borrar ticket»** → «Desaparece del histórico y de los reportes. No se puede deshacer.» → **«Sí, borrar»**.
 - Las confirmaciones se desarman solas a los 6 segundos.
 - Solo administradores ven estos botones.
@@ -463,7 +463,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 **Regla de oro:** si dudas entre cancelar y borrar, **cancela**: conserva la información y devuelve los insumos igual.
 
 ### 11.3 Cancelar un ticket
-- En Comandas: «Cancelar ticket» → «Sí, cancelar». Aviso: «Ticket #N cancelado — Se devolvieron los insumos y los puntos.»
+- En Comandas: «Cancelar ticket» → «Sí, cancelar». Aviso: «Ticket #N cancelado — Se devolvieron los insumos y los sellos.»
 - Devuelve al inventario los insumos que esa venta descontó y que todavía no se le habían devuelto: si antes se quitó un renglón, lo de ese renglón ya regresó y no vuelve a sumarse. Si el módulo Inventario estaba apagado cuando se vendió, no había nada que devolver.
 - Si alguno de esos insumos **se contó o ajustó después de la venta**, el aviso dice «Hubo un conteo después de esta venta. Si no la vuelves a cobrar, cuenta de nuevo: …». El conteo ya reflejaba esa venta, así que lo devuelto queda de más. Si el ticket se vuelve a cobrar, el cobro nuevo descuenta otra vez y no hay que contar. Al borrar un ticket sale el mismo aviso.
 - La venta se queda con su folio, sus renglones y su total, pero **ninguna suma la cuenta**: ni Reportes ni el corte.
@@ -490,7 +490,7 @@ Ruta «Administración de pedidos». Encabezado: «Solo administración». Sirve
 ### 11.5 Borrar un ticket
 - «Borrar ticket» → «Desaparece del histórico. No se puede deshacer.» → **«Sí, borrar»**. Aviso «Ticket #N borrado».
 - Antes de borrar se guarda una copia: al final de la pantalla, «Tickets borrados (N)» lista los últimos 50 borrados con folio, fecha de venta, importe, método, sus productos con precio, quién lo borró y cuándo. La copia es solo para consulta: el ticket no vuelve a contar en ventas, caja ni inventario.
-- Primero devuelve insumos y retira puntos (si no estaba cancelado) y después elimina la venta con su bitácora. Un ticket ya cancelado también se puede borrar.
+- Primero devuelve insumos y retira el sello (si no estaba cancelado) y después elimina la venta con su bitácora. Un ticket ya cancelado también se puede borrar.
 - El folio no se reutiliza.
 - Solo administradores. Existe para limpiar pruebas.
 
@@ -752,6 +752,7 @@ Las categorías las crea el negocio (no vienen fijas): se crean, renombran, reor
 Tarjeta «Leches y extras de toda la carta» (opciones globales: valen para todo el menú).
 - **Leches**: cada una tiene nombre, «Cargo extra» (0 si no cuesta más; 0–10 000), y «Insumo que descuenta» (déjalo vacío si se prepara en agua: «No descuenta inventario»). Interruptor para ofrecerla, «Editar» y «Eliminar». Una leche apagada («Apagada») ya no sale en la caja.
 - **Extras**: nombre, precio (0–10 000) y los insumos que descuentan («Insumos que descuenta» con cantidad; máximo 10 renglones). Interruptor, «Editar» y «Eliminar».
+- **«Cambio a No Name Matcha»**: no tiene insumos en la lista a propósito. Al marcarlo, la bebida descuenta No Name en lugar de Hikari, en los mismos gramos de su receta. Un «Hikari Matcha 1g» pedido aparte sigue descontando Hikari. Este cambio de insumo no se configura en pantalla; no le agregues insumos.
 - Al borrar una leche o un extra no se afectan los tickets ya cobrados.
 
 ### 14.9 Qué no se puede en Productos
@@ -766,35 +767,32 @@ Menú: Administración > **«Clientes frecuentes»** (para el empleado aparece e
 - **Qué muestra cada tarjeta**: el nombre (como se escribió la última vez), «Última vez» con la fecha, número de **visitas** y cuánto ha gastado; **«Lo que más pide»** (hasta tres productos, el primero resaltado, con cuántas veces) y **«Última vez:»** con lo que pidió en su visita más reciente.
 - **Orden**: de más visitas a menos; empate, la visita más reciente primero. Los tres primeros llevan 🥇🥈🥉 (si no se está buscando).
 - Arriba: buscador «Buscar por nombre» (sin acentos ni mayúsculas) y «Actualizar». Debajo del buscador: cuántos nombres hay y cuántos tienen dos visitas o más. Se muestran hasta 100 tarjetas; para encontrar a alguien más, búscalo.
-- No es el programa de lealtad: no da puntos ni tarjeta. No se puede editar ni borrar a un cliente aquí; si un nombre se escribió mal en un ticket, ese ticket queda como otra persona.
+- No es el programa de lealtad: no da sellos ni tarjeta. No se puede editar ni borrar a un cliente aquí; si un nombre se escribió mal en un ticket, ese ticket queda como otra persona.
 
-## 15. CLIENTES Y LEALTAD (OCULTO EN PRODUCCIÓN, VISIBLE EN PRUEBAS)
+## 15. CLIENTES Y LEALTAD
 
-**Estado actual:** el programa de lealtad está construido. En producción está **oculto en la interfaz**; en el ambiente de pruebas se muestra para revisarlo. Si el CONTEXTO EN VIVO dice «OCULTO», esto es lo que aplica:
-- No hay menú «Clientes y lealtad» (la dirección /clientes lleva al Punto de venta).
-- El Punto de venta **no** muestra selector de cliente y **no se otorgan puntos** al cobrar.
-- Ajustes no muestra el interruptor «Lealtad y clientes» ni los campos de puntos.
-- La tarjeta pública con QR (`/tarjeta/…`) muestra «Esta página no existe».
-- El **QR de reseñas de Google**, que antes solo estaba en Clientes, ahora sale en Ajustes, debajo del enlace de reseñas.
-- Si alguien pregunta por puntos, tarjeta digital o QR de reseñas, la respuesta es que **hoy no está disponible** y que reactivarlo depende de quien administra el desarrollo del sistema.
+Lo que aplica lo dice el CONTEXTO EN VIVO.
 
-**Cuando esté visible** (solo si el CONTEXTO EN VIVO lo dice), funciona así:
-- Cada cliente registrado acumula `puntos por peso × total` en cada compra (el total incluye la propina y ya trae el descuento), y una visita. El canje de una bebida cuesta el número de puntos que se defina en Ajustes.
-- Niveles por puntos: «Brote» (menos de 600), «Hoja» (600 a 1 499) y «Ceremonial» (1 500 o más).
-- Módulo Clientes (solo administradores): «+ Nuevo cliente» (nombre obligatorio; teléfono, correo y notas opcionales; el teléfono no se puede repetir), buscador, ficha con puntos, nivel y QR de su tarjeta, «Sumar 50 pts (cortesía)», «Canjear bebida · N pts», «Editar datos» y «Dar de baja» (no se puede reactivar ni borrar; su historial de ventas se conserva).
-- En la caja, en «Cliente», se elige al cliente en el selector («Venta al público» si no aplica) antes de cobrar, o se toca **«📷 Escanear»** y se lee el QR de su tarjeta con la cámara del equipo; el selector queda en ese cliente. La primera vez el navegador pide permiso para usar la cámara. Si el código no es de una tarjeta de este negocio sale en rojo «Ese código no es una tarjeta de cliente de este negocio.». Si no se dio permiso: «No se dio permiso para usar la cámara. Actívalo en los ajustes del navegador y vuelve a intentar.».
-- Al elegir, escanear o registrar a un cliente, **«¿A nombre de?» se llena solo** con su nombre (se puede corregir). Si se quita al cliente, se borra ese nombre.
-- **«+ Nuevo cliente»** en la caja (también con cuenta de empleado): nombre y teléfono de 10 dígitos o más, los dos obligatorios. Al guardar, el cliente queda puesto en la venta que se está armando y sus puntos se suman al cobrar. Si el teléfono ya existe: «Ya hay un cliente registrado con ese teléfono.». En la caja solo se registra; editar o dar de baja sigue siendo en Clientes (administradores).
-- Después de registrarlo aparece **«Tarjeta de <nombre>»** con un QR grande para que el cliente lo escanee con su celular y abra su tarjeta, y el botón **«💬 Enviar por WhatsApp»**, que abre WhatsApp con su número y el enlace de su tarjeta ya escrito (si son 10 dígitos se antepone 52). La tarjeta no se manda por correo.
-- Cancelar un ticket resta los puntos y la visita que había dado.
-- La tarjeta pública muestra solo el primer nombre, los puntos, el nivel, las visitas y **su código QR** («Muestra este código en la caja para sumar tus puntos.»), y es de solo lectura. El cliente la abre escaneando el QR que aparece en su ficha de Clientes.
+**Si dice «OCULTO»:** no hay menú «Clientes y lealtad» (la dirección /clientes lleva al Punto de venta), la caja no muestra «Cliente», no se suman sellos, y las tarjetas muestran «Esta página no existe». El QR de reseñas de Google sale en Ajustes, debajo del enlace de reseñas. Si preguntan por sellos o tarjetas: hoy no está disponible.
+
+**Si está visible**, es una tarjeta de sellos: **un sello por compra** (sin mínimo y sin importar cuántos productos lleve) y, **al juntar 8, el siguiente matcha es gratis**. No hay puntos ni niveles.
+- **Interruptor:** Ajustes > «Lealtad y clientes». Apagado, la caja no pide cliente ni suma sellos.
+- **Dar la tarjeta a un cliente:** en la caja, en «Cliente», toca **«Agregar tarjeta»**: sale un código QR que el cliente escanea con la cámara de su celular. No da nombre, teléfono ni correo. El mismo código está en Clientes > «Código del mostrador» y es igual para todos, así que se puede imprimir. Según el celular se abre Google Wallet, Apple Wallet o su tarjeta en una página web. Si el cliente pierde la página, vuelve a escanear el código con el mismo celular y regresa a su misma tarjeta.
+- **Sumar el sello:** antes de cobrar toca **«📷 Escanear»** y lee la tarjeta del cliente, o elígelo en la lista. Debajo dice cuántos sellos llevará. El sello se suma al cobrar. La primera vez que se lee una tarjeta, el cliente queda registrado con el nombre que esté en «¿A nombre de?» o como «Cliente» y 4 letras; un administrador puede ponerle nombre en Clientes. La primera vez el navegador pide permiso para la cámara.
+- **Canjear el premio** (administradores y empleados): con 8 sellos o más aparece «🎁 Tiene un premio disponible». Deja en el ticket **un solo producto**, toca **«Usar premio: este producto gratis»** y cobra: sale en $0, descuenta inventario, llega a Comandas y se restan 8 sellos. Lo demás que lleve se cobra en otro ticket. El sistema no revisa qué producto es: el equipo cuida que sea un matcha. Ese ticket en $0 no da sello ni lleva propina.
+- **Cancelar o borrar un ticket** quita su sello; si era el del premio, regresa los 8.
+- **Mensajes:** «Ese código no es una tarjeta de cliente de este negocio.»; «Esa tarjeta es de otra sucursal; aquí no suma sellos.» (cada sucursal lleva los suyos); «Esa tarjeta está dada de baja.»; «Al cliente le faltan N sellos para su premio».
+- **«+ Nuevo cliente»** en la caja (todos): nombre y teléfono de 10 dígitos o más, obligatorios. Queda puesto en la venta y aparece «Tarjeta de <nombre>» con su QR y **«💬 Enviar por WhatsApp»**. Si el teléfono ya existe: «Ya hay un cliente registrado con ese teléfono.».
+- Al elegir de la lista, escanear una tarjeta ya registrada o registrar a un cliente, **«¿A nombre de?» se llena solo**; se puede corregir.
+- **Clientes** (solo administradores): buscador, sellos, visitas y QR de cada uno, «Sumar 1 sello (cortesía)», «Editar datos» y «Dar de baja» (no se puede reactivar; su historial de ventas se conserva).
+- **En el celular** los sellos de Google Wallet y Apple Wallet se actualizan solos unos segundos después del cobro. En la página web, al volver a abrirla. Si no sale el botón para guardarla en la cartera del celular, todavía no está configurado y se usa la página.
 
 ---
 
 ## 16. CÓMO FUNCIONA POR DENTRO — reglas que explican el comportamiento
 
 1. **El servidor pone los precios.** La caja manda qué se pidió y cuánto; el total se recalcula leyendo el menú de la base de datos. Ningún navegador puede cambiar un total.
-2. **Cobrar es una sola operación.** El ticket, el descuento de insumos, los movimientos, la propina y (si estuviera activo) los puntos ocurren juntos: o queda todo, o no queda nada.
+2. **Cobrar es una sola operación.** El ticket, el descuento de insumos, los movimientos, la propina y (si está activa la lealtad) el sello ocurren juntos: o queda todo, o no queda nada.
 3. **Cada acción devuelve el estado completo.** Por eso la pantalla siempre muestra lo último, aunque otra caja haya vendido hace un segundo. Además se refresca sola cada 15 segundos.
 4. **El día operativo es el día calendario en la zona horaria del negocio** (de las 00:00 a las 24:00 de esa zona), no la del dispositivo. **No hay una hora de corte configurable**: una venta a las 00:30 cuenta para el día siguiente y no entra en el corte del día anterior. Cambiar la zona horaria a mitad de operación puede desalinear qué tickets se pueden modificar y qué cortes existen.
 5. **La fecha de una venta es el momento en que se cobra.** No se puede fijar otra.
@@ -856,7 +854,7 @@ Si alguien pide algo de esta lista, la respuesta es «no se puede» (y, si el ne
 **Comunicación y reseñas**
 - Enviar mensajes de WhatsApp o correo, notificaciones fuera de la aplicación.
 - Traer las reseñas de Google automáticamente (la calificación y el número de reseñas se capturan a mano en Ajustes).
-- Programa de lealtad y tarjeta digital (existen pero están ocultos hoy).
+- Puntos, niveles o sellos compartidos entre sucursales: la lealtad es una tarjeta de 8 sellos por sucursal (ver sección 15).
 
 ---
 

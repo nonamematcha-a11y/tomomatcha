@@ -1,8 +1,10 @@
 import "server-only";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { AuthError } from "./auth";
 import { loadAppState } from "./data";
+import { syncWallets } from "./wallet-sync";
 import { ConfigError } from "./supabase";
 import type { AppState, Staff } from "./types";
 
@@ -198,7 +200,10 @@ export async function run<T>(
   }
 
   try {
+    const startedAt = Date.now();
     const data = await body(staff);
+    // Después de responder: la caja no espera a los celulares.
+    after(() => syncWallets(startedAt));
     const state = await loadAppState(staff);
     revalidatePath("/", "layout");
     return { ok: true, state, data };

@@ -17,6 +17,7 @@ import {
 import { requireAdmin, requireStaff } from "./auth";
 import { loadFrequentCustomers, loadSalesHistory, loadSettingsRow } from "./data";
 import { dayKey } from "./format";
+import { CARD_TOKEN_RE } from "./card-token";
 import { db, num } from "./supabase";
 import type { MovementReasonDb } from "./database.types";
 import {
@@ -25,8 +26,8 @@ import {
   HISTORY_EXPORT_MAX,
   HISTORY_PAGE_SIZE,
   ORDER_FLOW,
+  STAMP_GOAL,
   type CheckoutPayload,
-  type Customer,
   type OrderStatus,
   type PaymentMethod,
   type SalesHistory,
@@ -120,39 +121,43 @@ export async function checkout(
     const lines = parseLines(payload.lines);
 
     const supabase = db();
-    const { data, error } = await supabase.rpc("create_order", {
-      payload: {
-        lines,
-        discountPct: reqNumber(payload.discountPct ?? 0, "El descuento", {
-          min: 0,
-          max: 100,
-        }),
-        discountLabel: optText(payload.discountLabel, 80),
-        payment: oneOf(payload.payment, PAYMENTS, "El método de pago"),
-        serviceMode: oneOf(
-          payload.serviceMode ?? "llevar",
-          SERVICE_MODES,
-          "El modo de servicio",
-        ),
-        // El tope real (no mayor que el consumo) lo aplica `create_order`,
-        // que es quien conoce los precios de verdad.
-        tip: reqNumber(payload.tip ?? 0, "La propina", { min: 0 }),
-        customerId: payload.customerId
-          ? reqId(payload.customerId, "El cliente")
+    const order = {
+      lines,
+      discountPct: reqNumber(payload.discountPct ?? 0, "El descuento", {
+        min: 0,
+        max: 100,
+      }),
+      discountLabel: optText(payload.discountLabel, 80),
+      payment: oneOf(payload.payment, PAYMENTS, "El método de pago"),
+      serviceMode: oneOf(
+        payload.serviceMode ?? "llevar",
+        SERVICE_MODES,
+        "El modo de servicio",
+      ),
+      // El tope real (no mayor que el consumo) lo aplica `create_order`,
+      // que es quien conoce los precios de verdad.
+      tip: reqNumber(payload.tip ?? 0, "La propina", { min: 0 }),
+      customerId: payload.customerId
+        ? reqId(payload.customerId, "El cliente")
+        : null,
+      cashReceived:
+        payload.cashReceived === undefined || payload.cashReceived === null
+          ? null
+          : reqNumber(payload.cashReceived, "El efectivo recibido"),
+      // Sólo en pago dividido. Que sea mayor a cero y menor que el total lo
+      // valida `create_order`, que es quien conoce el total de verdad.
+      cardAmount:
+        payload.payment === "mixto"
+          ? reqNumber(payload.cardAmount, "La parte con tarjeta", { min: 0.01 })
           : null,
-        cashReceived:
-          payload.cashReceived === undefined || payload.cashReceived === null
-            ? null
-            : reqNumber(payload.cashReceived, "El efectivo recibido"),
-        // Sólo en pago dividido. Que sea mayor a cero y menor que el total lo
-        // valida `create_order`, que es quien conoce el total de verdad.
-        cardAmount:
-          payload.payment === "mixto"
-            ? reqNumber(payload.cardAmount, "La parte con tarjeta", { min: 0.01 })
-            : null,
-      },
-      p_staff_id: staff.id,
-    });
+    };
+    const { data, error } = payload.redeem
+      ? await supabase.rpc("redeem_stamp_reward", {
+          payload: order,
+          p_goal: STAMP_GOAL,
+          p_staff_id: staff.id,
+        })
+      : await supabase.rpc("create_order", { payload: order, p_staff_id: staff.id });
 
     if (error) throw new Error(error.message);
 
@@ -709,92 +714,51 @@ export async function archiveCustomer(
   });
 }
 
-export async function addPoints(
-  customerId: string,
-  points: number,
-  reason: string,
-): Promise<ActionResult<number>> {
+/** Un sello de regalo, fuera de una compra. Queda registrado quién lo dio. */
+export async function addStamp(customerId: string): Promise<ActionResult<undefined>> {
   return run(requireAdmin, async (staff) => {
-    const { data, error } = await db().rpc("adjust_points", {
-      p_customer_id: reqId(customerId, "El cliente"),
-      p_points: Math.round(
-        reqNumber(points, "Los puntos", { min: -100_000, max: 100_000 }),
-      ),
-      p_reason: reqText(reason, "El motivo", 160),
-      p_staff_id: staff.id,
+    const { error } = await db().from("stamp_moves").insert({
+      customer_id: reqId(customerId, "El cliente"),
+      delta: 1,
+      reason: "Cortesía",
+      staff_id: staff.id,
     });
     if (error) throw new Error(error.message);
-    return Math.round(num(data));
+    return undefined;
   });
 }
 
-export async function redeemReward(
-  customerId: string,
-  cost: number,
-  label: string,
-): Promise<ActionResult<number>> {
-  return run(requireAdmin, async (staff) => {
-    const id = reqId(customerId, "El cliente");
-    const amount = Math.round(reqNumber(cost, "El costo", { min: 1, max: 100_000 }));
-
+/**
+ * Registra la tarjeta que el cliente agregó por su cuenta.
+ *
+ * Quien escanea el código del mostrador se lleva la tarjeta sin dar datos y sin
+ * escribir en la base: si cada escaneo creara un cliente, cualquiera podría
+ * llenarla desde la calle. El cliente nace aquí, cuando el personal escanea su
+ * tarjeta por primera vez.
+ */
+export async function claimCard(
+  token: string,
+  name?: string,
+): Promise<ActionResult<{ id: string }>> {
+  return run(requireStaff, async () => {
+    if (!CARD_TOKEN_RE.test(token)) throw new ValidationError("La tarjeta no es válida.");
     const supabase = db();
-    const current = await supabase
-      .from("customers")
-      .select("points, name")
-      .eq("id", id)
-      .single();
-
-    if (current.error || !current.data) throw new Error("El cliente no existe.");
-    if (current.data.points < amount) {
-      throw new ValidationError(
-        `${current.data.name} tiene ${current.data.points} puntos; el canje cuesta ${amount}.`,
-      );
-    }
-
-    const { data, error } = await supabase.rpc("adjust_points", {
-      p_customer_id: id,
-      p_points: -amount,
-      p_reason: reqText(label, "La recompensa", 160),
-      p_staff_id: staff.id,
-    });
+    const { error } = await supabase.from("customers").upsert(
+      {
+        name: optText(name, 120) ?? `Cliente ${token.slice(-4).toUpperCase()}`,
+        card_token: token,
+      },
+      { onConflict: "card_token", ignoreDuplicates: true },
+    );
     if (error) throw new Error(error.message);
-    return Math.round(num(data));
+    const { data } = await supabase
+      .from("customers")
+      .select("id, active")
+      .eq("card_token", token)
+      .single();
+    if (!data?.active) throw new ValidationError("Esa tarjeta está dada de baja.");
+    return { id: data.id };
   });
-}
-
-/** Búsqueda por nombre, teléfono o correo (para cuando la lista es larga). */
-export async function searchCustomers(term: string): Promise<Customer[]> {
-  try {
-    await requireStaff();
-  } catch {
-    return [];
-  }
-  const query = term.trim();
-  if (query.length < 2) return [];
-
-  const escaped = query.replace(/[%_,()]/g, " ");
-  const { data } = await db()
-    .from("customers")
-    .select("*")
-    .eq("active", true)
-    .or(
-      `name.ilike.%${escaped}%,phone.ilike.%${escaped}%,email.ilike.%${escaped}%`,
-    )
-    .order("last_visit", { ascending: false, nullsFirst: false })
-    .limit(30);
-
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    name: row.name,
-    phone: row.phone ?? "",
-    email: row.email ?? "",
-    notes: row.notes ?? "",
-    points: row.points,
-    visits: row.visits,
-    cardToken: row.card_token,
-    since: row.since,
-    lastVisit: row.last_visit,
-  }));
 }
 
 /* ----------------------------- Histórico de ventas --------------------------- */

@@ -60,12 +60,13 @@ Business rules live in Postgres functions, not TypeScript:
 | `delete_order_item` | `…0009_delete_order_item.sql`, redefined in `…0012_…` | Removes one line, returns its ingredients, recomputes the ticket |
 | `close_cash` | `…0002_rpc.sql`, redefined in `…0007_propina.sql` | Cash close, now also totalling tips |
 | `adjust_stock`, `adjust_points`, `business_day` | `…0002_rpc.sql` (`adjust_stock` redefined in `…0012_…`) | Manual stock/point moves, operating-day calc |
+| `redeem_stamp_reward` | `…0030_sellos.sql` | Free-product ticket + stamp deduction in one transaction; wraps `create_order` |
 | `order_net_usage` | `…0012_inventario_exacto.sql` | What a ticket consumed and hasn't been given back, per ingredient |
 | `sales_history` | `…0011_historico_ventas.sql` | Full sales history, grouped by day/week/month/year |
 
 `…0004_harden_function_grants.sql` revokes `EXECUTE` from `PUBLIC` on these.
 
-**When editing a function, add a new migration that `create or replace`s it — `…0028` holds the current `create_order`, `delete_order_item` and `line_recipe_usage` (`…0028` lets the same extra repeat in `extraIds`, one id per unit, each deducting its recipe; `…0024` added per-row `services` for aquí / aquí en plástico / para llevar; `…0025` divides recipe ml/g by `ingredients.piece_size` for items counted by the piece); `…0012` the current `cancel_order`, `delete_order` and `adjust_stock`; `…0007` the current `close_cash`. `…0027` adds `products.default_milk_id` / `default_temperature` (what the POS preselects) and the `close_stale_orders` trigger on `cash_closes` and `shift_opens`, which marks leftover open tickets as delivered. Prefer `pg_get_functiondef` on the test DB as the base for a redefinition: several later migrations redefined these.** Migrations are the only schema source of truth and are applied via the Supabase SQL Editor in filename order (or `supabase db push`).
+**When editing a function, add a new migration that `create or replace`s it — `…0029` holds the current `create_order`, `delete_order_item` and `line_recipe_usage` (`…0029` adds `extras.swap_from_ingredient_id` / `swap_to_ingredient_id`: an extra can replace one product-recipe ingredient with another at the same quantity, via `swap_ingredient`; there is no screen for it yet; `…0028` lets the same extra repeat in `extraIds`, one id per unit, each deducting its recipe; `…0024` added per-row `services` for aquí / aquí en plástico / para llevar; `…0025` divides recipe ml/g by `ingredients.piece_size` for items counted by the piece); `…0012` the current `cancel_order`, `delete_order` and `adjust_stock`; `…0007` the current `close_cash`. `…0027` adds `products.default_milk_id` / `default_temperature` (what the POS preselects) and the `close_stale_orders` trigger on `cash_closes` and `shift_opens`, which marks leftover open tickets as delivered. Prefer `pg_get_functiondef` on the test DB as the base for a redefinition: several later migrations redefined these.** Migrations are the only schema source of truth and are applied via the Supabase SQL Editor in filename order (or `supabase db push`).
 
 ### Stock is the sum of its movements
 
@@ -77,6 +78,25 @@ Business rules live in Postgres functions, not TypeScript:
 - Stock and `stock_after` are `numeric(12,3)`, same scale as recipe quantities and `delta`, so no consumption rounds away.
 
 Tip (`orders.tip`) is the one amount that originates on the client. It is validated twice — `reqNumber(min: 0)` in the action, and capped at the discounted consumption inside `create_order`. It is stored in its own column, never dissolved into `total`, so the cash close can separate sale from tip. Discount applies to consumption only, never to the tip.
+
+### Loyalty is a stamp card, and stamps are counted, not stored
+
+`…0030_sellos.sql`. One stamp per sale with a total above zero; `STAMP_GOAL` (8) in
+`lib/types.ts` buys a free product. The balance is the `customer_stamps` view:
+non-cancelled sales of the customer plus `stamp_moves` (rewards −8, courtesy +1). So
+`create_order`, `cancel_order`, `delete_order` and `delete_order_item` know nothing
+about stamps and cancelling fixes the balance by itself — never add a stored counter.
+`customers.points` still moves inside `create_order` but nothing reads it.
+
+- **The customer's card exists before the customer.** The counter QR (`/tarjeta/nueva`)
+  hands out a random token and writes nothing to the DB — it is public, and a row per
+  scan would let anyone fill the table. The `customers` row is created by `claimCard`
+  the first time staff scan that card. A valid token with no row is a card at 0.
+- `lib/wallet-sync.ts` runs in `after()` from `run()` and pushes changed cards to Google
+  Wallet and Apple Wallet. It must never throw or delay a sale.
+- Apple fetches cards from `app/tarjeta/apple/v1` (paths defined by Apple). Both wallets
+  are off without their env vars; the web card always works.
+- Each branch has its own DB, so its own stamps and its own `GOOGLE_WALLET_CLASS`.
 
 ### Categories are data, not an enum
 

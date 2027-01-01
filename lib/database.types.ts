@@ -125,6 +125,9 @@ export type ExtraRow = {
   price: number;
   available: boolean;
   sort_order: number;
+  /** `…0029`: donde la receta pida este insumo, usa `swap_to_ingredient_id`. */
+  swap_from_ingredient_id: string | null;
+  swap_to_ingredient_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -196,6 +199,36 @@ export type CustomerRow = {
   active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+/** `…0030`: canjes (−) y cortesías (+) de la tarjeta de sellos. */
+export type StampMoveRow = {
+  id: string;
+  customer_id: string;
+  delta: number;
+  reason: string;
+  order_id: string | null;
+  staff_id: string | null;
+  created_at: string;
+}
+
+/** `…0030`: iPhone que guardaron una tarjeta. */
+export type AppleDeviceRow = {
+  device_id: string;
+  card_token: string;
+  push_token: string;
+  created_at: string;
+}
+
+/** `…0030`: vista con los sellos ya contados. */
+export type CustomerStampsRow = {
+  customer_id: string;
+  card_token: string;
+  name: string;
+  active: boolean;
+  last_visit: string | null;
+  updated_at: string;
+  stamps: number;
 }
 
 export type OrderRow = {
@@ -387,6 +420,8 @@ export type Database = {
         LoyaltyTransactionRow,
         "customer_id" | "points" | "balance_after"
       >;
+      stamp_moves: Table<StampMoveRow, "customer_id" | "delta">;
+      apple_devices: Table<AppleDeviceRow, "device_id" | "card_token" | "push_token">;
       cash_closes: Table<CashCloseRow, "date_key">;
       media_assets: Table<MediaAssetRow, "object_key">;
       prepared_items: Table<PreparedItemRow, "name" | "expires_on">;
@@ -397,7 +432,9 @@ export type Database = {
         "order_id" | "folio" | "order_created_at" | "status" | "payment" | "snapshot"
       >;
     };
-    Views: { [_ in never]: never };
+    Views: {
+      customer_stamps: { Row: CustomerStampsRow; Relationships: [] };
+    };
     Functions: {
       business_day: { Args: { at?: string }; Returns: string };
       open_shift: {
@@ -502,6 +539,10 @@ export type Database = {
           p_note?: string | null;
         };
         Returns: number;
+      };
+      redeem_stamp_reward: {
+        Args: { payload: Json; p_goal: number; p_staff_id: string | null };
+        Returns: string;
       };
       adjust_points: {
         Args: {

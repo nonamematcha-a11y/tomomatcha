@@ -236,7 +236,7 @@ function OrderRow({ order }: { order: Order }) {
                 title: (data) => `Ticket #${data.folio} borrado`,
                 detail: (data) =>
                   recountNotice(data.recounted) ??
-                  (cancelled ? "Se eliminó del histórico." : "Se devolvieron insumos y puntos."),
+                  (cancelled ? "Se eliminó del histórico." : "Se devolvieron insumos y sellos."),
               })
             }
           />
