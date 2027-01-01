@@ -729,6 +729,33 @@ export async function addStamp(customerId: string): Promise<ActionResult<undefin
 }
 
 /**
+ * Quita un sello dado por error. Queda registrado quién lo quitó.
+ *
+ * shortcut: dos administradores a la vez sobre el último sello podrían quitarlo
+ * dos veces; si llega a pasar, mover la revisión a una función de Postgres.
+ */
+export async function removeStamp(customerId: string): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async (staff) => {
+    const id = reqId(customerId, "El cliente");
+    const { data, error: readError } = await db()
+      .from("customer_stamps")
+      .select("stamps")
+      .eq("customer_id", id)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!data?.stamps) throw new ValidationError("El cliente no tiene sellos que quitar.");
+    const { error } = await db().from("stamp_moves").insert({
+      customer_id: id,
+      delta: -1,
+      reason: "Corrección",
+      staff_id: staff.id,
+    });
+    if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
  * Registra la tarjeta que el cliente agregó por su cuenta.
  *
  * Quien escanea el código del mostrador se lleva la tarjeta sin dar datos y sin
