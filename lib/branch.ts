@@ -22,3 +22,15 @@ export const BRAND_NAME: string = BRANCH_LABEL ? `TomoMatcha ${BRANCH_LABEL}` : 
  * que renombrar la sucursal no cambie el color.
  */
 export const YELLOW_MENU: boolean = BRANCH_LABEL.toLowerCase() === "centro";
+
+/**
+ * Dónde está la sucursal, para que el celular muestre la tarjeta de sellos al
+ * pasar cerca. Cada tarjeta lleva sólo su sucursal porque los sellos no se
+ * comparten. Puntos tomados de Google Maps el 01/01/2027: Estilos, C. 18 301-B;
+ * Centro, C. 35 498A. Sin sucursal conocida no hay aviso.
+ */
+const LOCATIONS: Record<string, { latitude: number; longitude: number }> = {
+  estilos: { latitude: 21.0167311, longitude: -89.589781 },
+  centro: { latitude: 20.9824338, longitude: -89.6168359 },
+};
+export const BRANCH_LOCATION = LOCATIONS[BRANCH_LABEL.toLowerCase()] ?? null;

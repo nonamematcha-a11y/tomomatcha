@@ -2,7 +2,7 @@ import "server-only";
 
 import { createSign } from "node:crypto";
 import { appUrl, googleWallet } from "./env";
-import { BRAND_NAME } from "./branch";
+import { BRANCH_LOCATION, BRAND_NAME } from "./branch";
 import type { StampCard } from "./card";
 import { STAMP_GOAL, stampReward } from "./types";
 
@@ -110,6 +110,7 @@ function ensureClass(): Promise<void> {
         programLogo: image("logo.png", BRAND_NAME),
         hexBackgroundColor: "#231c16",
         countryCode: "MX",
+        ...(BRANCH_LOCATION ? { merchantLocations: [BRANCH_LOCATION] } : {}),
         reviewStatus: "UNDER_REVIEW",
         textModulesData: [
           {

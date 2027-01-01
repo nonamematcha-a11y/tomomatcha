@@ -595,6 +595,13 @@ export const STAMP_REWARD = "Matcha gratis";
 export const stampReward = (stamps: number): string =>
   stamps >= STAMP_GOAL ? "¡Listo para canjear!" : STAMP_REWARD;
 
+/** Lo que dice el iPhone al pasar cerca; en Android el texto lo pone Google. */
+export function nearbyText(stamps: number): string {
+  const left = STAMP_GOAL - stamps;
+  if (left <= 0) return "Estás cerca de Tomo. Tu matcha gratis te espera.";
+  return `Estás cerca de Tomo. Te ${left === 1 ? "falta 1 sello" : `faltan ${left} sellos`} para tu matcha gratis.`;
+}
+
 /* --------------------------- Reglas de inventario ---------------------------- */
 
 export type StockLevel = "critico" | "resurtir" | "ok";
