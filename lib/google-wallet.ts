@@ -4,8 +4,7 @@ import { createSign } from "node:crypto";
 import { appUrl, googleWallet } from "./env";
 import { BRANCHES, CARD_NAME } from "./branch";
 import type { StampCard } from "./card";
-import { cardFace, THEMES, type CardDesign } from "./card-design";
-import { STAMP_GOAL, stampTerms } from "./types";
+import { cardFace, stampTerms, THEMES, type CardDesign } from "./card-design";
 
 /* ============================================================================
  * Tarjeta de lealtad en Google Wallet.
@@ -92,7 +91,7 @@ const image = (file: string, alt: string) => ({
 
 const stampFields = (card: StampCard) => {
   const face = cardFace(card);
-  const sellos = `${face.shown} de ${STAMP_GOAL}`;
+  const sellos = `${face.shown} de ${card.design.goal}`;
   const premio = face.won ? "¡Listo para canjear!" : card.design.rewardText;
   return {
     loyaltyPoints: { label: "Sellos", balance: { string: sellos } },

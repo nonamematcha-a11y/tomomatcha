@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useStore } from "@/lib/store";
-import { STAMP_GOAL } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Badge, Button, Input, cx } from "@/components/ui";
 
@@ -54,6 +53,7 @@ interface ManualContext {
   categories: string[];
   inventarioOn: boolean;
   lealtadOn: boolean;
+  stampGoal: number;
   mercadoPagoOn: boolean;
   resenasOn: boolean;
 }
@@ -561,7 +561,7 @@ function buildSections(ctx: ManualContext): Section[] {
       blocks: [
         {
           kind: "parrafo",
-          text: `Cada compra suma un sello. Al juntar ${STAMP_GOAL}, se gana el premio que dice la tarjeta. La tarjeta vive en el celular del cliente y trae un QR para la caja.`,
+          text: `Cada compra suma un sello. Al juntar ${ctx.stampGoal}, se gana el premio que dice la tarjeta. La tarjeta vive en el celular del cliente y trae un QR para la caja.`,
         },
         {
           kind: "pasos",
@@ -571,7 +571,7 @@ function buildSections(ctx: ManualContext): Section[] {
             "Antes de cobrar toca «📷 Escanear» y lee su tarjeta. Al cobrar se suma el sello.",
             "La primera vez que escaneas una tarjeta puedes escribir el nombre del cliente; es opcional.",
             "Abre su ficha en Tarjeta de sellos para ver sellos, visitas y su QR, o para ponerle nombre.",
-            `Con ${STAMP_GOAL} sellos, deja en el ticket solo el producto gratis y toca «Usar premio». El ticket sale en $0 y se descuentan los sellos.`,
+            `Con ${ctx.stampGoal} sellos, deja en el ticket solo el producto gratis y toca «Usar premio». El ticket sale en $0 y se descuentan los sellos.`,
           ],
         },
         {
@@ -1058,6 +1058,7 @@ export function InstructionsPanel() {
           .map((c) => c.label),
         inventarioOn: state.flags.inventario,
         lealtadOn: state.flags.lealtad,
+        stampGoal: state.settings.cardDesign.goal,
         mercadoPagoOn: state.flags.mercadoPago,
         resenasOn: state.flags.resenasGoogle,
       }),

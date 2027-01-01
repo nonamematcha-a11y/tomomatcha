@@ -1,12 +1,13 @@
 /* ============================================================================
- * Dibuja las imágenes de la tarjeta de sellos (public/wallet/<diseño>/).
+ * Dibuja las imágenes de la tarjeta de sellos (public/wallet/<diseño>/; las de
+ * otra meta que no sea 8, en /<diseño>/<meta>/, ver GOALS en lib/card-design.ts).
  *
  * Se generan una vez y se suben al repo: usan filtros que el servidor no sabe
  * dibujar. Necesita Playwright instalado aparte; no es dependencia del sistema.
  * Google guarda cada imagen para siempre: si cambias un dibujo ya publicado,
  * cambia también el nombre del archivo (aquí y en lib/card-design.ts).
  *
- *   node scripts/arte-tarjeta.mjs
+ *   node scripts/arte-tarjeta.mjs [metas]   (p. ej. 6 10; sin nada, las tres)
  * ========================================================================== */
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -63,22 +64,22 @@ const disc=(u,x,y,r,f)=>`<g filter="url(#sh2${u})"><circle cx="${x}" cy="${y}" r
 const empty=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fffdf8" fill-opacity=".75" stroke="#8a7f6c" stroke-width="2.6" stroke-dasharray="9 7"/>`;
 const prize=(u,x,y,r)=>disc(u,x,y,r,'#ffc93c')+`<g>${line(INK,x,y+r*.1,r*.95,2.9)}</g>`;
 const mark=(u,i,x,y,r,on)=>on?disc(u,x,y,r,'#fffaf0')+draw(i,x,y,r*1.02):empty(x,y,r);
-const artB=(d,n,W,H,u)=>{const win=n==8,tall=H>W*.45,x0=W*.04,seg=W*.92/8,lx=win?W*1.3:x0+seg*n+seg*.05,y=H*.5;let m=`<rect width="${W}" height="${H}" fill="#f6f1e6"/><g filter="url(#liq${u})"><path d="M-200-200H${lx+70}V${H+200}H-200Z" fill="#a9cc6a" opacity=".55"/><path d="M-200-200H${lx+26}V${H+200}H-200Z" fill="url(#liqg${u})"/>`;
+const artB=(d,n,W,H,u,G)=>{const win=n==G,tall=H>W*.45,x0=W*.04,seg=W*.92/G,lx=win?W*1.3:x0+seg*n+seg*.05,y=H*.5;let m=`<rect width="${W}" height="${H}" fill="#f6f1e6"/><g filter="url(#liq${u})"><path d="M-200-200H${lx+70}V${H+200}H-200Z" fill="#a9cc6a" opacity=".55"/><path d="M-200-200H${lx+26}V${H+200}H-200Z" fill="url(#liqg${u})"/>`;
   const e=win?W*1.3:lx*.85;m+=`<path d="M-200 ${H*.16}H${e}M-200 ${H*.9}H${e}" stroke="#b5d873" stroke-width="9" opacity=".55"/><path d="M-200 ${H*.06}H${e}M-200 ${H*.97}H${e}" stroke="#35660f" stroke-width="12" opacity=".4"/></g>`+grain(u,W,H,.3);
-  if(win){const r=seg*.42;[-3,-2,-1,1,2,3].forEach((i,k)=>m+=mark(u,k,W*.5+i*W*.1+Math.sign(i)*W*.088,y+[26,-22,18][Math.abs(i)-1],r,1));return m+prize(u,W*.5,y,H*.4)}
-  const r=seg*.47;for(let i=0;i<8;i++){const x=x0+seg*(i+.5);m+=i==7?prize(u,x,y,r):mark(u,i,x,y,r,i<n)}return m};
+  if(win){const r=W*.0483;[-3,-2,-1,1,2,3].forEach((i,k)=>m+=mark(u,k,W*.5+i*W*.1+Math.sign(i)*W*.088,y+[26,-22,18][Math.abs(i)-1],r,1));return m+prize(u,W*.5,y,H*.4)}
+  const r=Math.min(seg*.47,H*.19);for(let i=0;i<G;i++){const x=x0+seg*(i+.5);m+=i==G-1?prize(u,x,y,r):mark(u,i%7,x,y,r,i<n)}return m};
 const art={
- A(d,n,W,H,u){const win=n==8,tall=H>W*.45;let m=wood(u,W,H);
+ A(d,n,W,H,u,G){const win=n==G,tall=H>W*.45;let m=wood(u,W,H);
   if(win){m+=glass(u,W*.5,H*.5,H*.4,1,18,3);[[.3,.33,.2],[.7,.33,.2],[.2,.74,.2],[.8,.74,.2],[.1,.3,.2],[.9,.3,.2],[.33,.84,.13]].slice(0,6).forEach((p,i)=>m+=glass(u,W*p[0],H*p[1],H*p[2],1,i*37,i+5));return m+grain(u,W,H,.5)}
-  const r=Math.min(W*.088,H*.215);for(let i=0;i<8;i++){const x=W*.47+((i%4)-1.5)*W*.215,y=H*(i<4?.265:.735);m+=i==7?glass(u,x,y,r,0,0,1)+`<circle cx="${x}" cy="${y}" r="${r*.8}" fill="#ffc93c"/>`+line('#3b2117',x,y+r*.07,r*.92,3):glass(u,x,y,r,i<n,[12,48,-20,0,0,0,0][i],i+2)}
+  const k=G/2,cx=G>8?W*.445:W*.47,dx=Math.min(W*.215,W*.825/k),r=Math.min(W*.088,H*.215,dx*.45);for(let i=0;i<G;i++){const x=cx+((i%k)-(k-1)/2)*dx,y=H*(i<k?.265:.735);m+=i==G-1?glass(u,x,y,r,0,0,1)+`<circle cx="${x}" cy="${y}" r="${r*.8}" fill="#ffc93c"/>`+line('#3b2117',x,y+r*.07,r*.92,3):glass(u,x,y,r,i<n,([12,48,-20][i]??0),i+2)}
   return m+grain(u,W,H,.5)},
- B:(d,n,W,H,u)=>artB(d,n,W,H,u),
- C(d,n,W,H,u){const win=n==8,top=H*.17,g=7,tw=W/8,th=H-top;let m=`<rect width="${W}" height="${H}" fill="#0c1a12"/>`;const q=rng(77);
-  for(let i=0;i<8;i++){const on=i<n,x=i*tw+g/2,y=top+g,w=tw-g,hh=th*.8-g;const f=i==7?(on?'red':'red'):on?'lit':'unl';
-   m+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="5" fill="url(#${f}${u})" opacity="${i==7&&!on?.92:1}"/><path d="M${x+10} ${y+12}C${x+w*.3} ${y+5} ${x+w*.7} ${y+5} ${x+w-10} ${y+12}V${y+22}C${x+w*.7} ${y+16} ${x+w*.3} ${y+16} ${x+10} ${y+24}Z" fill="#fff" opacity="${on?.5:.2}"/><path d="M${x+w*.14} ${y+hh*.3}Q${x+w*.08} ${y+hh*.6} ${x+w*.16} ${y+hh*.9}" stroke="#fff" stroke-opacity="${.12+q()*.14}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ B:artB,
+ C(d,n,W,H,u,G){const win=n==G,top=H*.17,g=7,tw=W/G,th=H-top;let m=`<rect width="${W}" height="${H}" fill="#0c1a12"/>`;const q=rng(77);
+  for(let i=0;i<G;i++){const on=i<n,x=i*tw+g/2,y=top+g,w=tw-g,hh=th*.8-g;const f=i==G-1?'red':on?'lit':'unl';
+   m+=`<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="5" fill="url(#${f}${u})" opacity="${i==G-1&&!on?.92:1}"/><path d="M${x+10} ${y+12}C${x+w*.3} ${y+5} ${x+w*.7} ${y+5} ${x+w-10} ${y+12}V${y+22}C${x+w*.7} ${y+16} ${x+w*.3} ${y+16} ${x+10} ${y+24}Z" fill="#fff" opacity="${on?.5:.2}"/><path d="M${x+w*.14} ${y+hh*.3}Q${x+w*.08} ${y+hh*.6} ${x+w*.16} ${y+hh*.9}" stroke="#fff" stroke-opacity="${.12+q()*.14}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
    m+=`<rect x="${x}" y="${y+hh+g}" width="${w}" height="${th}" rx="5" fill="${on&&win?'#5b9422':['#234a33','#1d3f2b','#28523a'][i%3]}"/>`;
    const cx=x+w/2,cy=y+hh*.56;
-   if(i==7)m+=`<ellipse cx="${cx}" cy="${cy}" rx="${w*.37}" ry="${w*.58}" fill="none" stroke="#ffe9c9" stroke-width="3.4"/>`+line('#ffe9c9',cx,cy+4,w*.52,3.2);
+   if(i==G-1)m+=`<ellipse cx="${cx}" cy="${cy}" rx="${w*.37}" ry="${w*.58}" fill="none" stroke="#ffe9c9" stroke-width="3.4"/>`+line('#ffe9c9',cx,cy+4,w*.52,3.2);
    else m+=`<g opacity="${on?1:.38}">${line(on?'#16270a':'#a8c7ab',cx,cy+4,w*.56,on?3.4:2.6)}</g>`}
   m+=`<rect y="${top}" width="${W}" height="${H*.5}" fill="url(#led${u})" opacity="${win?1:.75}" style="mix-blend-mode:screen"/>`;
   m+=`<svg width="${W}" height="${top}" viewBox="0 0 ${W} ${top}">${wood(u,W,top)}</svg><rect y="${top-5}" width="${W}" height="5" fill="#fff0b8"/>`;
@@ -87,12 +88,12 @@ const D=[
  {id:'A',dir:'barra',fg:'#ffc93c',logo:'#ffc93c',winfg:'#2d1810',winlogo:'#2d1810'},
  {id:'B',dir:'vertido',fg:'#231c16',logo:'#231c16',winfg:'#fff6e0',winlogo:'#fff6e0'},
  {id:'C',dir:'azulejo',fg:'#f3ecd8',logo:'#f3ecd8',winfg:'#fff0d6',winlogo:'#fff0d6'}];
-const svg=(d,n,W,H)=>{const u=++uid;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="display:block"><defs>${defs(u)}</defs>${art[d.id](d,n,W,H,u)}</svg>`};
+const svg=(d,n,W,H,G=8)=>{const u=++uid;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="display:block"><defs>${defs(u)}</defs>${art[d.id](d,n,W,H,u,G)}</svg>`};
 
 /* Apple no deja poner nada abajo del QR: en iPhone el crédito va en la franja. */
-export const credit = (d, n) => {
-  const color = d.id == "B" ? (n == 8 ? "#fff6e0" : INK) : "#f3dcb4";
-  const logo = d.id == "B" && n >= 6 ? color : "#e8591c";
+export const credit = (d, n, goal = 8) => {
+  const color = d.id == "B" ? (n == goal ? "#fff6e0" : INK) : "#f3dcb4";
+  const logo = d.id == "B" && n / goal >= 0.75 ? color : "#e8591c";
   const shield = (h) => `<svg viewBox="0 0 400 400" style="width:${h}px;height:${h}px;flex:none"><path d="${BAS}" fill="${logo}" fill-rule="evenodd"/></svg>`;
   const box = (css, html) => `<div style="position:absolute;display:flex;align-items:center;font:600 27px/1.15 Inter;color:${color};${css}">${html}</div>`;
   if (d.id == "A") return box("right:12px;bottom:20px;width:130px;flex-direction:column;gap:6px;text-align:center;font-size:24px", `${shield(40)}<span>Hecho por<br>Bastión</span>`);
@@ -104,6 +105,7 @@ export const creditLine = (color) =>
 export { D, svg, tint, FULL };
 
 async function main() {
+  const goals = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [6, 8, 10];
   const browser = await chromium.launch();
   const save = (buf, file, width) =>
     sharp(buf).resize(width ? { width } : undefined).png({ palette: true, quality: 82, dither: 0.6, effort: 9 }).toFile(file);
@@ -115,14 +117,16 @@ async function main() {
     };
     const dir = `${P}wallet/${d.dir}/`;
     fs.mkdirSync(dir, { recursive: true });
-    for (let n = 0; n <= 8; n++) {
-      const strip = (W, H, extra) => `<div style="position:relative;width:${W}px;height:${H}px;overflow:hidden">${svg(d, n, W, H)}${extra}</div>`;
-      const apple = await draw(strip(1125, 432, credit(d, n)));
-      await save(apple, `${dir}${n}.png`);
-      await save(apple, `${dir}${n}@2x.png`, 750);
-      await save(await draw(strip(1032, 500, "")), `${dir}google-${n}.png`);
+    for (const goal of goals) for (let n = 0; n <= goal; n++) {
+      const out = goal === 8 ? dir : `${dir}${goal}/`;
+      fs.mkdirSync(out, { recursive: true });
+      const strip = (W, H, extra) => `<div style="position:relative;width:${W}px;height:${H}px;overflow:hidden">${svg(d, n, W, H, goal)}${extra}</div>`;
+      const apple = await draw(strip(1125, 432, credit(d, n, goal)));
+      await save(apple, `${out}${n}.png`);
+      await save(apple, `${out}${n}@2x.png`, 750);
+      await save(await draw(strip(1032, 500, "")), `${out}google-${n}.png`);
     }
-    for (const [file, color] of [["logo", d.logo], ["logo-premio", d.winlogo]]) {
+    if (goals.includes(8)) for (const [file, color] of [["logo", d.logo], ["logo-premio", d.winlogo]]) {
       const raw = Buffer.from((await tint(color, FULL)).split(",")[1], "base64");
       await sharp(raw).resize({ height: 150 }).png().toFile(`${dir}${file}.png`);
       await sharp(raw).resize({ height: 100 }).png().toFile(`${dir}${file}@2x.png`);
@@ -131,7 +135,7 @@ async function main() {
         await sharp(wide.data).extend({ right: 1280 - wide.info.width, background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toFile(`${dir}google-logo.png`);
       }
     }
-    await sharp(await draw(creditLine(d.fg), true)).png().toFile(`${dir}bastion.png`);
+    if (goals.includes(8)) await sharp(await draw(creditLine(d.fg), true)).png().toFile(`${dir}bastion.png`);
   }));
   await browser.close();
 }

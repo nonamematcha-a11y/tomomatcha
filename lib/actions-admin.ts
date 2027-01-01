@@ -22,7 +22,7 @@ import {
   CATALOG_MILKS,
   CATALOG_PRODUCTS,
 } from "./catalog";
-import { REWARD_TEXT_MAX, THEME_IDS, type CardDesign } from "./card-design";
+import { DEFAULT_GOAL, GOALS, productKey, REWARD_TEXT_MAX, THEME_IDS, type CardDesign } from "./card-design";
 import { forgetDesign, loadSettingsRow } from "./data";
 import { db, loyaltyDb } from "./supabase";
 import { pushAllCards } from "./wallet-sync";
@@ -835,23 +835,43 @@ export async function saveSettings(
   });
 }
 
+/** Tope de productos en la regla del premio; un menú completo cabe de sobra. */
+const REWARD_PRODUCTS_MAX = 300;
+
 /**
- * Guarda el diseño de la tarjeta de sellos.
+ * Guarda el diseño y la regla del premio.
  *
- * Es uno para todas las sucursales, por eso se guarda con el registro de sellos.
+ * Son de todas las sucursales, por eso se guardan con el registro de sellos. Si
+ * ahora pide más, `save_card_design` cuida a quien ya llevaba sellos.
  */
 export async function saveCardDesign(input: CardDesign): Promise<ActionResult<undefined>> {
   return run(requireAdmin, async () => {
+    const goal = GOALS.find((option) => option === input.goal);
+    if (!goal) throw new ValidationError("El número de sellos no es válido.");
     const design: CardDesign = {
       theme: oneOf(input.theme, THEME_IDS, "El diseño"),
       rewardText: reqText(input.rewardText, "El premio", REWARD_TEXT_MAX),
+      goal,
+      rewardProducts: [
+        ...new Map(
+          input.rewardProducts
+            .slice(0, REWARD_PRODUCTS_MAX)
+            .map((name) => reqText(name, "El producto", 120))
+            .map((name) => [productKey(name), name] as const),
+        ).values(),
+      ],
     };
-    const { error } = await loyaltyDb()
-      .from("settings")
-      .update({ card_design: { ...design } })
-      .eq("id", 1);
+    const { data: goalChanged, error } = await loyaltyDb().rpc("save_card_design", {
+      p_design: { ...design },
+      p_default_goal: DEFAULT_GOAL,
+    });
     if (error) throw new Error(error.message);
     forgetDesign();
+    if (goalChanged) {
+      // Como pendientes de publicar: así vuelven con los sellos ya ajustados.
+      const touched = await db().from("customers").update({ synced_at: null }).eq("active", true);
+      if (touched.error) console.error("Sellos, releer:", touched.error.message);
+    }
     after(() => pushAllCards());
     return undefined;
   });

@@ -81,9 +81,9 @@ Tip (`orders.tip`) is the one amount that originates on the client. It is valida
 
 ### Loyalty is a stamp card, and stamps are counted, not stored
 
-`…0030_sellos.sql`. One stamp per sale with a total above zero; `STAMP_GOAL` (8) in
-`lib/types.ts` buys a free product. The balance is the `customer_stamps` view:
-non-cancelled sales of the customer plus `stamp_moves` (rewards −8, courtesy +1). So
+`…0030_sellos.sql`. One stamp per sale with a total above zero; `cardDesign.goal` (6, 8 or 10;
+`lib/card-design.ts`) buys a free product. The balance is the `customer_stamps` view:
+non-cancelled sales of the customer plus `stamp_moves` (rewards −goal, courtesy ±1). So
 `create_order`, `cancel_order`, `delete_order` and `delete_order_item` know nothing
 about stamps and cancelling fixes the balance by itself — never add a stored counter.
 `customers.points` still moves inside `create_order` but nothing reads it.
@@ -108,6 +108,11 @@ about stamps and cancelling fixes the balance by itself — never add a stored c
   A sale never waits on the registry; only a reward does (`claim_reward` holds the stamps so
   two branches can't redeem them at once). `customers.updated_at <> synced_at` means "still to
   publish", so anything that changes stamps must touch the customer.
+- **The reward rule lives in `settings.card_design`** next to the theme (`…0033_ajustar_premio.sql`):
+  `goal` and `rewardProducts`, product *names* because each branch has its own ids (`isReward`).
+  `withReward` re-reads it on the server. Save it only through `save_card_design`: raising the
+  goal adds the difference as branch `~ajuste` in `card_stamps`, so nobody ends up farther away.
+  A goal needs its own drawings (`GOALS`).
 - Public card, design, Apple devices and `GOOGLE_WALLET_CLASS` are shared by all branches.
 
 ### Categories are data, not an enum

@@ -1,6 +1,5 @@
 import { BRAND_NAME } from "@/lib/branch";
 import { cardFace, type CardDesign } from "@/lib/card-design";
-import { STAMP_GOAL } from "@/lib/types";
 
 /* ============================================================================
  * La tarjeta de sellos dibujada en pantalla.
@@ -36,7 +35,7 @@ export function StampCardFace({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={face.art}
-        alt={`${face.shown} de ${STAMP_GOAL} sellos`}
+        alt={`${face.shown} de ${design.goal} sellos`}
         width={1032}
         height={500}
         className="h-auto w-full"

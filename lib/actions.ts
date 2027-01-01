@@ -27,7 +27,6 @@ import {
   HISTORY_EXPORT_MAX,
   HISTORY_PAGE_SIZE,
   ORDER_FLOW,
-  STAMP_GOAL,
   type CheckoutPayload,
   type OrderStatus,
   type PaymentMethod,
@@ -153,11 +152,14 @@ export async function checkout(
           : null,
     };
     if (payload.redeem && !order.customerId) throw new ValidationError("Elige al cliente del premio.");
+    if (payload.redeem && lines.length !== 1) {
+      throw new ValidationError("El premio es un solo producto: cóbralo en un ticket aparte.");
+    }
     const { data, error } = payload.redeem
-      ? await withReward(order.customerId!, async () =>
+      ? await withReward(order.customerId!, lines[0]!.productId, async (goal) =>
           supabase.rpc("redeem_stamp_reward", {
             payload: order,
-            p_goal: STAMP_GOAL,
+            p_goal: goal,
             p_staff_id: staff.id,
           }),
         )

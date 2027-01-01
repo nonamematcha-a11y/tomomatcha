@@ -574,6 +574,10 @@ export type Database = {
         Args: { payload: Json; p_goal: number; p_staff_id: string | null };
         Returns: string;
       };
+      save_card_design: {
+        Args: { p_design: Json; p_default_goal: number };
+        Returns: boolean;
+      };
       mark_synced: { Args: { p_cards: Json }; Returns: undefined };
       publish_cards: {
         Args: { p_branch: string; p_cards: Json; p_release?: boolean };

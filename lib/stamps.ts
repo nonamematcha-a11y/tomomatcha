@@ -1,9 +1,10 @@
 import "server-only";
 
 import { BRANCH_ID } from "./branch";
+import { loadCardDesign } from "./card";
+import { isReward } from "./card-design";
 import { realName } from "./card-token";
 import { db, loyaltyDb } from "./supabase";
-import { STAMP_GOAL } from "./types";
 
 /* ============================================================================
  * Una sola tarjeta para todas las sucursales.
@@ -90,34 +91,49 @@ export async function refreshCard(token: string): Promise<string | null> {
   return others.find((row) => row.name)?.name ?? null;
 }
 
+const OFFLINE =
+  "No se pudieron revisar sus sellos de las otras sucursales. Cobra normal o intenta el premio en un momento.";
+
 /**
  * Cobra un premio sin que otra caja pueda usarlo a la vez: aparta los sellos en
  * el registro, hace el ticket y suelta lo apartado. Si el registro no contesta
  * no hay premio, pero sí venta normal.
  */
-export async function withReward<T>(customerId: string, redeem: () => Promise<T>): Promise<T> {
+export async function withReward<T>(
+  customerId: string,
+  productId: string,
+  redeem: (goal: number) => Promise<T>,
+): Promise<T> {
   const { data } = await oneCustomer(customerId).maybeSingle();
   if (!data) throw new Error("El cliente no existe");
+  // La regla se lee aquí y no de la pantalla: pudo cambiar hace un minuto.
+  const design = await loadCardDesign().catch((error) => {
+    console.error("Sellos, leer la regla del premio:", error);
+    throw new Error(OFFLINE);
+  });
+  const product = await db().from("products").select("name").eq("id", productId).maybeSingle();
+  if (product.error) throw new Error(product.error.message);
+  if (!product.data || !isReward(design, product.data.name)) {
+    throw new Error(`Ese producto no entra en el premio «${design.rewardText}».`);
+  }
   const claimed = await loyaltyDb().rpc("claim_reward", {
     p_branch: BRANCH_ID,
     p_token: data.card_token,
     p_stamps: data.net,
-    p_goal: STAMP_GOAL,
+    p_goal: design.goal,
   });
   if (claimed.error) {
     // P0001: lo rechazó la función (no le alcanzan). Lo demás es que no contestó.
     if (claimed.error.code === "P0001") throw new Error(claimed.error.message);
     console.error("Sellos, apartar premio:", claimed.error.message);
-    throw new Error(
-      "No se pudieron revisar sus sellos de las otras sucursales. Cobra normal o intenta el premio en un momento.",
-    );
+    throw new Error(OFFLINE);
   }
   try {
     const marked = await db().rpc("mark_synced", {
       p_cards: [{ card_token: data.card_token, others: claimed.data, seen: null }],
     });
     if (marked.error) throw new Error(marked.error.message);
-    return await redeem();
+    return await redeem(design.goal);
   } finally {
     // Sin marcarlo como publicado: `syncWallets` lo repite y avisa al celular.
     try {
