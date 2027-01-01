@@ -108,6 +108,9 @@ about stamps and cancelling fixes the balance by itself — never add a stored c
   A sale never waits on the registry; only a reward does (`claim_reward` holds the stamps so
   two branches can't redeem them at once). `customers.updated_at <> synced_at` means "still to
   publish", so anything that changes stamps must touch the customer.
+- `pullCards` copies the other branches' customers into the local `customers` table, so every
+  list shows everyone. They are inserted already synced: publishing them would notify phones
+  of a change that never happened.
 - **The reward rule lives in `settings.card_design`** next to the theme (`…0033_ajustar_premio.sql`):
   `goal` and `rewardProducts`, product *names* because each branch has its own ids (`isReward`).
   `withReward` re-reads it on the server. Save it only through `save_card_design`: raising the

@@ -18,7 +18,7 @@ import { requireAdmin, requireStaff } from "./auth";
 import { loadFrequentCustomers, loadSalesHistory, loadSettingsRow } from "./data";
 import { dayKey } from "./format";
 import { CARD_TOKEN_RE, realName, unnamed } from "./card-token";
-import { refreshCard, withReward } from "./stamps";
+import { pullCards, refreshCard, withReward } from "./stamps";
 import { db, num } from "./supabase";
 import type { MovementReasonDb } from "./database.types";
 import {
@@ -812,6 +812,14 @@ export async function refreshStamps(customerId: string): Promise<ActionResult<un
         console.error("Sellos, leer tarjeta:", error),
       );
     }
+    return undefined;
+  });
+}
+
+/** Trae a los clientes de las demás sucursales; si no se puede, deja los que ya están. */
+export async function refreshCustomers(): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async () => {
+    await pullCards().catch((error) => console.error("Sellos, traer clientes:", error));
     return undefined;
   });
 }

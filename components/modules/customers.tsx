@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   addStamp,
   archiveCustomer,
+  refreshCustomers,
   removeStamp,
   saveCustomer,
   type CustomerInput,
@@ -68,6 +69,12 @@ export function CustomersModule() {
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
+
+  // Quien se registró en otra sucursal también sale aquí.
+  const canSee = state.role !== "empleado" && state.flags.lealtad;
+  useEffect(() => {
+    if (canSee) void submit(refreshCustomers, { silent: true });
+  }, [canSee, submit]);
 
   if (state.role === "empleado") return <AccessGate module="Tarjeta de sellos" />;
   if (!state.flags.lealtad) {
@@ -148,7 +155,7 @@ export function CustomersModule() {
         <EmptyState
           emoji="🪪"
           title="Todavía no hay clientes"
-          desc="Muéstrales el código del mostrador: lo escanean, agregan su tarjeta y quedan registrados en su primera compra."
+          desc="Muéstrales el código del mostrador: lo escanean, agregan su tarjeta y aparecen aquí cuando la caja la escanea por primera vez."
           action={
             <Button variant="matcha" onClick={() => setForm({ ...EMPTY_CUSTOMER })}>
               Registrar cliente

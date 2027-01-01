@@ -3,7 +3,7 @@ import "server-only";
 import { BRANCH_ID } from "./branch";
 import { loadCardDesign } from "./card";
 import { isReward } from "./card-design";
-import { realName } from "./card-token";
+import { realName, unnamed } from "./card-token";
 import { db, loyaltyDb } from "./supabase";
 
 /* ============================================================================
@@ -89,6 +89,55 @@ export async function refreshCard(token: string): Promise<string | null> {
   });
   if (marked.error) throw new Error(marked.error.message);
   return others.find((row) => row.name)?.name ?? null;
+}
+
+/** Filas por lectura: el máximo que entrega la base de una vez. */
+const PAGE = 1000;
+
+/**
+ * Da de alta aquí a los clientes de las demás sucursales y pone al día sus
+ * sellos: la tarjeta es una sola, así que la lista también. Entran ya marcados
+ * como publicados, para no avisarle a su celular de un cambio que no hubo.
+ */
+export async function pullCards(): Promise<void> {
+  const cards = new Map<string, { name: string | null; others: number; active: boolean }>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await loyaltyDb()
+      .from("card_stamps")
+      .select("card_token, stamps, name, active")
+      .neq("branch", BRANCH_ID)
+      .order("card_token")
+      .order("branch")
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    for (const row of data) {
+      const card = cards.get(row.card_token) ?? { name: null, others: 0, active: true };
+      cards.set(row.card_token, {
+        name: card.name ?? row.name,
+        others: card.others + row.stamps,
+        active: card.active && row.active,
+      });
+    }
+    if (data.length < PAGE) break;
+  }
+  if (!cards.size) return;
+
+  const now = new Date().toISOString();
+  const added = await db().from("customers").upsert(
+    [...cards].filter(([, card]) => card.active).map(([token, card]) => ({
+      card_token: token,
+      name: card.name ?? unnamed(token),
+      other_stamps: card.others,
+      updated_at: now,
+      synced_at: now,
+    })),
+    { onConflict: "card_token", ignoreDuplicates: true },
+  );
+  if (added.error) throw new Error(added.error.message);
+  const marked = await db().rpc("mark_synced", {
+    p_cards: [...cards].map(([card_token, { others }]) => ({ card_token, others, seen: null })),
+  });
+  if (marked.error) throw new Error(marked.error.message);
 }
 
 const OFFLINE =

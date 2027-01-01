@@ -5,7 +5,7 @@ import { googleWallet } from "./env";
 import { appleWalletReady, pushAppleWallet } from "./apple-wallet";
 import { loadCardDesign } from "./card";
 import { pushGoogleWallet } from "./google-wallet";
-import { publishPending, type SharedCard } from "./stamps";
+import { publishPending, pullCards, type SharedCard } from "./stamps";
 import { isSupabaseConfigured, loyaltyDb } from "./supabase";
 
 /* ============================================================================
@@ -16,10 +16,18 @@ import { isSupabaseConfigured, loyaltyDb } from "./supabase";
  * ocurren dentro de Postgres. Nunca lanza: la venta ya quedó hecha.
  * ========================================================================== */
 
+const PULL_EVERY = 60_000;
+let pulledAt = 0;
+
 export async function syncWallets(): Promise<void> {
   if (!SHOW_LEALTAD_UI || !isSupabaseConfigured()) return;
   try {
     await notify(await publishPending());
+    // Los clientes de las demás sucursales, a lo más una vez por minuto.
+    if (Date.now() - pulledAt > PULL_EVERY) {
+      pulledAt = Date.now();
+      await pullCards();
+    }
   } catch (error) {
     console.error("Tarjetas, sincronización:", error);
   }
