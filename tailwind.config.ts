@@ -20,6 +20,7 @@ const config: Config = {
         muted: "rgb(var(--muted-rgb) / <alpha-value>)",
         line: "var(--line)",
         amber: "rgb(var(--amber-rgb) / <alpha-value>)",
+        tiger: "rgb(var(--tiger-rgb) / <alpha-value>)",
         danger: "rgb(var(--danger-rgb) / <alpha-value>)",
       },
       fontFamily: {
