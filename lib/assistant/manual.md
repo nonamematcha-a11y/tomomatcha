@@ -43,7 +43,7 @@ Convenciones:
 ## 2. CÓMO ES LA PANTALLA
 
 ### Computadora y tablet en horizontal
-- Menú lateral oscuro a la izquierda, agrupado para que no se vea cargado. Arriba, sueltos, los de todos los días: **Punto de venta**, **Comandas** y **Corte de caja**. Después dos submenús que se abren y cierran tocando su nombre (▶): **Almacén** (Inventario, Preparados, Productos) y **Administración** (Reportes, Pedidos). Al pie, separado, **Ajustes**. Un submenú se abre solo cuando estás en una de sus pantallas, y el navegador recuerda cuáles dejaste abiertos. Si un submenú está cerrado y algo adentro pide atención, el número verde sale junto a su nombre. Solo ves los módulos a los que tu perfil tiene acceso (el empleado no ve Administración). El módulo abierto va resaltado en verde. Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
+- Menú lateral a la izquierda (oscuro; en la sucursal Centro es amarillo con letras oscuras), agrupado para que no se vea cargado. Arriba, sueltos, los de todos los días: **Punto de venta**, **Comandas** y **Corte de caja**. Después dos submenús que se abren y cierran tocando su nombre (▶): **Almacén** (Inventario, Preparados, Productos) y **Administración** (Reportes, Pedidos). Al pie, separado, **Ajustes**. Un submenú se abre solo cuando estás en una de sus pantallas, y el navegador recuerda cuáles dejaste abiertos. Si un submenú está cerrado y algo adentro pide atención, el número sale junto a su nombre. Solo ves los módulos a los que tu perfil tiene acceso (el empleado no ve Administración). El módulo abierto va resaltado en verde (en Centro, en oscuro). Abajo del menú se lee tu nombre y «Administrador · turno abierto» o «Empleado · caja cerrada» (según el estado de la caja de hoy).
 - Arriba: la fecha del negocio, una insignia con tu perfil («Admin» o «Empleado») y tu foto de perfil, desde donde se cierra la sesión.
 - Junto a algunos módulos aparece un número verde: significa que algo pide atención (comandas en curso, insumos por resurtir, lotes por vencer o cuentas nuevas pendientes de activar en Ajustes). El de insumos por resurtir solo sale los lunes, que es el día de compras.
 
@@ -117,8 +117,8 @@ La pantalla Inicio (resumen del día) **ya no aparece en el menú** desde el 7 d
 Dónde quedó lo que mostraba:
 - **Venta del día, tickets, formas de pago y propinas**: en **Corte de caja** y en **Reportes**.
 - **Pedidos en curso**: en **Comandas**.
-- **Insumos en el mínimo**: en **Inventario** (número verde en el menú).
-- **Preparados por vencer**: en **Productos preparados** (número verde en el menú).
+- **Insumos en el mínimo**: en **Inventario** (número junto al nombre en el menú).
+- **Preparados por vencer**: en **Productos preparados** (número junto al nombre en el menú).
 - **Últimos 7 días, top productos y cortes anteriores**: en **Reportes** y en **Corte de caja**.
 - **QR de reseñas de Google**: en **Ajustes → Datos del negocio → Reseñas de Google**, debajo del enlace (sección 9).
 

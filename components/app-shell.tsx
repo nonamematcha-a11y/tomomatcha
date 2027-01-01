@@ -11,7 +11,7 @@ import { daysUntil } from "@/lib/types";
 import { SHOW_INICIO_UI, SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { Icons, type IconName } from "./icons";
 import { Badge, Modal, ToastViewport, cx } from "./ui";
-import { BRANCH_LABEL } from "@/lib/branch";
+import { BRANCH_LABEL, YELLOW_MENU } from "@/lib/branch";
 
 interface NavItem {
   href: string;
@@ -72,6 +72,45 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 const NAV_BOTTOM = ["/ajustes"];
 const navItem = (href: string) => NAV.find((n) => n.href === href);
+
+/*
+ * Colores del menú lateral. Sobre el amarillo de Centro los textos claros no
+ * se leen, así que todo lo que va encima cambia junto con el fondo; el resto
+ * de las sucursales conserva el menú carbón.
+ */
+const MENU = YELLOW_MENU
+  ? {
+      surface: "bg-tiger text-ink",
+      brand: "text-ink",
+      branch: "text-ink",
+      arrow: "text-ink/80",
+      item: "text-ink/90 hover:bg-ink/10 hover:text-ink",
+      itemCurrent: "text-ink",
+      icon: "text-ink/75 group-hover:text-ink",
+      active: "bg-ink text-white shadow-pop",
+      badge: "bg-ink text-white",
+      badgeActive: "bg-tiger text-ink",
+      collapse: "text-ink/75 hover:bg-ink/10 hover:text-ink",
+      line: "border-ink/20",
+      footer: "text-ink/80",
+      footerName: "text-ink",
+    }
+  : {
+      surface: "bg-ink text-paper",
+      brand: "text-matcha-light",
+      branch: "text-paper",
+      arrow: "text-paper/40",
+      item: "text-paper/75 hover:bg-white/8 hover:text-paper",
+      itemCurrent: "text-paper",
+      icon: "text-paper/50 group-hover:text-paper/80",
+      active: "bg-matcha-deep text-white shadow-pop",
+      badge: "bg-matcha-light text-ink",
+      badgeActive: "bg-matcha-light text-ink",
+      collapse: "text-paper/50 hover:bg-white/10 hover:text-paper",
+      line: "border-white/10",
+      footer: "text-paper/50",
+      footerName: "text-paper/90",
+    };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { state, tz, busy } = useStore();
@@ -157,17 +196,22 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={cx(
           "focus-ring group flex items-center gap-3 rounded-xl px-3 font-semibold transition",
           nested ? "py-2 text-[13px]" : "py-2.5 text-sm",
-          active ? "bg-matcha-deep text-white shadow-pop" : "text-paper/75 hover:bg-white/8 hover:text-paper",
+          active ? MENU.active : MENU.item,
         )}
       >
         {nested ? null : (
           <Icon
-            className={cx("shrink-0", active ? "text-matcha-light" : "text-paper/50 group-hover:text-paper/80")}
+            className={cx("shrink-0", active ? "text-matcha-light" : MENU.icon)}
           />
         )}
         <span className="flex-1">{nested ? item.short : item.label}</span>
         {badge ? (
-          <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+          <span
+            className={cx(
+              "rounded-full px-2 py-0.5 text-[10px] font-extrabold",
+              active ? MENU.badgeActive : MENU.badge,
+            )}
+          >
             {badge}
           </span>
         ) : null}
@@ -191,7 +235,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* ------------------------------ Sidebar ------------------------------- */}
       <aside
         className={cx(
-          "fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col bg-ink text-paper",
+          "fixed inset-y-0 left-0 z-40 hidden w-[250px] flex-col",
+          MENU.surface,
           !navHidden && "lg:flex",
         )}
       >
@@ -201,16 +246,19 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => toggleNav(true)}
             aria-label="Ocultar menú"
             title="Ocultar menú"
-            className="focus-ring absolute right-3 top-6 flex h-8 w-8 items-center justify-center rounded-full text-paper/50 transition hover:bg-white/10 hover:text-paper"
+            className={cx(
+              "focus-ring absolute right-3 top-6 flex h-8 w-8 items-center justify-center rounded-full transition",
+              MENU.collapse,
+            )}
           >
             «
           </button>
           <Link href="/pos" className="focus-ring rounded-lg">
             <span className="display text-xl leading-none">
-              Tomo<span className="text-matcha-light">Matcha</span>
+              Tomo<span className={MENU.brand}>Matcha</span>
             </span>
           </Link>
-          <p className="mt-2.5 truncate text-[10px] font-bold uppercase tracking-[0.22em] text-paper/40">
+          <p className={cx("mt-2 truncate text-base font-extrabold uppercase leading-tight tracking-[0.14em]", MENU.branch)}>
             {state.settings.branchName}
           </p>
         </div>
@@ -242,25 +290,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                   disabled={containsActive}
                   className={cx(
                     "focus-ring group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition",
-                    containsActive ? "cursor-default text-paper" : "text-paper/75 hover:bg-white/8 hover:text-paper",
+                    containsActive ? cx("cursor-default", MENU.itemCurrent) : MENU.item,
                   )}
                 >
-                  <Icon className="shrink-0 text-paper/50 group-hover:text-paper/80" />
+                  <Icon className={cx("shrink-0", MENU.icon)} />
                   <span className="flex-1">{group.label}</span>
                   {!open && total > 0 ? (
-                    <span className="rounded-full bg-matcha-light px-2 py-0.5 text-[10px] font-extrabold text-ink">
+                    <span className={cx("rounded-full px-2 py-0.5 text-[10px] font-extrabold", MENU.badge)}>
                       {total}
                     </span>
                   ) : null}
                   <span
                     aria-hidden
-                    className={cx("text-[10px] text-paper/40 transition-transform", open && "rotate-90")}
+                    className={cx("text-[10px] transition-transform", MENU.arrow, open && "rotate-90")}
                   >
                     ▶
                   </span>
                 </button>
                 {open ? (
-                  <div className="ml-5 space-y-0.5 border-l border-white/10 pl-2">
+                  <div className={cx("ml-5 space-y-0.5 border-l pl-2", MENU.line)}>
                     {items.map((item) => renderLink(item, true))}
                   </div>
                 ) : null}
@@ -268,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
 
-          <div className="mt-2 border-t border-white/10 pt-2">
+          <div className={cx("mt-2 border-t pt-2", MENU.line)}>
             {NAV_BOTTOM.map((href) => {
               const item = navItem(href);
               return item ? renderLink(item) : null;
@@ -276,8 +324,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </nav>
 
-        <div className="border-t border-white/10 px-6 py-5 text-xs text-paper/50">
-          <p className="truncate font-extrabold text-paper/90">
+        <div className={cx("border-t px-6 py-5 text-xs", MENU.line, MENU.footer)}>
+          <p className={cx("truncate font-extrabold", MENU.footerName)}>
             {state.me.fullName}
           </p>
           <p className="mt-1">
