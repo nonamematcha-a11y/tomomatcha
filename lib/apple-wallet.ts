@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { connect } from "node:http2";
 import path from "node:path";
 import { PKPass } from "passkit-generator";
-import { BRANCH_LOCATION, BRAND_NAME } from "./branch";
+import { BRANCHES, CARD_NAME } from "./branch";
 import type { StampCard } from "./card";
 import { cardFace, type CardField } from "./card-design";
 import { nearbyText, stampTerms } from "./types";
@@ -80,8 +80,8 @@ export async function applePass(card: StampCard, origin: string): Promise<Respon
       serialNumber: card.token,
       webServiceURL: `${origin}/tarjeta/apple`,
       authenticationToken: authToken(card.token),
-      organizationName: BRAND_NAME,
-      description: `Tarjeta de sellos ${BRAND_NAME}`,
+      organizationName: CARD_NAME,
+      description: `Tarjeta de sellos ${CARD_NAME}`,
       backgroundColor: rgb(face.background),
       foregroundColor: rgb(face.text),
       labelColor: rgb(face.text),
@@ -101,9 +101,8 @@ export async function applePass(card: StampCard, origin: string): Promise<Respon
     label: "Cómo funciona",
     value: stampTerms(card.design),
   });
-  if (BRANCH_LOCATION) {
-    pass.setLocations({ ...BRANCH_LOCATION, relevantText: nearbyText(card.stamps, card.design) });
-  }
+  const relevantText = nearbyText(card.stamps, card.design);
+  pass.setLocations(...BRANCHES.map(({ location }) => ({ ...location, relevantText })));
   pass.setBarcodes({
     format: "PKBarcodeFormatQR",
     message: `${origin}/tarjeta/${card.token}`,

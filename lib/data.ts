@@ -1,9 +1,10 @@
 import "server-only";
 
-import { parseCardDesign } from "./card-design";
+import { loadCardDesign } from "./card";
+import { parseCardDesign, type CardDesign } from "./card-design";
 import { dayKey } from "./format";
 import { r2PublicBase, isR2Configured } from "./r2";
-import { db, num } from "./supabase";
+import { db, loyaltyIsRemote, num } from "./supabase";
 import type {
   OrderDeletion,
   CashClose,
@@ -80,6 +81,21 @@ const EXPENSE_LIMIT = 100;
 const PREPARED_LIMIT = 200;
 
 /* ------------------------------- Traductores -------------------------------- */
+
+/**
+ * El diseño es de todas las sucursales y vive con el registro de sellos. Para la
+ * pantalla basta uno de hace un minuto; si no contesta, el último conocido.
+ */
+let designCache: { at: number; value: CardDesign } | null = null;
+async function sharedDesign(fallback: CardDesign): Promise<CardDesign> {
+  if (!designCache || Date.now() - designCache.at > 60_000) {
+    const value = await loadCardDesign().catch(() => designCache?.value ?? fallback);
+    designCache = { at: Date.now(), value };
+  }
+  return designCache.value;
+}
+/** Quien acaba de guardar el diseño lo ve en la misma respuesta. */
+export const forgetDesign = (): void => void (designCache = null);
 
 function toSettings(row: SettingsRow): Settings {
   return {
@@ -664,6 +680,7 @@ export async function loadAppState(me: Staff): Promise<AppState> {
   );
 
   const settings = toSettings(settingsRow);
+  if (loyaltyIsRemote()) settings.cardDesign = await sharedDesign(settings.cardDesign);
   const todayKey = dayKey(new Date(), settings.timezone);
   const todayShifts = ((shiftOpens.data ?? []) as ShiftOpenRow[])
     .filter((r) => r.date_key === todayKey)

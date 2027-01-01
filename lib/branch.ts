@@ -23,14 +23,29 @@ export const BRAND_NAME: string = BRANCH_LABEL ? `TomoMatcha ${BRANCH_LABEL}` : 
  */
 export const YELLOW_MENU: boolean = BRANCH_LABEL.toLowerCase() === "centro";
 
+/** Con qué nombre publica sus sellos esta sucursal; no cambiarlo después de abrir. */
+export const BRANCH_ID: string = BRANCH_LABEL.toLowerCase() || "principal";
+
+/** La tarjeta de sellos es una para todas: no lleva el nombre de la sucursal. */
+export const CARD_NAME = "TomoMatcha";
+
 /**
- * Dónde está la sucursal, para que el celular muestre la tarjeta de sellos al
- * pasar cerca. Cada tarjeta lleva sólo su sucursal porque los sellos no se
- * comparten. Puntos tomados de Google Maps el 01/01/2027: Estilos, C. 18 301-B;
- * Centro, C. 35 498A. Sin sucursal conocida no hay aviso.
+ * Las sucursales que comparten la tarjeta. Para abrir otra: agregarla aquí y
+ * ponerle las variables LOYALTY_SUPABASE_*.
+ *
+ * La primera entrega todas las tarjetas, porque el celular recuerda la suya por
+ * dominio: con dos dominios, un mismo cliente acabaría con dos. El punto es el
+ * de Google Maps (01/01/2027) y hace que la tarjeta aparezca al pasar cerca.
  */
-const LOCATIONS: Record<string, { latitude: number; longitude: number }> = {
-  estilos: { latitude: 21.0167311, longitude: -89.589781 },
-  centro: { latitude: 20.9824338, longitude: -89.6168359 },
-};
-export const BRANCH_LOCATION = LOCATIONS[BRANCH_LABEL.toLowerCase()] ?? null;
+export const BRANCHES = [
+  {
+    // Estilos, C. 18 301-B
+    origin: "https://tomomatcha.vercel.app",
+    location: { latitude: 21.0167311, longitude: -89.589781 },
+  },
+  {
+    // Centro, C. 35 498A
+    origin: "https://tomo-centro.vercel.app",
+    location: { latitude: 20.9824338, longitude: -89.6168359 },
+  },
+] as const;

@@ -200,10 +200,9 @@ export async function run<T>(
   }
 
   try {
-    const startedAt = Date.now();
     const data = await body(staff);
     // Después de responder: la caja no espera a los celulares.
-    after(() => syncWallets(startedAt));
+    after(() => syncWallets());
     const state = await loadAppState(staff);
     revalidatePath("/", "layout");
     return { ok: true, state, data };

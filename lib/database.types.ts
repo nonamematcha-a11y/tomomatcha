@@ -196,6 +196,9 @@ export type CustomerRow = {
   points: number;
   visits: number;
   card_token: string;
+  /** `…0032`: sellos de las demás sucursales y hasta dónde se publicó. */
+  other_stamps: number;
+  synced_at: string | null;
   since: string;
   last_visit: string | null;
   active: boolean;
@@ -231,6 +234,29 @@ export type CustomerStampsRow = {
   last_visit: string | null;
   updated_at: string;
   stamps: number;
+  /** Sólo lo de esta sucursal; puede ser negativo. */
+  net: number;
+  /** Cambió y no se ha publicado en el registro común. */
+  dirty: boolean;
+}
+
+/** `…0032`: lo que lleva cada tarjeta en cada sucursal. */
+export type CardStampsRow = {
+  card_token: string;
+  branch: string;
+  stamps: number;
+  name: string | null;
+  active: boolean;
+  hold: number;
+  hold_until: string;
+  updated_at: string;
+}
+
+export type CardTotalsRow = {
+  card_token: string;
+  name: string | null;
+  stamps: number;
+  active: boolean;
 }
 
 export type OrderRow = {
@@ -423,6 +449,7 @@ export type Database = {
         "customer_id" | "points" | "balance_after"
       >;
       stamp_moves: Table<StampMoveRow, "customer_id" | "delta">;
+      card_stamps: Table<CardStampsRow, "card_token" | "branch">;
       apple_devices: Table<AppleDeviceRow, "device_id" | "card_token" | "push_token">;
       cash_closes: Table<CashCloseRow, "date_key">;
       media_assets: Table<MediaAssetRow, "object_key">;
@@ -436,6 +463,7 @@ export type Database = {
     };
     Views: {
       customer_stamps: { Row: CustomerStampsRow; Relationships: [] };
+      card_totals: { Row: CardTotalsRow; Relationships: [] };
     };
     Functions: {
       business_day: { Args: { at?: string }; Returns: string };
@@ -545,6 +573,15 @@ export type Database = {
       redeem_stamp_reward: {
         Args: { payload: Json; p_goal: number; p_staff_id: string | null };
         Returns: string;
+      };
+      mark_synced: { Args: { p_cards: Json }; Returns: undefined };
+      publish_cards: {
+        Args: { p_branch: string; p_cards: Json; p_release?: boolean };
+        Returns: (CardTotalsRow & { others: number })[];
+      };
+      claim_reward: {
+        Args: { p_branch: string; p_token: string; p_stamps: number; p_goal: number };
+        Returns: number;
       };
       adjust_points: {
         Args: {

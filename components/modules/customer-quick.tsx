@@ -117,11 +117,11 @@ export function ClaimCardModal({
 
   const save = async () => {
     if (!token) return;
-    const res = await submit(() => claimCard(token, name.trim() || undefined), {
+    const res = await submit(() => claimCard(token, name.trim()), {
       title: "Tarjeta registrada",
       detail: "El sello se suma al cobrar.",
     });
-    if (res) onClaimed(res.id, name.trim());
+    if (res && "id" in res) onClaimed(res.id, res.name);
   };
 
   return (

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createSign } from "node:crypto";
 import { appUrl, googleWallet } from "./env";
-import { BRANCH_LOCATION, BRAND_NAME } from "./branch";
+import { BRANCHES, CARD_NAME } from "./branch";
 import type { StampCard } from "./card";
 import { cardFace, THEMES, type CardDesign } from "./card-design";
 import { STAMP_GOAL, stampTerms } from "./types";
@@ -112,7 +112,7 @@ const item = (id: string) => ({
   firstValue: { fields: [{ fieldPath: `object.textModulesData['${id}']` }] },
 });
 
-/** La clase es una por sucursal: basta con dejarla al día una vez por arranque y diseño. */
+/** La clase es la misma en todas las sucursales: basta con dejarla al día una vez por arranque y diseño. */
 let classReady: Promise<void> | null = null;
 let classDesign = "";
 function ensureClass(design: CardDesign): Promise<void> {
@@ -123,10 +123,10 @@ function ensureClass(design: CardDesign): Promise<void> {
     .then((token) =>
       upsert(token, "loyaltyClass", {
         id: classId(),
-        issuerName: BRAND_NAME,
-        programName: BRAND_NAME,
-        programLogo: image("/wallet/logo.png", BRAND_NAME),
-        wideProgramLogo: image(`/wallet/${design.theme}/google-logo.png`, BRAND_NAME),
+        issuerName: CARD_NAME,
+        programName: CARD_NAME,
+        programLogo: image("/wallet/logo.png", CARD_NAME),
+        wideProgramLogo: image(`/wallet/${design.theme}/google-logo.png`, CARD_NAME),
         hexBackgroundColor: THEMES[design.theme].background,
         imageModulesData: [{ id: "bastion", mainImage: image(`/wallet/${design.theme}/bastion.png`, "Hecho por Bastión") }],
         classTemplateInfo: {
@@ -150,7 +150,7 @@ function ensureClass(design: CardDesign): Promise<void> {
           },
         },
         countryCode: "MX",
-        ...(BRANCH_LOCATION ? { merchantLocations: [BRANCH_LOCATION] } : {}),
+        merchantLocations: BRANCHES.map(({ location }) => location),
         reviewStatus: "UNDER_REVIEW",
         textModulesData: [
           {

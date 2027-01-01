@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { checkout } from "@/lib/actions";
+import { checkout, claimCard, refreshStamps } from "@/lib/actions";
+import { BRANCHES } from "@/lib/branch";
 import {
   ShiftChip,
   ShiftCloseModal,
@@ -183,7 +184,11 @@ export function PosModule() {
     setCustomerId(id);
     setScanMsg(null);
     const c = state.customers.find((x) => x.id === id);
-    if (c) setPickupName(c.name.slice(0, 40));
+    if (c) {
+      setPickupName(c.name.slice(0, 40));
+      // Pudo juntar sellos en otra sucursal desde la última vez.
+      void submit(() => refreshStamps(id), { silent: true });
+    }
     // Si se quita al cliente, solo se borra el nombre que él había puesto.
     else if (prev && pickupName === prev.name.slice(0, 40)) setPickupName("");
   };
@@ -621,7 +626,7 @@ export function PosModule() {
     cart.length > 0 && !cashClosedToday && cashOk && splitOk && !tipOverflow && !busy;
 
   // La primera vez que se escanea una tarjeta, aquí nace el cliente.
-  const scanCard = (text: string) => {
+  const scanCard = async (text: string) => {
     const token = cardTokenFromQr(text);
     const found = token ? state.customers.find((c) => c.cardToken === token) : undefined;
     if (found) return pickCustomer(found.id);
@@ -629,12 +634,24 @@ export function PosModule() {
       setScanMsg("Ese código no es una tarjeta de cliente de este negocio.");
       return;
     }
-    // Cada sucursal lleva sus propios sellos, en su propio dominio.
-    if (!text.trim().startsWith(`${window.location.origin}/`)) {
-      setScanMsg("Esa tarjeta es de otra sucursal; aquí no suma sellos.");
+    // La tarjeta sirve en todas las sucursales, pero no la de otro negocio.
+    const origins = [window.location.origin, ...BRANCHES.map((branch) => branch.origin)];
+    if (!origins.some((origin) => text.trim().startsWith(`${origin}/`))) {
+      setScanMsg("Ese código no es una tarjeta de cliente de este negocio.");
       return;
     }
-    setClaimToken(token);
+    const card = await submit(() => claimCard(token), { silent: true });
+    if (!card) return;
+    if ("needsName" in card) setClaimToken(token);
+    else selectCard(card.id, card.name);
+  };
+
+  const selectCard = (id: string, name: string) => {
+    setClaimToken(null);
+    setRedeemAsked(false);
+    setCustomerId(id);
+    setScanMsg(null);
+    if (name) setPickupName(name.slice(0, 40));
   };
 
   const handleCheckout = async () => {
@@ -1287,19 +1304,13 @@ export function PosModule() {
             onClose={() => setScanOpen(false)}
             onResult={(text) => {
               setScanOpen(false);
-              scanCard(text);
+              void scanCard(text);
             }}
           />
           <ClaimCardModal
             token={claimToken}
             onClose={() => setClaimToken(null)}
-            onClaimed={(id, name) => {
-              setClaimToken(null);
-              setRedeemAsked(false);
-              setCustomerId(id);
-              setScanMsg(null);
-              if (name) setPickupName(name);
-            }}
+            onClaimed={selectCard}
           />
           <CounterQrModal open={counterQrOpen} onClose={() => setCounterQrOpen(false)} />
               <NewCustomerModal

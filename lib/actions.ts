@@ -17,7 +17,8 @@ import {
 import { requireAdmin, requireStaff } from "./auth";
 import { loadFrequentCustomers, loadSalesHistory, loadSettingsRow } from "./data";
 import { dayKey } from "./format";
-import { CARD_TOKEN_RE, unnamed } from "./card-token";
+import { CARD_TOKEN_RE, realName, unnamed } from "./card-token";
+import { refreshCard, withReward } from "./stamps";
 import { db, num } from "./supabase";
 import type { MovementReasonDb } from "./database.types";
 import {
@@ -151,12 +152,15 @@ export async function checkout(
           ? reqNumber(payload.cardAmount, "La parte con tarjeta", { min: 0.01 })
           : null,
     };
+    if (payload.redeem && !order.customerId) throw new ValidationError("Elige al cliente del premio.");
     const { data, error } = payload.redeem
-      ? await supabase.rpc("redeem_stamp_reward", {
-          payload: order,
-          p_goal: STAMP_GOAL,
-          p_staff_id: staff.id,
-        })
+      ? await withReward(order.customerId!, async () =>
+          supabase.rpc("redeem_stamp_reward", {
+            payload: order,
+            p_goal: STAMP_GOAL,
+            p_staff_id: staff.id,
+          }),
+        )
       : await supabase.rpc("create_order", { payload: order, p_staff_id: staff.id });
 
     if (error) throw new Error(error.message);
@@ -766,25 +770,47 @@ export async function removeStamp(customerId: string): Promise<ActionResult<unde
 export async function claimCard(
   token: string,
   name?: string,
-): Promise<ActionResult<{ id: string }>> {
+): Promise<ActionResult<{ id: string; name: string } | { needsName: true }>> {
   return run(requireStaff, async () => {
     if (!CARD_TOKEN_RE.test(token)) throw new ValidationError("La tarjeta no es válida.");
+    const known = await refreshCard(token).catch((error) => {
+      console.error("Sellos, leer tarjeta:", error);
+      return null;
+    });
+    // Nueva en todas las sucursales: la caja pregunta el nombre y vuelve a llamar.
+    if (name === undefined && !known) return { needsName: true as const };
     const supabase = db();
     const { error } = await supabase.from("customers").upsert(
-      {
-        name: optText(name, 120) ?? unnamed(token),
-        card_token: token,
-      },
+      { name: known ?? optText(name, 120) ?? unnamed(token), card_token: token },
       { onConflict: "card_token", ignoreDuplicates: true },
     );
     if (error) throw new Error(error.message);
     const { data } = await supabase
       .from("customers")
-      .select("id, active")
+      .select("id, name, active")
       .eq("card_token", token)
       .single();
     if (!data?.active) throw new ValidationError("Esa tarjeta está dada de baja.");
-    return { id: data.id };
+    // Otra vez, ya con el cliente en esta base: trae sus sellos de las demás.
+    await refreshCard(token).catch(() => null);
+    return { id: data.id, name: realName(data.name) ?? "" };
+  });
+}
+
+/** Trae los sellos que el cliente juntó en otras sucursales; si no se puede, sigue con los últimos. */
+export async function refreshStamps(customerId: string): Promise<ActionResult<undefined>> {
+  return run(requireStaff, async () => {
+    const { data } = await db()
+      .from("customers")
+      .select("card_token")
+      .eq("id", reqId(customerId, "El cliente"))
+      .maybeSingle();
+    if (data) {
+      await refreshCard(data.card_token).catch((error) =>
+        console.error("Sellos, leer tarjeta:", error),
+      );
+    }
+    return undefined;
   });
 }
 

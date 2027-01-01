@@ -100,7 +100,15 @@ about stamps and cancelling fixes the balance by itself — never add a stored c
   all read `cardFace()`.
 - Apple fetches cards from `app/tarjeta/apple/v1` (paths defined by Apple). Both wallets
   are off without their env vars; the web card always works.
-- Each branch has its own DB, so its own stamps and its own `GOOGLE_WALLET_CLASS`.
+- **One card for every branch** (`…0032_tarjeta_unica.sql`, `lib/stamps.ts`). Each branch has
+  its own DB and counts its own sales (`customer_stamps.net`), then publishes that *absolute*
+  count to `card_stamps` in the DB that hosts the registry (`loyaltyDb()`; Estilos hosts it,
+  the others point there with `LOYALTY_SUPABASE_*`). Total = sum (`card_totals`). Never
+  publish increments: absolute counts are what make retries and late sends safe.
+  A sale never waits on the registry; only a reward does (`claim_reward` holds the stamps so
+  two branches can't redeem them at once). `customers.updated_at <> synced_at` means "still to
+  publish", so anything that changes stamps must touch the customer.
+- Public card, design, Apple devices and `GOOGLE_WALLET_CLASS` are shared by all branches.
 
 ### Categories are data, not an enum
 

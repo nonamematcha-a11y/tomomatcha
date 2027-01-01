@@ -22,6 +22,13 @@ export interface ServiceStatus {
 export const supabaseUrl = read("SUPABASE_URL") ?? read("NEXT_PUBLIC_SUPABASE_URL");
 export const supabaseServiceKey = read("SUPABASE_SERVICE_ROLE_KEY");
 
+/**
+ * Registro común de sellos, sólo en las sucursales que NO lo alojan: apuntan a
+ * la base que sí. Sin las dos variables, la sucursal usa su propia base.
+ */
+export const loyaltyUrl = read("LOYALTY_SUPABASE_URL");
+export const loyaltyKey = read("LOYALTY_SUPABASE_KEY");
+
 export function supabaseStatus(): ServiceStatus {
   const missing: string[] = [];
   if (!supabaseUrl) missing.push("NEXT_PUBLIC_SUPABASE_URL");
