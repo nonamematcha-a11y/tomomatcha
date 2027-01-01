@@ -17,7 +17,7 @@ import {
 import { requireAdmin, requireStaff } from "./auth";
 import { loadFrequentCustomers, loadSalesHistory, loadSettingsRow } from "./data";
 import { dayKey } from "./format";
-import { CARD_TOKEN_RE } from "./card-token";
+import { CARD_TOKEN_RE, unnamed } from "./card-token";
 import { db, num } from "./supabase";
 import type { MovementReasonDb } from "./database.types";
 import {
@@ -772,7 +772,7 @@ export async function claimCard(
     const supabase = db();
     const { error } = await supabase.from("customers").upsert(
       {
-        name: optText(name, 120) ?? `Cliente ${token.slice(-4).toUpperCase()}`,
+        name: optText(name, 120) ?? unnamed(token),
         card_token: token,
       },
       { onConflict: "card_token", ignoreDuplicates: true },

@@ -116,7 +116,7 @@ function buildSections(ctx: ManualContext): Section[] {
             "Productos preparados — lotes hechos en casa (jarabes, pasteles) y sus caducidades.",
             "Productos — el menú: categorías, precios, fotos, recetas y qué se puede personalizar.",
             ...(lealtadVisible
-              ? ["Clientes — el programa de lealtad: sellos, visitas y tarjeta digital."]
+              ? ["Tarjeta de sellos — tus clientes, sus sellos y el diseño de la tarjeta."]
               : []),
             "Reportes — cuánto vendiste en cualquier periodo, comparado con el anterior, y qué se vendió más.",
             "Administración de pedidos — corregir o eliminar tickets capturados por error.",
@@ -554,14 +554,14 @@ function buildSections(ctx: ManualContext): Section[] {
     sections.push({
       id: "clientes",
       emoji: "💚",
-      title: "Clientes y programa de lealtad",
+      title: "Tarjeta de sellos",
       audience: "admin",
       summary:
         "Registrar clientes, cómo se juntan y se canjean los sellos, y la tarjeta digital con QR.",
       blocks: [
         {
           kind: "parrafo",
-          text: `Cada compra suma un sello. Al juntar ${STAMP_GOAL}, el siguiente matcha es gratis. La tarjeta vive en el celular del cliente y trae un QR para la caja.`,
+          text: `Cada compra suma un sello. Al juntar ${STAMP_GOAL}, se gana el premio que dice la tarjeta. La tarjeta vive en el celular del cliente y trae un QR para la caja.`,
         },
         {
           kind: "pasos",
@@ -569,7 +569,8 @@ function buildSections(ctx: ManualContext): Section[] {
           items: [
             "Toca «Agregar tarjeta» en la caja: el cliente escanea el código y guarda su tarjeta, sin dar datos.",
             "Antes de cobrar toca «📷 Escanear» y lee su tarjeta. Al cobrar se suma el sello.",
-            "Abre su ficha en Clientes para ver sellos, visitas y su QR, o para ponerle nombre.",
+            "La primera vez que escaneas una tarjeta puedes escribir el nombre del cliente; es opcional.",
+            "Abre su ficha en Tarjeta de sellos para ver sellos, visitas y su QR, o para ponerle nombre.",
             `Con ${STAMP_GOAL} sellos, deja en el ticket solo el producto gratis y toca «Usar premio». El ticket sale en $0 y se descuentan los sellos.`,
           ],
         },

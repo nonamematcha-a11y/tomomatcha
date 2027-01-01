@@ -1,5 +1,6 @@
 import "server-only";
 
+import { parseCardDesign } from "./card-design";
 import { dayKey } from "./format";
 import { r2PublicBase, isR2Configured } from "./r2";
 import { db, num } from "./supabase";
@@ -97,6 +98,7 @@ function toSettings(row: SettingsRow): Settings {
         ? null
         : Math.round(num(row.google_reviews_count)),
     catalogSeededAt: row.catalog_seeded_at,
+    cardDesign: parseCardDesign(row.card_design),
   };
 }
 

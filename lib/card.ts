@@ -1,7 +1,8 @@
 import "server-only";
 
 import { SHOW_LEALTAD_UI } from "./feature-visibility";
-import { CARD_TOKEN_RE } from "./card-token";
+import { parseCardDesign, type CardDesign } from "./card-design";
+import { CARD_TOKEN_RE, realName } from "./card-token";
 import { db, isSupabaseConfigured } from "./supabase";
 
 /* ============================================================================
@@ -16,6 +17,7 @@ export interface StampCard {
   /** `null` mientras no se ha usado en la caja. */
   name: string | null;
   stamps: number;
+  design: CardDesign;
 }
 
 export async function loyaltyOn(): Promise<boolean> {
@@ -24,17 +26,26 @@ export async function loyaltyOn(): Promise<boolean> {
   return !!data?.flag_lealtad;
 }
 
+export async function loadCardDesign(): Promise<CardDesign> {
+  const { data, error } = await db().from("settings").select("card_design").eq("id", 1).maybeSingle();
+  if (error) throw new Error(error.message);
+  return parseCardDesign(data?.card_design);
+}
+
 /** La tarjeta, o `null` si el programa está apagado o la dieron de baja. */
 export async function loadCard(token: string): Promise<StampCard | null> {
   if (!CARD_TOKEN_RE.test(token) || !(await loyaltyOn())) return null;
-  const { data, error } = await db()
-    .from("customer_stamps")
-    .select("name, stamps, active")
-    .eq("card_token", token)
-    .maybeSingle();
+  const [{ data, error }, design] = await Promise.all([
+    db()
+      .from("customer_stamps")
+      .select("name, stamps, active")
+      .eq("card_token", token)
+      .maybeSingle(),
+    loadCardDesign(),
+  ]);
   if (error) throw new Error(error.message);
   if (data && !data.active) return null;
-  return { token, name: data?.name ?? null, stamps: data?.stamps ?? 0 };
+  return { token, name: realName(data?.name), stamps: data?.stamps ?? 0, design };
 }
 
 /** Dominio por el que entró el cliente: el QR de su tarjeta lleva el mismo. */

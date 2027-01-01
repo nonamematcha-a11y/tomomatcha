@@ -94,6 +94,10 @@ about stamps and cancelling fixes the balance by itself — never add a stored c
   the first time staff scan that card. A valid token with no row is a card at 0.
 - `lib/wallet-sync.ts` runs in `after()` from `run()` and pushes changed cards to Google
   Wallet and Apple Wallet. It must never throw or delay a sale.
+- The look is one of three pre-drawn themes (`lib/card-design.ts`, `settings.card_design`);
+  images in `public/wallet/<theme>/` come from `scripts/arte-tarjeta.mjs`. Google caches an
+  image URL forever: a changed drawing needs a new file name. The pass, web card and preview
+  all read `cardFace()`.
 - Apple fetches cards from `app/tarjeta/apple/v1` (paths defined by Apple). Both wallets
   are off without their env vars; the web card always works.
 - Each branch has its own DB, so its own stamps and its own `GOOGLE_WALLET_CLASS`.

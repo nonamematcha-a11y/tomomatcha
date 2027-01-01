@@ -71,6 +71,8 @@ export type SettingsRow = {
   google_reviews_count: number | null;
   next_folio: number;
   catalog_seeded_at: string | null;
+  /** Se valida con `parseCardDesign` (`…0031_diseno_tarjeta.sql`). */
+  card_design: Json;
   created_at: string;
   updated_at: string;
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { claimCard, checkout } from "@/lib/actions";
+import { checkout } from "@/lib/actions";
 import {
   ShiftChip,
   ShiftCloseModal,
@@ -13,7 +13,12 @@ import { money } from "@/lib/format";
 import { CARD_TOKEN_RE } from "@/lib/card-token";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
 import { cardTokenFromQr, QrScannerModal } from "@/components/qr-scanner";
-import { CardShareModal, CounterQrModal, NewCustomerModal } from "@/components/modules/customer-quick";
+import {
+  CardShareModal,
+  ClaimCardModal,
+  CounterQrModal,
+  NewCustomerModal,
+} from "@/components/modules/customer-quick";
 import {
   EXTRA_MAX_UNITS,
   groupExtras,
@@ -159,6 +164,7 @@ export function PosModule() {
   const [discountCustomPct, setDiscountCustomPct] = useState("");
   const [customerId, setCustomerId] = useState("");
   const [scanOpen, setScanOpen] = useState(false);
+  const [claimToken, setClaimToken] = useState<string | null>(null);
   const [scanMsg, setScanMsg] = useState<string | null>(null);
   const [newCustomerOpen, setNewCustomerOpen] = useState(false);
   const [counterQrOpen, setCounterQrOpen] = useState(false);
@@ -615,7 +621,7 @@ export function PosModule() {
     cart.length > 0 && !cashClosedToday && cashOk && splitOk && !tipOverflow && !busy;
 
   // La primera vez que se escanea una tarjeta, aquí nace el cliente.
-  const scanCard = async (text: string) => {
+  const scanCard = (text: string) => {
     const token = cardTokenFromQr(text);
     const found = token ? state.customers.find((c) => c.cardToken === token) : undefined;
     if (found) return pickCustomer(found.id);
@@ -628,15 +634,7 @@ export function PosModule() {
       setScanMsg("Esa tarjeta es de otra sucursal; aquí no suma sellos.");
       return;
     }
-    const claimed = await submit(() => claimCard(token, pickupName.trim() || undefined), {
-      title: "Tarjeta registrada",
-      detail: "El sello se suma al cobrar.",
-    });
-    if (claimed) {
-      setRedeemAsked(false);
-      setCustomerId(claimed.id);
-      setScanMsg(null);
-    }
+    setClaimToken(token);
   };
 
   const handleCheckout = async () => {
@@ -1289,7 +1287,18 @@ export function PosModule() {
             onClose={() => setScanOpen(false)}
             onResult={(text) => {
               setScanOpen(false);
-              void scanCard(text);
+              scanCard(text);
+            }}
+          />
+          <ClaimCardModal
+            token={claimToken}
+            onClose={() => setClaimToken(null)}
+            onClaimed={(id, name) => {
+              setClaimToken(null);
+              setRedeemAsked(false);
+              setCustomerId(id);
+              setScanMsg(null);
+              if (name) setPickupName(name);
             }}
           />
           <CounterQrModal open={counterQrOpen} onClose={() => setCounterQrOpen(false)} />

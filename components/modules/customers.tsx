@@ -10,7 +10,10 @@ import {
 } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { shortDate } from "@/lib/format";
-import { STAMP_GOAL, stampReward } from "@/lib/types";
+import { realName } from "@/lib/card-token";
+import { STAMP_GOAL, stampTerms } from "@/lib/types";
+import { StampCardFace } from "@/components/stamp-card";
+import { CardDesigner } from "@/components/modules/card-designer";
 import { CounterQrModal } from "@/components/modules/customer-quick";
 import { Icons } from "@/components/icons";
 import {
@@ -57,6 +60,7 @@ export function CustomersModule() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form, setForm] = useState<CustomerInput | null>(null);
   const [counterQrOpen, setCounterQrOpen] = useState(false);
+  const [tab, setTab] = useState<"clientes" | "diseno">("clientes");
   const [origin, setOrigin] = useState("");
 
   // La URL del QR se arma en el navegador para que funcione en cualquier
@@ -65,16 +69,17 @@ export function CustomersModule() {
     setOrigin(window.location.origin);
   }, []);
 
-  if (state.role === "empleado") return <AccessGate module="Clientes y lealtad" />;
+  if (state.role === "empleado") return <AccessGate module="Tarjeta de sellos" />;
   if (!state.flags.lealtad) {
     return (
       <FlagGate
-        module="Clientes y lealtad"
+        module="Tarjeta de sellos"
         detail="El programa de lealtad está apagado en Ajustes. Enciéndelo para registrar clientes, juntar sellos y usar la tarjeta digital."
       />
     );
   }
 
+  const design = state.settings.cardDesign;
   const customers = state.customers;
   const totalVisits = customers.reduce((sum, c) => sum + c.visits, 0);
   const totalStamps = customers.reduce((sum, c) => sum + c.stamps, 0);
@@ -107,9 +112,9 @@ export function CustomersModule() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Lealtad · tarjeta digital con QR"
-        title="Clientes"
-        desc={`Un sello por compra. Al juntar ${STAMP_GOAL}, el siguiente matcha es gratis.`}
+        eyebrow="Lealtad"
+        title="Tarjeta de sellos"
+        desc={stampTerms(design)}
         actions={
           <>
             <Button variant="ghost" onClick={() => setCounterQrOpen(true)}>
@@ -123,7 +128,22 @@ export function CustomersModule() {
       />
       <CounterQrModal open={counterQrOpen} onClose={() => setCounterQrOpen(false)} />
 
-      {!customers.length ? (
+      <div className="flex gap-2">
+        {(["clientes", "diseno"] as const).map((id) => (
+          <Button
+            key={id}
+            variant={tab === id ? "primary" : "ghost"}
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {id === "clientes" ? "Clientes" : "Diseño"}
+          </Button>
+        ))}
+      </div>
+
+      {tab === "diseno" ? (
+        <CardDesigner />
+      ) : !customers.length ? (
         <EmptyState
           emoji="🪪"
           title="Todavía no hay clientes"
@@ -242,41 +262,26 @@ export function CustomersModule() {
             <div className="space-y-5 self-start lg:sticky lg:top-24">
               {selected ? (
                 <>
-                  <div className="relative overflow-hidden rounded-xl3 bg-ink p-6 text-paper shadow-lift">
-                    <div
-                      aria-hidden
-                      className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-matcha-deep/40 blur-2xl"
+                  <div>
+                    <p className="display mb-3 text-2xl">{selected.name}</p>
+                    <StampCardFace
+                      design={design}
+                      stamps={selected.stamps}
+                      name={realName(selected.name)}
                     />
-                    <div className="relative">
-                      <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-matcha-light">
-                        {state.settings.businessName} · Lealtad
-                      </p>
-                      <p className="display mt-2 text-2xl">{selected.name}</p>
-                      <p className="mt-3">
-                        <span className="display text-4xl">{selected.stamps}</span>{" "}
-                        <span className="text-sm text-paper/70">de {STAMP_GOAL} sellos</span>
-                      </p>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/wallet/apple-${Math.min(selected.stamps, STAMP_GOAL)}.png`}
-                        alt=""
-                        className="mt-3 w-full"
-                      />
-                      <p className="mt-2 text-xs text-paper/70">{stampReward(selected.stamps)}</p>
-
-                      <div className="mt-5 flex justify-center rounded-xl2 bg-white p-3">
-                        {cardUrl ? (
-                          <QrCode
-                            value={cardUrl}
-                            className="h-28 w-28"
-                            alt={`Código QR de la tarjeta de ${selected.name}`}
-                          />
-                        ) : (
-                          <div className="h-28 w-28" />
-                        )}
-                      </div>
-                      <p className="mt-2.5 text-center text-[10px] leading-4 text-paper/60">
-                        Al escanearlo se abre la tarjeta del cliente con sus sellos
+                    <div className="card mt-3 flex flex-col items-center p-4">
+                      {cardUrl ? (
+                        <QrCode
+                          value={cardUrl}
+                          className="h-28 w-28"
+                          alt={`Código QR de la tarjeta de ${selected.name}`}
+                        />
+                      ) : (
+                        <div className="h-28 w-28" />
+                      )}
+                      <p className="mt-2 text-center text-xs text-muted">
+                        Lleva {selected.stamps} {selected.stamps === 1 ? "sello" : "sellos"}. Al
+                        escanearlo se abre su tarjeta.
                       </p>
                     </div>
                   </div>

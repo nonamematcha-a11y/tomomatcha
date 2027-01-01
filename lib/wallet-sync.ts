@@ -3,6 +3,8 @@ import "server-only";
 import { SHOW_LEALTAD_UI } from "./feature-visibility";
 import { googleWallet } from "./env";
 import { appleWalletReady, pushAppleWallet } from "./apple-wallet";
+import { loadCardDesign } from "./card";
+import { realName } from "./card-token";
 import { pushGoogleWallet } from "./google-wallet";
 import { db, isSupabaseConfigured } from "./supabase";
 
@@ -33,7 +35,16 @@ export async function syncWallets(since: number): Promise<void> {
 
     const results = await Promise.allSettled([
       google
-        ? pushGoogleWallet(data.map(({ card_token, ...card }) => ({ token: card_token, ...card })))
+        ? loadCardDesign().then((design) =>
+            pushGoogleWallet(
+              data.map(({ card_token, name, ...card }) => ({
+                token: card_token,
+                name: realName(name),
+                design,
+                ...card,
+              })),
+            ),
+          )
         : null,
       apple ? syncApple(data.map((card) => card.card_token)) : null,
     ]);

@@ -21,6 +21,7 @@ import {
   CATALOG_MILKS,
   CATALOG_PRODUCTS,
 } from "./catalog";
+import { REWARD_TEXT_MAX, THEME_IDS, type CardDesign } from "./card-design";
 import { loadSettingsRow } from "./data";
 import { db } from "./supabase";
 import {
@@ -828,6 +829,32 @@ export async function saveSettings(
       })
       .eq("id", 1);
     if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
+ * Guarda el diseño de la tarjeta de sellos.
+ *
+ * Tocar a los clientes es lo que hace que `syncWallets` les mande la tarjeta
+ * nueva. Quien la agregó y todavía no compra no es cliente aún: la recibe en su
+ * primera compra.
+ *
+ * shortcut: avisa a todos de una vez; con miles de clientes hay que ir por lotes.
+ */
+export async function saveCardDesign(input: CardDesign): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async () => {
+    const design: CardDesign = {
+      theme: oneOf(input.theme, THEME_IDS, "El diseño"),
+      rewardText: reqText(input.rewardText, "El premio", REWARD_TEXT_MAX),
+    };
+    const { error } = await db().from("settings").update({ card_design: { ...design } }).eq("id", 1);
+    if (error) throw new Error(error.message);
+    const touched = await db()
+      .from("customers")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("active", true);
+    if (touched.error) console.error("Tarjetas, avisar del diseño:", touched.error.message);
     return undefined;
   });
 }

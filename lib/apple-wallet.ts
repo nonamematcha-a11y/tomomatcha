@@ -7,7 +7,8 @@ import path from "node:path";
 import { PKPass } from "passkit-generator";
 import { BRANCH_LOCATION, BRAND_NAME } from "./branch";
 import type { StampCard } from "./card";
-import { STAMP_GOAL, nearbyText, stampReward } from "./types";
+import { cardFace, type CardField } from "./card-design";
+import { nearbyText, stampTerms } from "./types";
 
 /* ============================================================================
  * Tarjeta de sellos para Apple Wallet.
@@ -39,17 +40,22 @@ export function appleAuthorized(request: Request, cardToken: string): boolean {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+/** «#eee8da» como lo pide Apple. */
+const rgb = (hex: string): string =>
+  `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+
 export async function applePass(card: StampCard, origin: string): Promise<Response> {
   const file = (name: string) => readFile(path.join(process.cwd(), "public/wallet", name));
-  const shown = Math.min(card.stamps, STAMP_GOAL);
+  const face = cardFace(card);
+  const art = (name: string) => readFile(path.join(process.cwd(), "public", name));
   const [icon, icon2, icon3, logo2, logo3, strip2, strip3] = await Promise.all([
     file("icon@1x.png"),
     file("icon@2x.png"),
     file("icon.png"),
-    file("apple-logo@2x.png"),
-    file("apple-logo.png"),
-    file(`apple-${shown}@2x.png`),
-    file(`apple-${shown}.png`),
+    art(`${face.logo}@2x.png`),
+    art(`${face.logo}.png`),
+    art(`${face.strip}@2x.png`),
+    art(`${face.strip}.png`),
   ]);
 
   const pass = new PKPass(
@@ -76,27 +82,27 @@ export async function applePass(card: StampCard, origin: string): Promise<Respon
       authenticationToken: authToken(card.token),
       organizationName: BRAND_NAME,
       description: `Tarjeta de sellos ${BRAND_NAME}`,
-      backgroundColor: "rgb(35, 28, 22)",
-      foregroundColor: "rgb(255, 255, 255)",
-      labelColor: "rgb(201, 220, 202)",
+      backgroundColor: rgb(face.background),
+      foregroundColor: rgb(face.text),
+      labelColor: rgb(face.text),
     },
   );
   pass.type = "storeCard";
-  pass.headerFields.push({
-    key: "sellos",
-    label: "SELLOS",
-    value: `${shown} de ${STAMP_GOAL}`,
-    changeMessage: "Llevas %@ sellos",
+  const field = ({ key, label, value }: CardField) => ({
+    key,
+    label: label.toUpperCase(),
+    value,
+    ...(key === "sellos" ? { changeMessage: "Llevas %@ sellos" } : {}),
   });
-  pass.secondaryFields.push({ key: "premio", label: "PREMIO", value: stampReward(card.stamps) });
-  if (card.name) pass.secondaryFields.push({ key: "cliente", label: "CLIENTE", value: card.name });
+  pass.headerFields.push(field(face.header));
+  pass.secondaryFields.push(...face.fields.map(field));
   pass.backFields.push({
     key: "terminos",
     label: "Cómo funciona",
-    value: `Un sello por compra. Al juntar ${STAMP_GOAL}, tu siguiente matcha es gratis.`,
+    value: stampTerms(card.design),
   });
   if (BRANCH_LOCATION) {
-    pass.setLocations({ ...BRANCH_LOCATION, relevantText: nearbyText(card.stamps) });
+    pass.setLocations({ ...BRANCH_LOCATION, relevantText: nearbyText(card.stamps, card.design) });
   }
   pass.setBarcodes({
     format: "PKBarcodeFormatQR",

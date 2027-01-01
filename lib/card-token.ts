@@ -7,3 +7,10 @@
  * ========================================================================== */
 
 export const CARD_TOKEN_RE = /^[a-f0-9]{24}$/;
+
+/** Nombre provisional de quien agregó su tarjeta sin decir cómo se llama. */
+export const unnamed = (token: string): string => `Cliente ${token.slice(-4).toUpperCase()}`;
+
+/** El nombre para su tarjeta: el provisional no se le muestra. */
+export const realName = (name: string | null | undefined): string | null =>
+  name && !/^Cliente [0-9A-F]{4}$/.test(name) ? name : null;

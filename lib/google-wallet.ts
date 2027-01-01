@@ -4,7 +4,8 @@ import { createSign } from "node:crypto";
 import { appUrl, googleWallet } from "./env";
 import { BRANCH_LOCATION, BRAND_NAME } from "./branch";
 import type { StampCard } from "./card";
-import { STAMP_GOAL, stampReward } from "./types";
+import { cardFace, THEMES, type CardDesign } from "./card-design";
+import { STAMP_GOAL, stampTerms } from "./types";
 
 /* ============================================================================
  * Tarjeta de lealtad en Google Wallet.
@@ -85,30 +86,69 @@ const classId = () => `${googleWallet.issuerId}.${googleWallet.classSuffix}`;
 const objectId = (cardToken: string) => `${classId()}-${cardToken}`;
 
 const image = (file: string, alt: string) => ({
-  sourceUri: { uri: `${appUrl}/wallet/${file}` },
+  sourceUri: { uri: `${appUrl}${file}` },
   contentDescription: { defaultValue: { language: "es", value: alt } },
 });
 
-const stampFields = (stamps: number) => ({
-  loyaltyPoints: {
-    label: "Sellos",
-    balance: { string: `${Math.min(stamps, STAMP_GOAL)} de ${STAMP_GOAL}` },
-  },
-  secondaryLoyaltyPoints: { label: "Premio", balance: { string: stampReward(stamps) } },
-  heroImage: image(`google-${Math.min(stamps, STAMP_GOAL)}.png`, "Tus sellos"),
+const stampFields = (card: StampCard) => {
+  const face = cardFace(card);
+  const sellos = `${face.shown} de ${STAMP_GOAL}`;
+  const premio = face.won ? "¡Listo para canjear!" : card.design.rewardText;
+  return {
+    loyaltyPoints: { label: "Sellos", balance: { string: sellos } },
+    secondaryLoyaltyPoints: { label: "Premio", balance: { string: premio } },
+    // La fila bajo la imagen se arma con estos: muestran su título, los puntos no.
+    textModulesData: [
+      ...(face.firstName ? [{ id: "cliente", header: "Cliente", body: face.firstName }] : []),
+      { id: "sellos", header: "Sellos", body: sellos },
+      { id: "premio", header: "Premio", body: premio },
+    ],
+    heroImage: image(face.art, "Tus sellos"),
+  };
+};
+
+/** Un dato de la fila bajo la imagen. */
+const item = (id: string) => ({
+  firstValue: { fields: [{ fieldPath: `object.textModulesData['${id}']` }] },
 });
 
-/** La clase es una por sucursal: basta con dejarla al día una vez por arranque. */
+/** La clase es una por sucursal: basta con dejarla al día una vez por arranque y diseño. */
 let classReady: Promise<void> | null = null;
-function ensureClass(): Promise<void> {
+let classDesign = "";
+function ensureClass(design: CardDesign): Promise<void> {
+  const key = JSON.stringify(design);
+  if (key !== classDesign) classReady = null;
+  classDesign = key;
   classReady ??= accessToken()
     .then((token) =>
       upsert(token, "loyaltyClass", {
         id: classId(),
         issuerName: BRAND_NAME,
         programName: BRAND_NAME,
-        programLogo: image("logo.png", BRAND_NAME),
-        hexBackgroundColor: "#231c16",
+        programLogo: image("/wallet/logo.png", BRAND_NAME),
+        wideProgramLogo: image(`/wallet/${design.theme}/google-logo.png`, BRAND_NAME),
+        hexBackgroundColor: THEMES[design.theme].background,
+        imageModulesData: [{ id: "bastion", mainImage: image(`/wallet/${design.theme}/bastion.png`, "Hecho por Bastión") }],
+        classTemplateInfo: {
+          cardTemplateOverride: {
+            cardRowTemplateInfos: [
+              {
+                threeItems: {
+                  startItem: item("cliente"),
+                  middleItem: item("sellos"),
+                  endItem: item("premio"),
+                },
+              },
+            ],
+          },
+          cardBarcodeSectionDetails: {
+            firstBottomDetail: {
+              fieldSelector: {
+                fields: [{ fieldPath: "class.imageModulesData['bastion'].mainImage" }],
+              },
+            },
+          },
+        },
         countryCode: "MX",
         ...(BRANCH_LOCATION ? { merchantLocations: [BRANCH_LOCATION] } : {}),
         reviewStatus: "UNDER_REVIEW",
@@ -116,7 +156,7 @@ function ensureClass(): Promise<void> {
           {
             id: "terminos",
             header: "Cómo funciona",
-            body: `Un sello por compra. Al juntar ${STAMP_GOAL}, tu siguiente matcha es gratis.`,
+            body: stampTerms(design),
           },
         ],
       } as { id: string }),
@@ -135,7 +175,7 @@ function ensureClass(): Promise<void> {
  * cliente la guarda, así que abrir el enlace mil veces no crea mil tarjetas.
  */
 export async function googleWalletSaveUrl(card: StampCard, cardUrl: string): Promise<string> {
-  await ensureClass();
+  await ensureClass(card.design);
   const jwt = signJwt({
     iss: googleWallet.clientEmail,
     aud: "google",
@@ -151,7 +191,7 @@ export async function googleWalletSaveUrl(card: StampCard, cardUrl: string): Pro
           accountId: card.token.slice(-4).toUpperCase(),
           ...(card.name ? { accountName: card.name } : {}),
           barcode: { type: "QR_CODE", value: cardUrl },
-          ...stampFields(card.stamps),
+          ...stampFields(card),
         },
       ],
     },
@@ -161,13 +201,15 @@ export async function googleWalletSaveUrl(card: StampCard, cardUrl: string): Pro
 
 /** Cambia los sellos de las tarjetas ya guardadas y le avisa a cada cliente. */
 export async function pushGoogleWallet(cards: (StampCard & { active: boolean })[]): Promise<void> {
+  if (!cards.length) return;
+  await ensureClass(cards[0]!.design);
   const token = await accessToken();
   await Promise.all(
     cards.map(async (card) => {
       const response = await call(token, "PATCH", `loyaltyObject/${objectId(card.token)}`, {
         state: card.active ? "ACTIVE" : "INACTIVE",
         ...(card.name ? { accountName: card.name } : {}),
-        ...stampFields(card.stamps),
+        ...stampFields(card),
         notifyPreference: "NOTIFY_ON_UPDATE",
       });
       // 404: ese cliente no ha guardado su tarjeta en Google Wallet.
