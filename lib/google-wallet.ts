@@ -40,7 +40,7 @@ function signJwt(claims: object): string {
   return `${body}.${signature}`;
 }
 
-async function accessToken(): Promise<string> {
+export async function accessToken(): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const response = await fetch(TOKEN_URL, {
     method: "POST",
@@ -61,7 +61,7 @@ async function accessToken(): Promise<string> {
   return ((await response.json()) as { access_token: string }).access_token;
 }
 
-function call(token: string, method: string, path: string, body: object) {
+export function call(token: string, method: string, path: string, body: object) {
   return fetch(`${API}/${path}`, {
     method,
     cache: "no-store",
@@ -88,9 +88,9 @@ async function upsert(
 }
 
 const classId = () => `${googleWallet.issuerId}.${googleWallet.classSuffix}`;
-const objectId = (cardToken: string) => `${classId()}-${cardToken}`;
+export const objectId = (cardToken: string) => `${classId()}-${cardToken}`;
 
-const balance = (customer: WalletCustomer) => ({
+export const balance = (customer: WalletCustomer) => ({
   state: customer.active ? "ACTIVE" : "INACTIVE",
   loyaltyPoints: { label: "Puntos", balance: { int: customer.points } },
 });
