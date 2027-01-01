@@ -1,8 +1,10 @@
 import "server-only";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { AuthError } from "./auth";
 import { loadAppState } from "./data";
+import { syncGoogleWallet } from "./google-wallet";
 import { ConfigError } from "./supabase";
 import type { AppState, Staff } from "./types";
 
@@ -199,6 +201,8 @@ export async function run<T>(
 
   try {
     const data = await body(staff);
+    // Después de responder: la caja no espera a Google.
+    after(syncGoogleWallet);
     const state = await loadAppState(staff);
     revalidatePath("/", "layout");
     return { ok: true, state, data };

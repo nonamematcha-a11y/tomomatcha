@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { db, isSupabaseConfigured } from "@/lib/supabase";
 import { loyaltyTier } from "@/lib/types";
 import { SHOW_LEALTAD_UI } from "@/lib/feature-visibility";
+import { googleWallet } from "@/lib/env";
 
 /* ============================================================================
  * Tarjeta de lealtad del cliente · página pública.
@@ -30,10 +31,13 @@ const TOKEN_RE = /^[a-f0-9]{16,64}$/i;
 
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ wallet?: string }>;
 }) {
   const { token } = await params;
+  const walletFailed = (await searchParams).wallet === "error";
 
   // La tarjeta pública está oculta mientras el módulo de lealtad no se muestre.
   if (!SHOW_LEALTAD_UI) notFound();
@@ -138,6 +142,20 @@ export default async function Page({
           <p className="mt-3 text-xs text-muted">
             Muestra este código en la caja para sumar tus puntos.
           </p>
+          {/* shortcut: botón propio, cambiar por el distintivo oficial de Google antes de producción. */}
+          {googleWallet.ok && (
+            <a
+              href={`/tarjeta/${token}/google`}
+              className="focus-ring mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-black px-5 py-3 text-sm font-bold text-white"
+            >
+              Guardar en Google Wallet
+            </a>
+          )}
+          {walletFailed && (
+            <p role="alert" className="mt-3 text-xs font-bold text-danger">
+              No se pudo abrir Google Wallet. Inténtalo otra vez en un momento.
+            </p>
+          )}
         </div>
 
         <div className="card mt-4 p-5 text-sm leading-6 text-muted">

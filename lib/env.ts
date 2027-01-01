@@ -115,6 +115,34 @@ export function assistantStatus(): ServiceStatus {
   return { ok: missing.length === 0, missing };
 }
 
+/* ------------------------------- Google Wallet ------------------------------- */
+
+/**
+ * Opcional: sin estas variables el botón no aparece y la tarjeta web sigue igual.
+ * La cuenta de servicio es el JSON que entrega Google, pegado completo.
+ */
+function readGoogleWallet() {
+  let account: { client_email?: string; private_key?: string } = {};
+  try {
+    account = JSON.parse(read("GOOGLE_WALLET_SERVICE_ACCOUNT") ?? "{}");
+  } catch {
+    console.error("GOOGLE_WALLET_SERVICE_ACCOUNT no es un JSON válido.");
+  }
+  const issuerId = read("GOOGLE_WALLET_ISSUER_ID");
+  const classSuffix = read("GOOGLE_WALLET_CLASS");
+  const clientEmail = account.client_email ?? null;
+  const privateKey = account.private_key ?? null;
+  return {
+    ok: !!(issuerId && classSuffix && clientEmail && privateKey),
+    issuerId,
+    classSuffix,
+    clientEmail,
+    privateKey,
+  };
+}
+
+export const googleWallet = readGoogleWallet();
+
 /* --------------------------------- Arranque --------------------------------- */
 
 /**
