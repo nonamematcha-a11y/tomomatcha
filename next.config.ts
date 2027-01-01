@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   // funciona en local y falla en producción con «archivo no encontrado».
   outputFileTracingIncludes: {
     "/api/chat": ["./lib/assistant/manual.md"],
+    "/tarjeta/demo/**": ["./public/wallet/*.png"],
   },
 };
 

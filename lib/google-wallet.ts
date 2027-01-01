@@ -30,7 +30,7 @@ interface WalletCustomer {
   active: boolean;
 }
 
-function signJwt(claims: object): string {
+export function signJwt(claims: object): string {
   const part = (value: object) =>
     Buffer.from(JSON.stringify(value)).toString("base64url");
   const body = `${part({ alg: "RS256", typ: "JWT" })}.${part(claims)}`;
@@ -75,7 +75,7 @@ export function call(token: string, method: string, path: string, body: object) 
 }
 
 /** Actualiza la clase o el objeto y, si todavía no existe, lo crea. */
-async function upsert(
+export async function upsert(
   token: string,
   kind: "loyaltyClass" | "loyaltyObject",
   resource: { id: string },
@@ -88,9 +88,9 @@ async function upsert(
 }
 
 const classId = () => `${googleWallet.issuerId}.${googleWallet.classSuffix}`;
-export const objectId = (cardToken: string) => `${classId()}-${cardToken}`;
+const objectId = (cardToken: string) => `${classId()}-${cardToken}`;
 
-export const balance = (customer: WalletCustomer) => ({
+const balance = (customer: WalletCustomer) => ({
   state: customer.active ? "ACTIVE" : "INACTIVE",
   loyaltyPoints: { label: "Puntos", balance: { int: customer.points } },
 });
