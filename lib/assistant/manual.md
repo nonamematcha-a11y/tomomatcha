@@ -786,6 +786,7 @@ Lo que aplica lo dice el CONTEXTO EN VIVO.
 - Al elegir de la lista, escanear una tarjeta ya registrada o registrar a un cliente, **«¿A nombre de?» se llena solo**; se puede corregir.
 - **Clientes** (solo administradores): buscador, sellos, visitas y QR de cada uno, «Sumar 1 sello (cortesía)», «Quitar 1 sello» (para corregir un error; pide confirmar y no baja de 0), «Editar datos» y «Dar de baja» (no se puede reactivar; su historial de ventas se conserva).
 - **En el celular** los sellos de Google Wallet y Apple Wallet se actualizan solos unos segundos después del cobro. En la página web, al volver a abrirla. Si no sale el botón para guardarla en la cartera del celular, todavía no está configurado y se usa la página.
+- **Aviso al pasar cerca:** con la tarjeta guardada en el celular, aparece sola en la pantalla bloqueada cuando el cliente está cerca de la sucursal (en iPhone, a unos 100 metros). Depende de los permisos de ubicación del celular; la página web no avisa. No se prende ni se apaga desde el sistema.
 
 ---
 

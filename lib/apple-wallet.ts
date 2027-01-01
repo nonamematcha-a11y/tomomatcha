@@ -5,9 +5,9 @@ import { readFile } from "node:fs/promises";
 import { connect } from "node:http2";
 import path from "node:path";
 import { PKPass } from "passkit-generator";
-import { BRAND_NAME } from "./branch";
+import { BRANCH_LOCATION, BRAND_NAME } from "./branch";
 import type { StampCard } from "./card";
-import { STAMP_GOAL, stampReward } from "./types";
+import { STAMP_GOAL, nearbyText, stampReward } from "./types";
 
 /* ============================================================================
  * Tarjeta de sellos para Apple Wallet.
@@ -95,6 +95,9 @@ export async function applePass(card: StampCard, origin: string): Promise<Respon
     label: "Cómo funciona",
     value: `Un sello por compra. Al juntar ${STAMP_GOAL}, tu siguiente matcha es gratis.`,
   });
+  if (BRANCH_LOCATION) {
+    pass.setLocations({ ...BRANCH_LOCATION, relevantText: nearbyText(card.stamps) });
+  }
   pass.setBarcodes({
     format: "PKBarcodeFormatQR",
     message: `${origin}/tarjeta/${card.token}`,
