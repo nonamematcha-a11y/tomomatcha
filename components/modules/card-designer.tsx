@@ -35,18 +35,15 @@ export function CardDesigner() {
   const saved = state.settings.cardDesign;
   const [draft, setDraft] = useState<CardDesign>(saved);
   const [won, setWon] = useState(false);
-  const [limited, setLimited] = useState(saved.rewardProducts.length > 0);
+  // El texto sale de lo que se escoge, hasta que alguien escribe el suyo.
+  const [writing, setWriting] = useState(false);
 
-  const next: CardDesign = {
-    ...draft,
-    rewardText: draft.rewardText.trim(),
-    rewardProducts: limited ? draft.rewardProducts : [],
-  };
+  const next: CardDesign = { ...draft, rewardText: draft.rewardText.trim() };
   const rewardChanged =
     next.rewardText !== saved.rewardText ||
     [...next.rewardProducts].sort().join("|") !== [...saved.rewardProducts].sort().join("|");
   const changed = next.theme !== saved.theme || next.goal !== saved.goal || rewardChanged;
-  const incomplete = !next.rewardText || (limited && !next.rewardProducts.length);
+  const unchosen = !next.rewardProducts.length;
 
   const ready = state.customers.filter((c) => c.stamps >= saved.goal).length;
   const readyNow = state.customers.filter((c) => c.stamps >= next.goal).length - ready;
@@ -66,11 +63,30 @@ export function CardDesigner() {
   const elsewhere = saved.rewardProducts.filter((name) => !here.has(productKey(name)));
   if (elsewhere.length) groups.push({ id: "~otra", label: "No están en este menú", names: elsewhere });
 
+  /** «Matcha gratis»: el producto si es uno y cabe; si no, sus categorías. */
+  const rewardTextFor = (names: string[]): string | null => {
+    if (!names.length) return null;
+    const keys = new Set(names.map(productKey));
+    const labels = groups
+      .filter((group) => group.names.some((name) => keys.has(productKey(name))))
+      .map((group) => (group.id === "~otra" ? "Producto" : group.label));
+    return (
+      [...(names.length === 1 ? names : []), labels.join(" o ")]
+        .map((what) => `${what} gratis`)
+        .find((text) => text.length <= REWARD_TEXT_MAX) ?? "Producto a elegir gratis"
+    );
+  };
+
   const chosen = (name: string) => draft.rewardProducts.length > 0 && isReward(draft, name);
   const choose = (names: string[], on: boolean) => {
     const keys = new Set(names.map(productKey));
     const rest = draft.rewardProducts.filter((name) => !keys.has(productKey(name)));
-    setDraft({ ...draft, rewardProducts: on ? [...rest, ...names] : rest });
+    const rewardProducts = on ? [...rest, ...names] : rest;
+    setDraft({
+      ...draft,
+      rewardProducts,
+      rewardText: writing ? draft.rewardText : rewardTextFor(rewardProducts) ?? saved.rewardText,
+    });
   };
 
   return (
@@ -139,36 +155,10 @@ export function CardDesigner() {
         </fieldset>
 
         <div className="mt-6 border-t border-line pt-5">
-          <Field label="Premio, como lo lee el cliente">
-            <Input
-              value={draft.rewardText}
-              maxLength={REWARD_TEXT_MAX}
-              onChange={(event) => setDraft({ ...draft, rewardText: event.target.value })}
-            />
-          </Field>
-
-          <fieldset className="mt-5">
-            <legend className="text-sm font-bold text-ink">Qué se puede regalar</legend>
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                aria-pressed={!limited}
-                onClick={() => setLimited(false)}
-                className={CHOICE(!limited)}
-              >
-                Cualquier producto
-              </button>
-              <button
-                type="button"
-                aria-pressed={limited}
-                onClick={() => setLimited(true)}
-                className={CHOICE(limited)}
-              >
-                Solo los que elija
-              </button>
-            </div>
-            {limited ? (
-              <div className="mt-3 divide-y divide-line rounded-2xl border border-line">
+          <fieldset>
+            <legend className="float-left w-full text-sm font-bold text-ink">Escoge el premio</legend>
+            <div className="clear-both pt-3">
+              <div className="divide-y divide-line rounded-2xl border border-line">
                 {groups.map(({ id, label, names }) => {
                   const count = names.filter(chosen).length;
                   return (
@@ -205,13 +195,35 @@ export function CardDesigner() {
                   );
                 })}
               </div>
-            ) : null}
-            <p className="mt-2 text-xs leading-5 text-muted">
-              {limited
-                ? "La caja solo deja usar el premio con estos. En las otras sucursales valen los que se llamen igual."
-                : "La caja deja usar el premio con lo que sea, también lo más caro del menú."}
-            </p>
+            </div>
           </fieldset>
+          {unchosen ? (
+            <p className="mt-3 text-sm text-ink">
+              Falta escoger al menos un producto. Mientras, la caja acepta cualquiera como premio.
+            </p>
+          ) : writing ? (
+            <div className="mt-4">
+              <Field label="En la tarjeta dice">
+                <Input
+                  autoFocus
+                  value={draft.rewardText}
+                  maxLength={REWARD_TEXT_MAX}
+                  onChange={(event) => setDraft({ ...draft, rewardText: event.target.value })}
+                />
+              </Field>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-ink">
+              En la tarjeta dice: <strong>{draft.rewardText}</strong>{" "}
+              <button
+                type="button"
+                onClick={() => setWriting(true)}
+                className="focus-ring min-h-11 px-2 font-bold text-matcha-deep underline"
+              >
+                Cambiar texto
+              </button>
+            </p>
+          )}
           {rewardChanged && ready > 0 ? (
             <p className="mt-3 text-sm text-ink">
               {people(ready)} ya {ready === 1 ? "ganó" : "ganaron"} y {ready === 1 ? "recibirá" : "recibirán"} el premio nuevo.
@@ -226,7 +238,7 @@ export function CardDesigner() {
             confirmLabel="Sí, guardar"
             variant="matcha"
             size="md"
-            disabled={busy || !changed || incomplete}
+            disabled={busy || !changed || unchosen || !next.rewardText}
             onConfirm={() =>
               void submit(() => saveCardDesign(next), {
                 title: "Cambios guardados",
