@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   addStamp,
   archiveCustomer,
+  removeStamp,
   saveCustomer,
   type CustomerInput,
 } from "@/lib/actions";
@@ -295,6 +296,18 @@ export function CustomersModule() {
                       >
                         Sumar 1 sello (cortesía)
                       </Button>
+                      <ConfirmButton
+                        label="Quitar 1 sello"
+                        confirmLabel="Sí, quitar 1 sello"
+                        size="md"
+                        disabled={busy || selected.stamps === 0}
+                        onConfirm={() =>
+                          void submit(() => removeStamp(selected.id), {
+                            title: "Sello quitado",
+                            detail: `-1 a ${selected.name}`,
+                          })
+                        }
+                      />
                       <p className="text-xs text-muted">
                         El premio se canjea en la caja: elige al cliente, deja en el ticket solo el
                         producto gratis y toca «Usar premio».
