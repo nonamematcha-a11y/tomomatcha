@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import {
   ValidationError,
   oneOf,
@@ -21,8 +22,10 @@ import {
   CATALOG_MILKS,
   CATALOG_PRODUCTS,
 } from "./catalog";
-import { loadSettingsRow } from "./data";
-import { db } from "./supabase";
+import { REWARD_TEXT_MAX, THEME_IDS, type CardDesign } from "./card-design";
+import { forgetDesign, loadSettingsRow } from "./data";
+import { db, loyaltyDb } from "./supabase";
+import { pushAllCards } from "./wallet-sync";
 import {
   ALLOWED_MEDIA_TYPES,
   MEDIA_MAX_BYTES,
@@ -828,6 +831,28 @@ export async function saveSettings(
       })
       .eq("id", 1);
     if (error) throw new Error(error.message);
+    return undefined;
+  });
+}
+
+/**
+ * Guarda el diseño de la tarjeta de sellos.
+ *
+ * Es uno para todas las sucursales, por eso se guarda con el registro de sellos.
+ */
+export async function saveCardDesign(input: CardDesign): Promise<ActionResult<undefined>> {
+  return run(requireAdmin, async () => {
+    const design: CardDesign = {
+      theme: oneOf(input.theme, THEME_IDS, "El diseño"),
+      rewardText: reqText(input.rewardText, "El premio", REWARD_TEXT_MAX),
+    };
+    const { error } = await loyaltyDb()
+      .from("settings")
+      .update({ card_design: { ...design } })
+      .eq("id", 1);
+    if (error) throw new Error(error.message);
+    forgetDesign();
+    after(() => pushAllCards());
     return undefined;
   });
 }

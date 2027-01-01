@@ -5,6 +5,8 @@
  * `lib/data.ts` los construye a partir de las filas de Supabase.
  * ========================================================================== */
 
+import type { CardDesign } from "./card-design";
+
 export type Role = "admin" | "empleado";
 
 /**
@@ -435,6 +437,7 @@ export interface Settings {
   googleRating: number | null;
   googleReviewsCount: number | null;
   catalogSeededAt: string | null;
+  cardDesign: CardDesign;
 }
 
 /** Todo lo que la aplicación necesita para pintar cualquier módulo. */
@@ -589,18 +592,22 @@ export const SWEETNESS_STEPS: Sweetness[] = [0, 25, 50, 75, 100];
 
 /** Tarjeta de sellos: uno por compra; al juntarlos, el siguiente es gratis. */
 export const STAMP_GOAL = 8;
-export const STAMP_REWARD = "Matcha gratis";
 
 /** Lo que dice la tarjeta sobre el premio, igual en la web y en el celular. */
-export const stampReward = (stamps: number): string =>
-  stamps >= STAMP_GOAL ? "¡Listo para canjear!" : STAMP_REWARD;
+export const stampTerms = (design: CardDesign): string =>
+  `Un sello por compra. Al juntar ${STAMP_GOAL}: ${design.rewardText}.`;
+
+/** «5 sellos», para «Te faltan». */
+export const stampsLeft = (stamps: number): string => {
+  const left = Math.max(0, STAMP_GOAL - stamps);
+  return `${left} ${left === 1 ? "sello" : "sellos"}`;
+};
 
 /** Lo que dice el iPhone al pasar cerca; en Android el texto lo pone Google. */
-export function nearbyText(stamps: number): string {
-  const left = STAMP_GOAL - stamps;
-  if (left <= 0) return "Estás cerca de Tomo. Tu matcha gratis te espera.";
-  return `Estás cerca de Tomo. Te ${left === 1 ? "falta 1 sello" : `faltan ${left} sellos`} para tu matcha gratis.`;
-}
+export const nearbyText = (stamps: number, design: CardDesign): string =>
+  stamps >= STAMP_GOAL
+    ? `Estás cerca de Tomo. Tu premio te espera: ${design.rewardText}.`
+    : `Estás cerca de Tomo. Te ${STAMP_GOAL - stamps === 1 ? "falta" : "faltan"} ${stampsLeft(stamps)} para tu premio: ${design.rewardText}.`;
 
 /* --------------------------- Reglas de inventario ---------------------------- */
 

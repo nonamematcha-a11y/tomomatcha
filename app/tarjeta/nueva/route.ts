@@ -3,7 +3,9 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { appleWalletReady } from "@/lib/apple-wallet";
 import { loadCard, loyaltyOn, originOf } from "@/lib/card";
+import { BRANCHES } from "@/lib/branch";
 import { googleWallet } from "@/lib/env";
+import { loyaltyIsRemote } from "@/lib/supabase";
 
 /* ============================================================================
  * Alta del cliente en un toque: a donde lleva el código del mostrador.
@@ -22,6 +24,9 @@ const COOKIE = "tomo_tarjeta";
 
 export async function GET(request: Request) {
   if (!(await loyaltyOn())) return new NextResponse("No encontrado.", { status: 404 });
+
+  // Una sucursal entrega todas: así escanear en cualquiera da la misma tarjeta.
+  if (loyaltyIsRemote()) return NextResponse.redirect(`${BRANCHES[0].origin}/tarjeta/nueva`);
 
   const jar = await cookies();
   const saved = jar.get(COOKIE)?.value;

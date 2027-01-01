@@ -6,7 +6,7 @@ import {
 } from "@/lib/apple-wallet";
 import { loadCard, originOf } from "@/lib/card";
 import { CARD_TOKEN_RE } from "@/lib/card-token";
-import { db } from "@/lib/supabase";
+import { loyaltyDb } from "@/lib/supabase";
 
 /* ============================================================================
  * Lo que el iPhone llama por su cuenta para mantener la tarjeta al día.
@@ -48,7 +48,7 @@ export async function POST(request: Request, { params }: Context) {
   const pushToken = body?.pushToken;
   if (typeof pushToken !== "string" || !/^[a-f0-9]{32,200}$/i.test(pushToken)) return reply(400);
 
-  const { error } = await db()
+  const { error } = await loyaltyDb()
     .from("apple_devices")
     .upsert({ device_id: found.device, card_token: found.card, push_token: pushToken });
   if (error) {
@@ -61,7 +61,7 @@ export async function POST(request: Request, { params }: Context) {
 export async function DELETE(request: Request, { params }: Context) {
   const found = registration(request, (await params).path);
   if (typeof found === "number") return reply(found);
-  const { error } = await db()
+  const { error } = await loyaltyDb()
     .from("apple_devices")
     .delete()
     .eq("device_id", found.device)
@@ -89,7 +89,7 @@ export async function GET(request: Request, { params }: Context) {
   }
   // Se devuelven todas las del equipo, hayan cambiado o no: casi siempre es una
   // y volver a bajarla es más barato que llevar la cuenta de versiones.
-  const { data, error } = await db()
+  const { data, error } = await loyaltyDb()
     .from("apple_devices")
     .select("card_token")
     .eq("device_id", device);

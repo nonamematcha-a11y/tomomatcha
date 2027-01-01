@@ -13,7 +13,7 @@
  * ========================================================================== */
 
 import { useEffect, useState } from "react";
-import { registerCustomerAtCheckout } from "@/lib/actions";
+import { claimCard, registerCustomerAtCheckout } from "@/lib/actions";
 import { useStore } from "@/lib/store";
 import { Button, Field, Input, Modal, QrCode } from "@/components/ui";
 
@@ -94,6 +94,58 @@ export function NewCustomerModal({
           </Button>
         </div>
       </div>
+    </Modal>
+  );
+}
+
+/** Primera vez que se escanea una tarjeta: el nombre es opcional y sale en ella. */
+export function ClaimCardModal({
+  token,
+  onClose,
+  onClaimed,
+}: {
+  token: string | null;
+  onClose: () => void;
+  onClaimed: (id: string, name: string) => void;
+}) {
+  const { submit, busy } = useStore();
+  const [name, setName] = useState("");
+
+  useEffect(() => {
+    if (token) setName("");
+  }, [token]);
+
+  const save = async () => {
+    if (!token) return;
+    const res = await submit(() => claimCard(token, name.trim()), {
+      title: "Tarjeta registrada",
+      detail: "El sello se suma al cobrar.",
+    });
+    if (res && "id" in res) onClaimed(res.id, res.name);
+  };
+
+  return (
+    <Modal open={token !== null} onClose={onClose} title="Tarjeta nueva">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <Field label="Nombre (opcional)" hint="Sale en su tarjeta. Si no lo da, déjalo vacío.">
+          <Input
+            autoFocus
+            maxLength={40}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Ej. Mariana"
+          />
+        </Field>
+        <Button type="submit" variant="matcha" className="w-full" disabled={busy}>
+          Registrar tarjeta
+        </Button>
+      </form>
     </Modal>
   );
 }

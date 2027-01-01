@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import { supabaseServiceKey, supabaseStatus, supabaseUrl } from "./env";
+import { loyaltyKey, loyaltyUrl, supabaseServiceKey, supabaseStatus, supabaseUrl } from "./env";
 
 /* ============================================================================
  * Cliente de Supabase para el servidor.
@@ -54,6 +54,26 @@ export function db(): Db {
     });
   }
   return client;
+}
+
+/** ¿Los sellos viven en la base de otra sucursal? */
+export const loyaltyIsRemote = (): boolean => !!loyaltyUrl && !!loyaltyKey;
+
+let loyaltyClient: Db | null = null;
+
+/**
+ * La base con el registro común de sellos. Espera poco: quien la usa desde la
+ * caja tiene a un cliente enfrente y sabe seguir sin ella.
+ */
+export function loyaltyDb(): Db {
+  if (!loyaltyIsRemote()) return db();
+  loyaltyClient ??= createClient<Database>(loyaltyUrl!, loyaltyKey!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { "X-Client-Info": "tomomatcha-app" } },
+    // Sin reintentos: los de la librería suman hasta 17 segundos con la caja detenida.
+    db: { timeout: 2500, retry: false },
+  });
+  return loyaltyClient;
 }
 
 /**

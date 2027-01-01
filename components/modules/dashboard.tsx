@@ -673,7 +673,7 @@ export function DashboardModule() {
                       href="/clientes"
                       className="focus-ring ml-2 inline-block text-xs font-extrabold text-matcha-light hover:underline"
                     >
-                      Ver en Clientes
+                      Ver en Tarjeta de sellos
                     </Link>
                   ) : null}
                 </div>

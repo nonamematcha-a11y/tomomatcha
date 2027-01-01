@@ -57,7 +57,7 @@ Tres decisiones que vale la pena conocer antes de tocar el código:
 | Productos preparados (caducidades) | `/preparados` | Administrador |
 | Productos y recetas | `/productos` | Administrador |
 | Reportes | `/reportes` | Administrador |
-| Clientes y lealtad | `/clientes` | Administrador · módulo |
+| Tarjeta de sellos | `/clientes` | Administrador · módulo |
 | Administración de pedidos | `/pedidos` | Administrador |
 | Corte de caja | `/corte` | Administrador |
 | Ajustes | `/ajustes` | Administrador |

@@ -86,7 +86,7 @@ const SCREENS: [prefix: string, name: string][] = [
   ["/preparados", "Productos preparados"],
   ["/productos", "Productos (menú, recetas y categorías)"],
   ["/reportes", "Reportes"],
-  ["/clientes", "Clientes y lealtad"],
+  ["/clientes", "Tarjeta de sellos"],
   ["/pedidos", "Administración de pedidos"],
   ["/frecuentes", "Clientes frecuentes"],
   ["/corte", "Corte de caja"],
@@ -166,8 +166,8 @@ async function buildContext(role: Role, pathname: unknown): Promise<string> {
     );
     lines.push(
       SHOW_LEALTAD_UI
-        ? `- Clientes y lealtad: visible · ${onOff(settings.flag_lealtad)} · reseñas de Google ${onOff(settings.flag_resenas_google)}`
-        : "- Clientes y lealtad (incluidas las reseñas de Google): OCULTO en la interfaz. La pantalla no existe para nadie; no la menciones como algo que se pueda usar.",
+        ? `- Tarjeta de sellos: visible · ${onOff(settings.flag_lealtad)} · reseñas de Google ${onOff(settings.flag_resenas_google)}`
+        : "- Tarjeta de sellos (incluidas las reseñas de Google): OCULTO en la interfaz. La pantalla no existe para nadie; no la menciones como algo que se pueda usar.",
     );
 
     if (!categories.error) {

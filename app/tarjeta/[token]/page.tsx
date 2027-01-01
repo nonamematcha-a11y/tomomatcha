@@ -3,10 +3,10 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { appleWalletReady } from "@/lib/apple-wallet";
-import { BRAND_NAME } from "@/lib/branch";
 import { loadCard, originOf } from "@/lib/card";
 import { googleWallet } from "@/lib/env";
-import { STAMP_GOAL, stampReward } from "@/lib/types";
+import { stampTerms } from "@/lib/types";
+import { StampCardFace } from "@/components/stamp-card";
 
 /* ============================================================================
  * Tarjeta de sellos del cliente · página pública.
@@ -46,8 +46,6 @@ export default async function Page({
 
   const h = await headers();
   const agent = h.get("user-agent") ?? "";
-  const stamps = Math.min(card.stamps, STAMP_GOAL);
-  const firstName = card.name?.trim().split(/\s+/)[0];
   const qrSvg = await QRCode.toString(`${originOf(h)}/tarjeta/${token}`, {
     type: "svg",
     errorCorrectionLevel: "M",
@@ -58,28 +56,7 @@ export default async function Page({
   return (
     <main className="flex min-h-dvh items-center justify-center bg-paper px-5 py-12">
       <div className="w-full max-w-sm">
-        <section className="overflow-hidden rounded-xl3 bg-ink text-paper shadow-lift">
-          <div className="flex items-center justify-between gap-3 p-5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/wallet/apple-logo.png" alt={BRAND_NAME} className="h-10 w-auto" />
-            <p className="text-right">
-              <span className="block text-xs text-paper/70">{firstName ?? "Sellos"}</span>
-              <span className="display text-2xl">
-                {stamps} de {STAMP_GOAL}
-              </span>
-            </p>
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/wallet/apple-${stamps}.png`}
-            alt={`${stamps} de ${STAMP_GOAL} sellos`}
-            className="w-full"
-          />
-          <p className="p-5">
-            <span className="block text-xs text-paper/70">Premio</span>
-            <span className="font-bold">{stampReward(card.stamps)}</span>
-          </p>
-        </section>
+        <StampCardFace design={card.design} stamps={card.stamps} name={card.name} />
 
         <div className="card mt-4 flex flex-col items-center p-5 text-center">
           <div
@@ -88,9 +65,10 @@ export default async function Page({
             aria-label="Código QR de tu tarjeta"
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/wallet/vertido/bastion.png" alt="Hecho por Bastión" className="mt-2 h-6 w-auto" />
           <p className="mt-3 text-sm text-muted">
-            Muestra este código en la caja. Un sello por compra; al juntar {STAMP_GOAL}, tu
-            siguiente matcha es gratis.
+            Muestra este código en la caja. {stampTerms(card.design)}
           </p>
           <div className="mt-4 w-full space-y-3 empty:hidden">
             {/* shortcut: botones propios, cambiar por los distintivos oficiales al publicar. */}
